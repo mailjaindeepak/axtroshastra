@@ -25,6 +25,20 @@ class EventIn(BaseModel):
     sequence: int | None = None
 
 
+def clean_page_url(page_url: str | None) -> str | None:
+    """Remove the one-time free-pass token (`?pass=<token>`) from a page URL before it is stored. The token unlocks a paid report,
+    so it must never sit in the first-party events table (page_url / landing_url). Everything else (utm_*, other params, the hash)
+    is kept. Pure: no DB, no env. Returns the input unchanged when there is no `pass` parameter."""
+    if not page_url or "pass" not in page_url.lower():
+        return page_url
+    try:
+        parts = urllib.parse.urlsplit(page_url)
+        kept = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query, keep_blank_values=True) if k.lower() != "pass"]
+        return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(kept)))
+    except ValueError:
+        return page_url.split("?", 1)[0]               # an unparseable URL: keep only the path, never risk keeping the token
+
+
 def beacon_context(request, page_url: str | None):
     """Derive (visitor_id, is_new_vid, visit_id, is_new_vis, session dict) from the
     request cookies + headers. Pure — no DB, no env. `request` is any object with

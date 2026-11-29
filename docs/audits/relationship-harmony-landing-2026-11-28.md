@@ -11,6 +11,13 @@ Branch `feature/relationship-harmony-vastu`, based on `upstream/aws-mysql`. Spec
 ## Round 0 (author self-audit)
 Known and recorded before any review: working-default Vastu rules (section 11 of the spec, all PENDING owner approval); the sale gate (`READY_FOR_SALE=False`, `/api/order` returns 409); two reviews, not the 5 to 8 CLAUDE.md section 5 asks for; no Hindi twin yet (owner decision).
 
+## Database-free gate run (29 Nov 2026, Python 3.13, every `.env` variable blanked, `ALLOW_NO_DB=1`)
+- Full `pytest tests db` on this branch vs a clean export of `upstream/aws-mysql` (d459a4c): **both 6 passed, 3 collection errors, rest skipped (branch 1,881 skipped, upstream 1,571 skipped; the 310 difference is this PR's new tests).** The 3 errors are the same on both trees (`tests/test_annual_banned_words.py`, `tests/test_annual_report.py`, `tests/test_engine_annual.py`: `ValueError: too many values to unpack` from the Windows Swiss Ephemeris substitute): environmental and pre-existing. **No new failure and no new collection error from this PR.**
+- This run PROVES ALMOST NOTHING about behaviour: nearly every test is skipped without MySQL. It only shows that the new files import and collect.
+- `pytest --noconftest tests/test_rhv_engine.py tests/test_rhv_report.py`: 186 passed (no database needed).
+- Real server boot (sealed env, no database): `/en/relationship-harmony-vastu` 200, bare path 301, sitemap and homepage contain it, `POST /api/relationship-harmony` returns a teaser and returns 422 with the field name for a loose date and a missing phone, no traceback in the boot log. `/healthz` returns 503 because it checks the database (unchanged by this PR).
+- NOT RUN: all MySQL tests, Playwright E2E, the Robot Customer smoke (no Node), `tests/test_report_buttons.py` for this product, Hindi leakage, the CI import audit on Python 3.12.
+
 ## Round 1 (three independent reviewers: payment/API, page/funnel, engine/renderer)
 Each finding was checked against the code. "Fixed" means fixed in this branch with a test; "Shared" means the defect is in code other products use and is OUT OF SCOPE for this PR by the owner's decision (separate small PR, stacked); "Owner" means a decision is needed.
 
@@ -51,6 +58,23 @@ Round 2 confirmed the round 1 fixes and the "checked and correct" list above, an
 | 24 | low | server | The create route's API accepts names such as "12345" and stores an unvalidated `meta._email` (Vastu Career does the same); the page requires a letter in a name. Page text uses `textContent`, so no XSS. | Open, minor, documented. |
 | 25 | low | report layout | With two 60-character names the page 16 title lines touch, and on some pages the Remember block sits close to the page number. No overflow, nothing clipped. | Open, cosmetic. |
 | 26 | low | tests | The report vocabulary test uses a spread, not all 81 Mulank pairs x 27 combinations; `text_of` strips attributes (SVG `aria-label`); `BED_MOVING` is a narrow list. The reviewer scanned the full matrix with a wider verb list by hand and found no violation. | Open; follow-up to widen. |
+
+## CI failure after PR #148 merged (29 Nov 2026) and the fix branch
+PR #148 was merged on the owner's decision before the database gate and audit round 3 had run. `aws-mysql` CI had been green on d459a4c; after the merge (140286e) "Python tests (engine + API)" failed, and the scheduled `ops-monitor` failed. The owner pasted the CI log: 4 failures. All 4 were reproduced here against a private MySQL 8.0 (port 3399, scratch data dir; never the owner's MySQL) and fixed on `fix/relationship-harmony-ci-green`:
+
+| CI failure | Cause | Fix |
+|---|---|---|
+| `test_a_free_pass_unlock_sends_no_server_side_purchase_event` | shared bug (audit #10): `_deliver_paid_report` sent a server Purchase for a free pass | `free_pass=True` skips `track_purchase` |
+| `test_pass_token_is_not_stored_in_the_events_table` | shared bug (audit #9): `?pass=` stored in `events.page_url` | `beacon.clean_page_url()` (case-insensitive) before storing; the page removes the token in a script at the top of `<head>`; new `tests/test_beacon_pass_token.py` |
+| `test_every_funnel_event_reaches_the_events_table_for_a_real_sale` | MY WRONG TEST ASSUMPTION: expected `payments.method == 'upi'`; the browser `/api/verify` path stores no method | corrected the assertion (status/amount/currency kept). All five-event assertions before it had passed. |
+| `test_gate_closed_unlock_is_refused_...` | MY TEST COUNTING: it also counted its own direct `/api/order` call | counts only the click's call |
+| (not in CI, found here) `test_two_simultaneous_orders_...` | the `FOR UPDATE` row lock from round 2 deadlocked against `attach_user` (MySQL 1213) | replaced by a per-report advisory lock (`GET_LOCK('rhv_order:<rid>')`); no row locks |
+| `ops-monitor` (live site) | the new page 404s live until deployed and was not in the bot's merged-before-deploy list | added to the `PENDING_DEPLOY` default in `robot.spec.js` |
+
+Results (Python 3.13, Windows, private MySQL 8.0.43; CI uses 3.12 on Linux):
+- This PR's tests (`test_rhv_*.py`, `test_beacon_pass_token.py`): **310 passed, 0 failed** (including the real-browser funnel-events test, the race test and both shared-bug tests). Before the fixes: 5 failed, 305 passed.
+- Full `pytest` on the fix branch: 1,560 passed, 275 failed, 7 errors. Pre-merge baseline (d459a4c export): 1,247 passed, 274 failed, 7 errors. **281 failures are identical on both trees** (Windows + Python 3.13 + the Swiss Ephemeris substitute: annual, celebrity, dashboard, Hindi, contact capture, etc.), so they are environmental and pre-existing here. The only difference was `tests/test_mulank_browser.py::test_the_whole_journey_in_a_real_browser[desktop-1280]` (a Numerology real-browser timeout under full-suite load); re-run twice on each tree it passed 5/5 every time, so it is a timing flake, not a regression.
+- NOT RUN: Playwright E2E, the Robot Customer smoke (no Node), CI itself on Linux/3.12. Whether CI is green again is not known until the fix is pushed and CI runs.
 
 ## Still to do before this audit can be called converged
 1. Run the database gate (`run_rhv_gate.py`) and record every result here, including expected failures for findings 9 and 10 until the separate PR lands.

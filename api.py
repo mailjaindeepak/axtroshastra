@@ -53,7 +53,7 @@ from ratelimit import RateLimitMiddleware, captcha_ok   # (#4) rate limit + bot 
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "db"))
 import db_v2, events_v2, reports_v2, payments_v2   # v2 MySQL-native layer (Piece 4 beacon + Piece 5 cutover)
-from beacon import EventIn, beacon_context   # pure /api/event request-parsing
+from beacon import EventIn, beacon_context, clean_page_url   # pure /api/event request-parsing
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"),
                     format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -1708,13 +1708,14 @@ def api_event(inp: EventIn, request: Request):
     lives in beacon.py so it's importable + unit-testable without .env/RDS/DB."""
     if inp.event not in events_v2.VALID_EVENTS:
         raise HTTPException(422, "bad event")
-    vid, is_new_vid, vis, is_new_vis, session = beacon_context(request, inp.page_url)
+    page_url = clean_page_url(inp.page_url)          # drops the one-time ?pass=<token> before anything is stored
+    vid, is_new_vid, vis, is_new_vis, session = beacon_context(request, page_url)
     try:
         conn = db_v2.get_conn()
         try:
             events_v2.record_event(conn, visitor_id=vid, event_name=inp.event,
                 visit_id=vis, report_id=inp.report_id, product=inp.product,
-                page_url=inp.page_url, sequence=inp.sequence, value_paise=inp.value_paise,
+                page_url=page_url, sequence=inp.sequence, value_paise=inp.value_paise,
                 currency=inp.currency, is_free_unlock=inp.is_free_unlock, session=session)
             conn.commit()
         finally:
@@ -2207,7 +2208,7 @@ def _deliver_annual_task(rid: str, wa_phone: str, name: str) -> None:
 
 
 def _deliver_paid_report(rid: str, *, popup_phone: str = "", pay_phone: str = "",
-                         pay_email: str = "", background=None) -> None:
+                         pay_email: str = "", background=None, free_pass: bool = False) -> None:
     """Shared 'the report is paid -> deliver it' path (Piece 5, 5b). Used by the
     webhook, the /api/verify fallback, the reconcile recovery net, AND the free-pass
     unlock — one place so the money/delivery rules can't drift across copies.
@@ -2259,12 +2260,14 @@ def _deliver_paid_report(rid: str, *, popup_phone: str = "", pay_phone: str = ""
         _run(email_report, form_email, rid, payload)
     # Server-side Purchase -> Meta CAPI + GA4 MP (dormant unless keys set). The
     # backstop for the browser Pixel/gtag fire; event_id/transaction_id = rid dedups
-    # it against the client fire.
-    _run(tracking.track_purchase, rid, _order_amount_paise(rec) / 100, "INR",
-         (wa_phone or pay_phone), (pay_email or form_email or ""),
-         fbc=meta.get("_fbc"), fbp=meta.get("_fbp"),
-         client_user_agent=meta.get("_ua"), client_ip_address=meta.get("_ip"),
-         li_fat_id=meta.get("_li_fat_id"), twclid=meta.get("_twclid"))
+    # it against the client fire. NEVER for a free-pass unlock: that is not a sale
+    # (tracking.track_purchase: "Do NOT call for free-pass unlocks"; CLAUDE.md section 13).
+    if not free_pass:
+        _run(tracking.track_purchase, rid, _order_amount_paise(rec) / 100, "INR",
+             (wa_phone or pay_phone), (pay_email or form_email or ""),
+             fbc=meta.get("_fbc"), fbp=meta.get("_fbp"),
+             client_user_agent=meta.get("_ua"), client_ip_address=meta.get("_ip"),
+             li_fat_id=meta.get("_li_fat_id"), twclid=meta.get("_twclid"))
 
 
 @app.post("/api/order")
@@ -2283,6 +2286,14 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
             import relationship_harmony_vastu         # nothing can be bought until the owner approves the rules and the 16-card report exists
             if not relationship_harmony_vastu.READY_FOR_SALE:
                 raise HTTPException(409, "not_available")
+            # Two simultaneous orders for one report (a double tap, two tabs) must not both mint a Razorpay order. A MySQL ADVISORY
+            # lock (not a row lock) serialises them: a waiter holds no row locks, so it cannot deadlock with attach_user and friends
+            # (a row lock on `reports` did, in the DB tests). It is tied to this connection, so conn.close() always releases it.
+            with conn.cursor() as cur:
+                cur.execute("SELECT GET_LOCK(%s, 20)", ("rhv_order:" + rid,))
+                got = cur.fetchone()
+            if not got or got[0] != 1:
+                raise HTTPException(503, "busy, please try again")
         # Persist the popup contact FIRST — even for retries/free passes — so the
         # capture path prefers the typed WhatsApp number over Razorpay's contact.
         # attach_user creates/links the user (the LEAD is identified here — this is
@@ -2328,7 +2339,7 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
                 popup_phone = reports_v2.user_phone(conn, uid)
                 conn.commit()
                 # A free-pass unlock is a real paid report -> same delivery as paid.
-                _deliver_paid_report(rid, popup_phone=popup_phone, background=background_tasks)
+                _deliver_paid_report(rid, popup_phone=popup_phone, background=background_tasks, free_pass=True)
                 return {"free": True}
             conn.rollback()
             return {"error": "invalid_pass"}
@@ -2338,16 +2349,14 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
             # Relationship Harmony only: a repeat click must not mint a new Razorpay order each time. Reuse this report's own
             # unpaid order when it is for the same amount in INR and was made within the last RHV_ORDER_REUSE_HOURS (2). A paid
             # report never gets here (already_paid above) and a free-pass row has no order id, so neither can be reused.
-            # Audit rounds 1 and 2: two taps at once (a double tap, or two tabs) must not both miss the reuse and mint two live orders.
-            # Commit what is pending (the visitor identification above must persist even when we return early), then run THIS step in
-            # READ COMMITTED: no gap locks (two different reports cannot deadlock each other) and every read sees the latest commit,
-            # not the older snapshot this connection already holds. Lock this report's own row first: a second request for the same
-            # report waits here until the first commits, then finds the first request's order and reuses it. Re-check "paid" under the
-            # lock, because a webhook may have settled the report since the check above.
+            # Audit rounds 1 and 2 (and the DB test run): the advisory lock taken above already serialises same-report callers. Commit what
+            # is pending (the visitor identification must persist even when we return early), then read in READ COMMITTED so every read
+            # sees the latest commit and not the older snapshot this connection holds. No row locks and no gap locks are taken here.
+            # Re-check "paid": a webhook may have settled the report since the check above.
             conn.commit()
             with conn.cursor() as cur:
                 cur.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")     # applies to the next transaction only
-                cur.execute("SELECT status FROM reports WHERE id=%s FOR UPDATE", (rid,))
+                cur.execute("SELECT status FROM reports WHERE id=%s", (rid,))
                 locked = cur.fetchone()
                 if locked and locked[0] == "paid":
                     conn.rollback()
@@ -2357,7 +2366,7 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
                             "AND created_at >= (NOW() - INTERVAL 2 HOUR) ORDER BY created_at DESC LIMIT 1", (rid, amount_paise))
                 reuse = cur.fetchone()
             if reuse:
-                conn.rollback()                      # release the report lock; nothing was written in this transaction
+                conn.rollback()                      # nothing was written in this transaction; the advisory lock goes with conn.close()
                 return {"razorpay_order_id": reuse[0], "amount": amount_paise, "currency": "INR", "key_id": RZP_KEY}
         order = rzp_client().order.create({
             "amount": amount_paise, "currency": "INR",
