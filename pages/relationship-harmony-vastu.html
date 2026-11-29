@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <script>window.__axlang="en";</script>
+<script>/* free-pass link (?pass=...): keep the token in memory only and take it out of the address bar BEFORE any analytics code reads the URL */
+(function(){try{var m=location.search.match(/[?&]pass=([^&#]*)/);if(m){window.__rhPass=decodeURIComponent(m[1]).slice(0,40);if(history.replaceState)history.replaceState(null,'',location.pathname+location.hash);}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Relationship Harmony Vastu Report: Check Your Bedroom | Axtroshastra</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%275%27 fill=%27%23151C39%27/%3E%3Cpath d=%27M12 3 L14.2 9.8 L21 12 L14.2 14.2 L12 21 L9.8 14.2 L3 12 L9.8 9.8 Z%27 fill=%27%23E4B04A%27/%3E%3C/svg%3E">
@@ -554,7 +556,7 @@ fbq('track', 'PageView');
   var ddEl=$('f-dd'), mmEl=$('f-mm'), yyEl=$('f-yy'), pddEl=$('f-pdd'), pmmEl=$('f-pmm'), pyyEl=$('f-pyy'), phoneEl=$('f-phone');
   var RID=null, T=null, PHONE=null, SK='rh_state', paying=false;
   /* a free-pass link (?pass=...): kept in memory only and removed from the address bar, so it is not left in history or shared */
-  var PASS=''; try{ var pm=location.search.match(/[?&]pass=([^&#]*)/); if(pm){ PASS=decodeURIComponent(pm[1]).slice(0,40); if(history.replaceState) history.replaceState(null,'',location.pathname+location.hash); } }catch(e){}
+  var PASS=window.__rhPass||''; try{ var pm=location.search.match(/[?&]pass=([^&#]*)/); if(pm){ PASS=decodeURIComponent(pm[1]).slice(0,40); if(history.replaceState) history.replaceState(null,'',location.pathname+location.hash); } }catch(e){}
 
   /* ---------- form: explicit inline errors, never a silent default ---------- */
   var months=['January','February','March','April','May','June','July','August','September','October','November','December'];

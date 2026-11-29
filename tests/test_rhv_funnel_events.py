@@ -143,6 +143,7 @@ def _journey(live, *, phone, pass_token=None, pay_it=True):
             page.locator("#rhPreview [data-buy]").click()                      # the owner wants the unlock button always shown: the server must still refuse
             page.wait_for_timeout(2500)
             out["msg"] = page.inner_text("#mkMsg")
+            out["order_after_click"] = list(out["order"])                       # only the click's order call, before the direct call below
             out["direct_order"] = page.evaluate("""(ph) => fetch('/api/order', {method:'POST', headers:{'Content-Type':'application/json'},
                 body: JSON.stringify({report_id: JSON.parse(sessionStorage.getItem('rh_state')).rid, phone: '+91' + ph})}).then(r => r.status)""", phone)
         vid = next(c["value"] for c in ctx.cookies() if c["name"] == "ax_vid")
@@ -172,7 +173,9 @@ def test_every_funnel_event_reaches_the_events_table_for_a_real_sale(live, monke
     assert all(r[5] is None for r in mine), [r[5] for r in mine]                                         # the beacon never sends `product`; stored NULL
     # the money side: one captured payment of exactly 9900 INR, the report is paid
     pays = _db_one("SELECT status, amount_paise, currency, method FROM payments WHERE report_id=%s", (o["rid"],))
-    assert [p for p in pays if p[0] == "captured"] == [("captured", 9900, "INR", "upi")], pays
+    # status, amount and currency are what matter. payments.method is NOT stored by the browser /api/verify path (only the webhook sets it),
+    # so it is not asserted here (the first run of this test wrongly expected 'upi').
+    assert [p[:3] for p in pays if p[0] == "captured"] == [("captured", 9900, "INR")], pays
     assert _db_one("SELECT status FROM reports WHERE id=%s", (o["rid"],)) == [("paid",)]
     assert _db_one("SELECT COUNT(*) FROM events WHERE report_id=%s AND event_name='purchase'", (o["rid"],)) == [(1,)]
 
@@ -221,7 +224,7 @@ def test_gate_closed_unlock_is_refused_by_the_server_and_fires_no_checkout_or_pu
     o = _journey(live, phone=_phone("9597"), pay_it=False)
     assert o["buy_buttons"] == 1, "the unlock button is always shown"
     assert "Rs 99" in o["sticky_text"], o["sticky_text"]
-    assert o["order"] == [409], o["order"]                               # the real server refuses the order (api.py /api/order sale gate)
+    assert o["order_after_click"] == [409], o["order_after_click"]       # the click made exactly one order call and the real server refused it (sale gate)
     assert "not on sale yet" in o["msg"], o["msg"]                       # and the page tells the buyer plainly
     assert o["direct_order"] == 409
     rows = _events(o["vid"], want=["page_view", "form_start", "generate_lead"])
