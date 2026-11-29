@@ -57,10 +57,23 @@ def test_constants_match_the_spec():
     assert set(rh.VERDICTS) == {"ideal", "acceptable", "change", "unknown"}
 
 
-def test_ready_for_sale_is_false_and_teaser_mirrors_it():
-    assert rh.READY_FOR_SALE is False
+def test_sale_is_open_by_default_and_teaser_mirrors_it():
+    """Owner decision 29 Nov 2026: the report is on sale. (The CI/test environment never sets RHV_SALE_CLOSED.)"""
+    assert rh.READY_FOR_SALE is True
     for d, f in ALL:
         assert run(d, f)["teaser"]["ready"] is rh.READY_FOR_SALE
+
+
+@pytest.mark.parametrize("value, expected", [("1", False), (" 1 ", False), ("", True), ("0", True), ("true", True)])
+def test_the_server_setting_RHV_SALE_CLOSED_closes_the_sale_without_a_code_change(monkeypatch, value, expected):
+    import importlib
+    monkeypatch.setenv("RHV_SALE_CLOSED", value)
+    fresh = importlib.reload(rh)
+    try:
+        assert fresh.READY_FOR_SALE is expected
+    finally:
+        monkeypatch.delenv("RHV_SALE_CLOSED", raising=False)
+        importlib.reload(rh)
 
 
 # ---------------------------------------------------------------- shape

@@ -3,7 +3,7 @@
 Spec: docs/relationship-harmony-vastu-spec.md sections 2 to 9 (the spec wins). The page is checked against the repo rules (CLAUDE.md
 sections 2, 3, 5, 5b, 5c, 6): head block, sitemap, no dead links, no Meta Health and Wellness words, only the owner's two reviews, no
 Vastu Career wording and no invented authority claims. The paid report renderer is NOT built yet, so nothing here covers it; the order
-route must refuse payment (409 not_available) while READY_FOR_SALE is False.
+route must refuse payment (409 not_available) whenever the sale is closed (RHV_SALE_CLOSED=1, which the tests simulate by setting READY_FOR_SALE False).
 
 Phone numbers for this file: 9000100001 to 9000199999 (iterator PHONES). Unique across the whole suite (CLAUDE.md section 12).
 """
