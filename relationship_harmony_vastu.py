@@ -8,6 +8,7 @@ SE, SW and NW are extrapolations. Nothing here is final until the owner approves
 What this module returns is FREE data only. The teaser never carries colours, the full fix list or the home corner:
 those stay locked until payment. Sales stay blocked while READY_FOR_SALE is False.
 """
+import re
 from datetime import date, datetime, timezone
 
 DIRECTIONS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
@@ -82,8 +83,13 @@ class RhvInputError(ValueError):
         return {"field": self.field, "message": self.message}
 
 
+_INVISIBLE = re.compile("[\u200b\u2060\ufeff\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")   # zero-width space, word joiner, BOM and control characters; ZWJ/ZWNJ are kept (Indian scripts need them)
+
+
 def _clean_name(value, field: str, label: str) -> str:
-    nm = " ".join(str(value or "").split())
+    if value is not None and not isinstance(value, str):
+        raise RhvInputError(field, f"Please enter {label}.")
+    nm = " ".join(_INVISIBLE.sub("", value or "").split())
     if not nm:
         raise RhvInputError(field, f"Please enter {label}.")
     if len(nm) > 60:
@@ -93,7 +99,9 @@ def _clean_name(value, field: str, label: str) -> str:
 
 def _parse_dob(value, today: date, field: str, label: str) -> date:
     try:
-        y, m, d = (int(x) for x in str(value or "").split("-"))
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value if isinstance(value, str) else ""):   # exactly YYYY-MM-DD, ASCII digits (spec section 2)
+            raise ValueError("format")
+        y, m, d = (int(x) for x in value.split("-"))
         parsed = date(y, m, d)
     except (ValueError, TypeError):
         raise RhvInputError(field, f"Please enter a real date for {label}.")
@@ -107,6 +115,8 @@ def _parse_dob(value, today: date, field: str, label: str) -> date:
 def validate(name, partner_name, dob, partner_dob, bed_direction, bed_flexibility, today=None) -> dict:
     """Explicit inline errors, never a silent default (CLAUDE.md section 1). Names and dates may be shared."""
     today = today or date.today()
+    if isinstance(today, datetime):                # a datetime is accepted like numerology._reference_date does
+        today = today.date()
     nm = _clean_name(name, "name", "your name")
     pnm = _clean_name(partner_name, "partner_name", "your partner's name")
     d = _parse_dob(dob, today, "dob", "your date of birth")
@@ -237,7 +247,7 @@ def _move_items(verdict: str, flex: str) -> list:
                       "text": "A small turn of the head end toward East or South moves you closer to the directions Vastu traditionally favours."})
     elif verdict in ("ideal", "acceptable") and flex in ("can_move", "a_little"):
         items.append({"title": "Your feet, away from the door line.",
-                      "text": "If you can shift the bed a little, avoid pointing your feet straight at the door."})
+                      "text": "If you can, avoid pointing your feet straight at the door. A small shift is enough, and your head keeps pointing the same way."})
     else:
         items.append({"title": "Heavy things on shelves above the bed.",
                       "text": "Traditionally these are avoided. Move them to a lower shelf or another room."})
@@ -343,7 +353,7 @@ def report_content(meta: dict, today=None) -> dict:
         "acceptable": f"With your head pointing {dname}, this is a workable direction for sleep. "
                       "A few small changes may help.",
         "change": f"With your head pointing {dname}, this is traditionally not among the favoured directions, "
-                  "so a small change is suggested. The pages ahead show it.",
+                  "so a small change is suggested. The pages ahead show what you can do about it.",
     }
     flex_line = {
         "cannot": "You said the bed cannot move. Everything here fits that.",
@@ -395,7 +405,7 @@ def report_content(meta: dict, today=None) -> dict:
             {"icon": "moon", "title": "Two people, one bed",
              "text": "Because you share it, this report reads the room as a pair. It does not rate either of you."},
             {"icon": "shield", "title": "Where traditions differ",
-             "text": "Sources do not always agree, especially on the diagonals. Where they differ, we say so."}],
+             "text": "Sources do not always agree, especially on the diagonals. Treat this as traditional guidance, not a rule."}],
             "remember": why_remember},
         "glance": {"move": glance_move, "cover": "A mirror facing the bed, and open shelves above you.",
                    "remove": "Dry plants, and anything that reminds you of a quarrel.",

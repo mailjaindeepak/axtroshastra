@@ -27,7 +27,8 @@ _RH_CSS = """
 .rh-line{width:60px;height:1px;background:var(--gold);opacity:.5;margin:20px 0 14px}
 .rh-names{font-family:var(--serif);font-weight:600;font-size:21px;color:var(--ink);letter-spacing:.01em;overflow-wrap:anywhere;max-width:100%}
 .rh-born{font-size:14px;color:var(--body);margin-top:4px}
-.rh-lede{font-family:var(--serif);font-size:15.5px;color:var(--muted);margin-top:10px;line-height:1.5;width:100%;text-align:left}
+h2.head,.remember{overflow-wrap:anywhere;max-width:100%}
+.rh-lede{overflow-wrap:anywhere;font-family:var(--serif);font-size:15.5px;color:var(--muted);margin-top:10px;line-height:1.5;width:100%;text-align:left}
 .rh-subtit{font-size:11.5px;color:var(--muted);text-align:center;width:100%;margin-top:4px;font-style:italic}
 .rh-fine{font-size:11px;color:var(--faint);line-height:1.6;text-align:center;margin-top:12px}
 .rh-blocks{width:100%;margin-top:14px;display:flex;flex-direction:column;gap:11px;text-align:left}
@@ -294,8 +295,8 @@ def render_relationship_harmony(payload: dict) -> str:
                        + _remember(P["remember"])))
 
     # 10, 11 colours for each person
-    pages.append(_colour_page(10, "you", ea, C["colours"]["you"], C["colours"]["remember"]))
-    pages.append(_colour_page(11, "partner", eb, C["colours"]["partner"], C["colours"]["remember"]))
+    pages.append(_colour_page(10, "you", a, C["colours"]["you"], C["colours"]["remember"]))
+    pages.append(_colour_page(11, "partner", b, C["colours"]["partner"], C["colours"]["remember"]))
 
     # 12 shared colours
     S = C["shared"]

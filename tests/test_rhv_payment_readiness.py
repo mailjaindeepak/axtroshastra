@@ -229,3 +229,33 @@ def test_verify_network_error_is_remembered_and_polling_continues(src):
 def test_no_new_third_party_call_was_added(src):
     razorpay_hosts = set(re.findall(r"https?://([a-z0-9.-]*razorpay[a-z0-9.-]*)", src))
     assert razorpay_hosts == {"checkout.razorpay.com"}
+
+
+def test_two_simultaneous_orders_for_one_report_create_only_one_razorpay_order(client, rzp, sale):
+    """Audit round 1: a double tap or two tabs sent two /api/order calls at once; both missed the reuse and minted two live orders, and a
+    buyer who paid both was charged twice. The report row is now locked first, so the second call waits and reuses the first call's order.
+    The stub's create() sleeps so the two calls genuinely overlap."""
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    original = rzp.order.create
+
+    def slow_create(payload):
+        time.sleep(0.6)                                   # widen the window in which the second call could slip in
+        return original(payload)
+
+    rzp.order.create = slow_create
+    rid, phone = _create(client)
+    gate = threading.Barrier(2)
+
+    def go():
+        gate.wait(timeout=10)
+        return client.post("/api/order", json={"report_id": rid, "phone": phone})
+
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        a, b = [f.result(timeout=60) for f in [ex.submit(go), ex.submit(go)]]
+    assert a.status_code == 200 and b.status_code == 200, (a.text, b.text)
+    assert a.json()["razorpay_order_id"] == b.json()["razorpay_order_id"], "both taps must get the same order"
+    assert len(rzp.order.calls) == 1, f"Razorpay was asked for {len(rzp.order.calls)} orders, expected exactly 1"
+    assert len(_rows(rid)) == 1, _rows(rid)

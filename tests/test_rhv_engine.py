@@ -287,3 +287,33 @@ def test_module_source_has_no_api_import_and_no_dashes():
     src = open(rh.__file__, encoding="utf-8").read()
     assert not re.search(r"^\s*(import|from)\s+api\b", src, re.M)
     assert "—" not in src and "–" not in src
+
+
+
+# ---- audit round 1 (28-29 Nov 2026): stricter input handling, each reproduced before the fix ----
+import datetime as _dt
+
+
+@pytest.mark.parametrize("bad", ["2000-1-5", " 2000-01-05", "2000-01-05\n", "+2000-01-05", "02000-01-05", "2_000-01-01",
+                                 "\uff12\uff10\uff10\uff10-01-05"])
+def test_dates_must_be_exactly_yyyy_mm_dd_in_ascii_digits(bad):
+    with pytest.raises(rh.RhvInputError) as e:
+        rh.compute_relationship_harmony("A", "B", bad, "1990-01-01", "S", "cannot")
+    assert e.value.detail()["field"] == "dob"
+
+
+def test_today_may_be_a_datetime():
+    r = rh.compute_relationship_harmony("A", "B", "2000-01-05", "1990-01-01", "S", "cannot", today=_dt.datetime(2026, 11, 29, 10, 0))
+    assert r["teaser"]["verdict"] == "ideal"
+
+
+@pytest.mark.parametrize("bad", ["\u200b", "\x00", "\u200b\u200b \ufeff", 123, ["A"], b"A"])
+def test_invisible_or_non_text_names_are_rejected(bad):
+    with pytest.raises(rh.RhvInputError) as e:
+        rh.compute_relationship_harmony(bad, "B", "2000-01-05", "1990-01-01", "S", "cannot")
+    assert e.value.detail()["field"] == "name"
+
+
+def test_zero_width_joiner_in_an_indian_name_is_kept():
+    r = rh.compute_relationship_harmony("\u0915\u094d\u200d\u0937", "B", "2000-01-05", "1990-01-01", "S", "cannot")
+    assert "\u200d" in r["meta"]["name"]

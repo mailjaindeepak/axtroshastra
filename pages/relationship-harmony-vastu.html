@@ -502,7 +502,7 @@ fbq('track', 'PageView');
   <div class="wrap">
     <h2>Frequently asked questions</h2>
     <details><summary>Is the preview really free?</summary><p>Yes. You do not pay anything to see your bedroom check and one fix for tonight.</p></details>
-    <details><summary>What is in the report?</summary><p>The full report has 16 pages: your bed reading, what to move, cover or remove, five free changes for tonight, fixes if the bed cannot move, colours for each of you and for the two of you, and the corner of your home traditionally linked with harmony.</p></details>
+    <details><summary>What is in the report?</summary><p>The full report has 16 pages: your bed reading, what to move, cover or remove, five changes for tonight, fixes if the bed cannot move, colours for each of you and for the two of you, and the corner of your home traditionally linked with harmony.</p></details>
     <details><summary>What do I need to enter?</summary><p>Your name and your partner's name, both dates of birth, the direction your head points when you sleep, whether you can move the bed, and your WhatsApp number.</p></details>
     <details><summary>Do I have to move my bed?</summary><p>No. If you cannot move it, your fixes use what you can change: what to cover, what to clear and what to place.</p></details>
     <details><summary>Why do you ask for both dates of birth?</summary><p>They are used for the birth-number colour suggestions for the two of you. No time or place of birth is needed.</p></details>
@@ -642,7 +642,7 @@ fbq('track', 'PageView');
     p.appendChild(el('div','rh-title','Relationship Harmony Vastu'));
     p.appendChild(el('div','rh-sub','Your bedroom, read for the two of you'));
     p.appendChild(el('div','rh-line'));
-    var n=el('div','rh-names'); n.appendChild(document.createTextNode(t.names.you)); n.appendChild(el('span','rh-amp',' & ')); n.appendChild(document.createTextNode(t.names.partner)); p.appendChild(n);
+    var n=el('div','rh-names'); n.appendChild(document.createTextNode((t.names&&t.names.you)||'')); n.appendChild(el('span','rh-amp',' & ')); n.appendChild(document.createTextNode((t.names&&t.names.partner)||'')); p.appendChild(n);
     p.appendChild(el('p','rh-small','Free preview, 4 pages'));
     return p;
   }
@@ -682,7 +682,7 @@ fbq('track', 'PageView');
     p.appendChild(el('h2','rh-h','The rest of your report'));
     p.appendChild(el('div','rh-rule'));
     var box=el('div','rh-lockbox'), c=el('div','rh-card');
-    (t.locked||[]).forEach(function(it){
+    (Array.isArray(t.locked)?t.locked:[]).forEach(function(it){
       var r=el('div','rh-lq'); var ic=el('div','rh-lqi'); ic.innerHTML=LOCK; r.appendChild(ic);
       var tx=el('div'); tx.appendChild(el('div','qt',it.title||'')); tx.appendChild(el('div','qd rh-blur',it.sub||'')); r.appendChild(tx); c.appendChild(r);
     });
@@ -756,7 +756,7 @@ fbq('track', 'PageView');
     awaitReport();
   }
   async function checkout(){
-    if(paying||!RID||(T&&T.ready===false)) return; lockBuy(true); say(''); busy('Opening secure checkout…');
+    if(paying||!RID) return; lockBuy(true); say(''); busy('Opening secure checkout…');
     try{
       var r=await post('/api/order',{report_id:RID,phone:PHONE,fbc:ck('_fbc'),fbp:ck('_fbp'),pass:PASS||undefined}); var d=await r.json().catch(function(){return {};});
       if(r.status===409){ payEnded('The complete report is not on sale yet. Your free preview stays on this page.'); return; }
@@ -768,7 +768,7 @@ fbq('track', 'PageView');
       var paidOk=false;                              /* Razorpay also calls ondismiss after a SUCCESSFUL payment; do not show the not-completed message then */
       var rz=new Razorpay({key:d.key_id,amount:d.amount,currency:d.currency,order_id:d.razorpay_order_id,name:'Axtroshastra',
         description:'Relationship Harmony Vastu Report',theme:{color:'#C93B2E'},prefill:(PHONE?{contact:PHONE}:{}),
-        handler:function(resp){ paidOk=true; verifyThenWait(resp); },
+        handler:function(resp){ paidOk=true; say(''); verifyThenWait(resp); },
         modal:{ondismiss:function(){ if(paidOk) return; payEnded(NOT_DONE); }}});
       rz.on('payment.failed',function(){ payEnded(NOT_DONE); });
       busy(false); rz.open();                       /* the buttons stay switched off until the popup is closed, fails or pays */
@@ -776,7 +776,7 @@ fbq('track', 'PageView');
   }
   $('stickyBtn').addEventListener('click',function(e){
     e.preventDefault();
-    if(RID){ if(T&&T.ready===false) scrollToResult(); else checkout(); return; }
+    if(RID){ checkout(); return; }
     f.scrollIntoView({behavior:'smooth'});
   });
 

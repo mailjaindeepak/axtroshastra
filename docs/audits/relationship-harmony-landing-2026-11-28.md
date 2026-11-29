@@ -1,0 +1,41 @@
+# Audit: Relationship Harmony Vastu Report (landing page, preview, payment guard, 16-card report)
+
+Branch `feature/relationship-harmony-vastu`, based on `upstream/aws-mysql`. Spec: `docs/relationship-harmony-vastu-spec.md`. Status: **NOT CONVERGED.** Round 1 done, its fixes applied; round 2 (a fresh independent review) and the database test gate have NOT been completed yet. Per CLAUDE.md section 20e this PR is not ready to merge until both are done and this file says so.
+
+## What was and was not run
+- Run, green: 175 database-free tests (`tests/test_rhv_engine.py`, `tests/test_rhv_report.py`) with `pytest --noconftest`.
+- Run, green: a 16-page PDF print at 323x623 pt from the real renderer (Chrome, headless), and a real-browser pass of the landing page against a throwaway local server with every outside host blocked.
+- **NOT RUN:** every test that needs MySQL (landing/API, payment, payment readiness, funnel events reaching the `events` table, the Vastu Career and Numerology regression files, the full suite), Playwright E2E, the Robot Customer smoke (Node is not installed on the author's machine), `tests/test_report_buttons.py`, `tests/test_hindi_leakage.py`. Nothing here may be read as proof of those.
+- Environment differences from CI: Python 3.13 (CI uses 3.12); `pyswisseph` has no Windows 3.13 wheel (a `pysweph` substitute is installed).
+
+## Round 0 (author self-audit)
+Known and recorded before any review: working-default Vastu rules (section 11 of the spec, all PENDING owner approval); the sale gate (`READY_FOR_SALE=False`, `/api/order` returns 409); two reviews, not the 5 to 8 CLAUDE.md section 5 asks for; no Hindi twin yet (owner decision).
+
+## Round 1 (three independent reviewers: payment/API, page/funnel, engine/renderer)
+Each finding was checked against the code. "Fixed" means fixed in this branch with a test; "Shared" means the defect is in code other products use and is OUT OF SCOPE for this PR by the owner's decision (separate small PR, stacked); "Owner" means a decision is needed.
+
+| # | Sev | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 1 | blocker | `pages/relationship-harmony-vastu.html` `checkout()` and the sticky bar | Unlock buttons were dead while the sale gate was closed (an early `return` on `T.ready===false`): no order, no 409, no message. Reproduced. | **Fixed.** The buttons call the server; the 409 message shows. Test: `tests/test_rhv_funnel_events.py::test_gate_closed_unlock_is_refused_by_the_server_...` |
+| 2 | major | `relationship_harmony_report.py` pages 10, 11 | Names were escaped twice (D'Souza showed as `D&#x27;Souza`). Reproduced. | **Fixed** (raw names passed in). New test `test_names_are_escaped_exactly_once`. |
+| 3 | minor | same, `.head`/`.remember` | A single unbroken 60-character name overflowed the page. Reproduced. | **Fixed** (`overflow-wrap`). |
+| 4 | major | `api.py` `create_order` reuse block (this PR's code) | Two simultaneous taps could both miss the order reuse and create two live Razorpay orders (double charge if both were paid). Reasoned, not run. | **Fixed:** report row locked with `SELECT ... FOR UPDATE` and the reuse read is a locking read. New test `test_two_simultaneous_orders_...` (**needs MySQL, not yet run**). |
+| 5 | minor | engine `_parse_dob`, `today`, `_clean_name` | Looser than the spec: `2000-1-5`, a leading space, fullwidth digits were accepted; a `datetime` for `today` raised `TypeError`; a zero-width or control-character name and non-string names were accepted. Reproduced. | **Fixed** with tests. Zero-width joiner is deliberately kept (Indian scripts). |
+| 6 | minor | engine content | Page 4 promised "where they differ, we say so" but nothing does; an "ideal" verdict said "keep it" while the move list said to shift the bed; the "change" verdict promised pages that show a bed change even when the bed cannot move. | **Fixed** (wording). |
+| 7 | minor | page FAQ | "five free changes for tonight" was false: only one fix is free. | **Fixed.** |
+| 8 | minor | page JS | `t.names.partner` missing printed "undefined"; a non-array `t.locked` threw after state was stored; a stale "not completed" message stayed after a later success. | **Fixed.** |
+| 9 | major | shared beacon (`api.py` `_BEACON_SCRIPT`) | The `?pass=<token>` link is saved in `events.page_url` and read by analytics before the page strips it. Also true for Vastu Career. Strict test kept: `test_pass_token_is_not_stored_in_the_events_table` (expected to FAIL until fixed). | **Shared.** Separate PR (owner agreed). |
+| 10 | major | shared `_deliver_paid_report` | A free-pass unlock sends a Rs 99 server Purchase to the ad platforms (`tracking.py` docstring says not to). Strict test kept: `test_a_free_pass_unlock_sends_no_server_side_purchase_event` (expected to FAIL until fixed). | **Shared.** Separate PR. |
+| 11 | minor/major | shared `tracking.track_purchase` | The report id (also the private access link) is sent to Meta, GA4, LinkedIn, OpenAI and X as the event id; Numerology hashes it instead. For this product the report holds two people's names and birth dates. | **Owner decision needed.** |
+| 12 | minor | shared `/api/refund`; `_find_recoverable_v2` / `_reconcile_and_deliver` | Refund only records a row (does not mark the payment refunded or relock the report); the recovery loop applies a captured payment without the strict amount/currency/order check. | **Shared.** Documented, not changed. |
+| 13 | minor | shared footer disclaimer | The injected footer says reports use "planetary positions"; this product has no chart. | **Owner decision needed** (shared legal text). |
+| 14 | major | owner gate | The homepage card, two homepage reviews and sitemap entry advertise a product that cannot be bought yet. | **Owner decision recorded** (card approved; spec says it must not go live before the report is sellable). Do not deploy while the gate is closed. |
+| 15 | minor | page | After a timed-out verify, a second tap hits `already_paid` and redirects without a Purchase event; a pass user who refreshes loses the pass; `/api/verify` has no client timeout. | Open, minor, documented. |
+
+## Checked and found correct (round 1)
+Wrong amount, currency, status or product cannot unlock a report; the sale gate cannot be bypassed by a free pass, verify, the webhook or recovery; Vastu Career behaviour is unchanged by the generalised `_paid_product_problem` (diffed against the old function); no SQL injection; funnel events fire once each with the report id as event id and Purchase never fires for a closed or failed payment, a free pass or a revisit; no name, date of birth or phone goes to a third party; no XSS (all API text goes through `textContent`, injected `<img onerror>` did not run); all 16 cards for 2,106 input combinations; no sample-couple data or Vastu Career wording in the report; no bed-moving instruction in any "cannot move" fix; banned-word and dash scans clean.
+
+## Still to do before this audit can be called converged
+1. Run the database gate (`run_rhv_gate.py`) and record every result here, including expected failures for findings 9 and 10 until the separate PR lands.
+2. Round 2: a fresh independent reviewer re-checks the fixes above and looks for anything new. Stop only when two consecutive rounds confirm the same set with no new bugs (hard cap 4 rounds, then escalate to the owner).
+3. Owner decisions: findings 11 and 13, the shared legal disclaimer on the report page, the Share-on-WhatsApp button, approval of the working-default Vastu rules, and when to open the sale gate.

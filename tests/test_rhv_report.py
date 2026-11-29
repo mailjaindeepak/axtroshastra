@@ -225,6 +225,17 @@ def test_names_are_escaped_everywhere():
     assert "<script" not in h
 
 
+def test_names_are_escaped_exactly_once():
+    """Audit round 1: pages 10 and 11 escaped the name twice, so D'Souza showed as D&#x27;Souza on screen."""
+    h = rr.render_relationship_harmony({"meta": dict(meta(), name="D'Souza Kay", partner_name="Tom&Jerry Lee")})
+    for twice in ("&amp;#x27;", "&amp;amp;", "&amp;quot;", "&amp;lt;", "&amp;gt;"):
+        assert twice not in h, f"a name was escaped twice ({twice})"
+    t = text_of(h)
+    assert "D'Souza: Mulank" in t, "the apostrophe must show as an apostrophe on the colour page"
+    assert "Tom&Jerry: Mulank" in t, "the ampersand must show as an ampersand on the colour page"
+    assert "Tom&amp;Jerry" in h                                            # escaped once in the markup
+
+
 def test_a_very_long_name_still_renders_16_cards():
     h = rr.render_relationship_harmony({"meta": dict(meta(), name="Q" * 60, partner_name="W" * 60)})
     assert len(pages_of(h)) == 16
