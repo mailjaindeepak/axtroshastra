@@ -143,8 +143,8 @@ def _journey(live, *, phone, pass_token=None, pay_it=True):
             page.locator("#rhPreview [data-buy]").click()                      # the owner wants the unlock button always shown: the server must still refuse
             page.wait_for_timeout(2500)
             out["msg"] = page.inner_text("#mkMsg")
-            out["direct_order"] = page.evaluate("""() => fetch('/api/order', {method:'POST', headers:{'Content-Type':'application/json'},
-                body: JSON.stringify({report_id: JSON.parse(sessionStorage.getItem('rh_state')).rid, phone: '+919000000000'})}).then(r => r.status)""")
+            out["direct_order"] = page.evaluate("""(ph) => fetch('/api/order', {method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({report_id: JSON.parse(sessionStorage.getItem('rh_state')).rid, phone: '+91' + ph})}).then(r => r.status)""", phone)
         vid = next(c["value"] for c in ctx.cookies() if c["name"] == "ax_vid")
         browser.close()
     out["vid"] = vid

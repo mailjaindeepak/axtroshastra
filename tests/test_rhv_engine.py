@@ -317,3 +317,34 @@ def test_invisible_or_non_text_names_are_rejected(bad):
 def test_zero_width_joiner_in_an_indian_name_is_kept():
     r = rh.compute_relationship_harmony("\u0915\u094d\u200d\u0937", "B", "2000-01-05", "1990-01-01", "S", "cannot")
     assert "\u200d" in r["meta"]["name"]
+
+
+@pytest.mark.parametrize("bad", ["\u200e", "\u00ad", "\u200d", "\u202e", "\u200c", "\u0085", "\u200e\u202e\u00ad"])
+def test_a_name_with_nothing_visible_is_rejected_audit_round_2(bad):
+    with pytest.raises(rh.RhvInputError) as e:
+        rh.compute_relationship_harmony(bad, "B", "2000-01-05", "1990-01-01", "S", "cannot")
+    assert e.value.detail()["field"] == "name"
+
+
+def test_bidi_controls_are_removed_from_an_otherwise_normal_name():
+    r = rh.compute_relationship_harmony("\u202eKavya\u200e", "B", "2000-01-05", "1990-01-01", "S", "cannot")
+    assert r["meta"]["name"] == "Kavya"
+
+
+def test_report_content_accepts_a_datetime_today_like_the_engine_does():
+    meta = rh.compute_relationship_harmony("A", "B", "2000-01-05", "1990-01-01", "S", "cannot", today=_dt.datetime(2026, 11, 29, 9, 0))["meta"]
+    assert rh.report_content(meta, today=_dt.datetime(2026, 11, 29, 9, 0))["verdict"]
+
+
+def test_the_flexibility_sentence_never_promises_every_step_works_in_place_when_a_step_turns_the_bed():
+    for flex in ("can_move", "a_little"):
+        meta = rh.compute_relationship_harmony("A", "B", "2000-01-05", "1990-01-01", "N", flex)["meta"]
+        text = " ".join(str(v) for v in rh.report_content(meta)["verdict"].values())
+        assert "Every step here also works" not in text and "Everything here also works" not in text, flex
+
+
+def test_no_free_changes_page_item_asks_the_buyer_to_buy_something():
+    for verdict_dir in ("N", "NE", "W", "E"):
+        meta = rh.compute_relationship_harmony("A", "B", "2000-01-05", "1990-01-01", verdict_dir, "cannot")["meta"]
+        text = str(rh.report_content(meta)).lower()
+        assert "a solid headboard" not in text and " buy " not in text, verdict_dir

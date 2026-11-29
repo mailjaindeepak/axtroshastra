@@ -1,6 +1,6 @@
 # Audit: Relationship Harmony Vastu Report (landing page, preview, payment guard, 16-card report)
 
-Branch `feature/relationship-harmony-vastu`, based on `upstream/aws-mysql`. Spec: `docs/relationship-harmony-vastu-spec.md`. Status: **NOT CONVERGED.** Round 1 done, its fixes applied; round 2 (a fresh independent review) and the database test gate have NOT been completed yet. Per CLAUDE.md section 20e this PR is not ready to merge until both are done and this file says so.
+Branch `feature/relationship-harmony-vastu`, based on `upstream/aws-mysql`. Spec: `docs/relationship-harmony-vastu-spec.md`. Status: **NOT CONVERGED.** Rounds 1 and 2 done and their fixes applied; round 3 (a fresh review of the round 2 fixes) and the database test gate have NOT been completed yet. Per CLAUDE.md section 20e this PR is not ready to merge until both are done and this file says so.
 
 ## What was and was not run
 - Run, green: 175 database-free tests (`tests/test_rhv_engine.py`, `tests/test_rhv_report.py`) with `pytest --noconftest`.
@@ -35,7 +35,24 @@ Each finding was checked against the code. "Fixed" means fixed in this branch wi
 ## Checked and found correct (round 1)
 Wrong amount, currency, status or product cannot unlock a report; the sale gate cannot be bypassed by a free pass, verify, the webhook or recovery; Vastu Career behaviour is unchanged by the generalised `_paid_product_problem` (diffed against the old function); no SQL injection; funnel events fire once each with the report id as event id and Purchase never fires for a closed or failed payment, a free pass or a revisit; no name, date of birth or phone goes to a third party; no XSS (all API text goes through `textContent`, injected `<img onerror>` did not run); all 16 cards for 2,106 input combinations; no sample-couple data or Vastu Career wording in the report; no bed-moving instruction in any "cannot move" fix; banned-word and dash scans clean.
 
+## Round 2 (three fresh independent reviewers, HEAD 60f72db)
+Round 2 confirmed the round 1 fixes and the "checked and correct" list above, and found NEW issues, so the audit is not converged (two consecutive rounds with no new bug are needed, hard cap 4 rounds).
+
+| # | Sev | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 16 | low-med | `api.py` order-reuse block (my round 1 fix) | The `payments ... FOR UPDATE` range read could take a gap lock; two different reports' first orders could deadlock (InnoDB 1213, a 500 for one buyer). Not reproduced. | **Fixed.** The step now runs in READ COMMITTED (no gap locks, latest-commit reads) after a commit; reuse returns release the lock. |
+| 17 | low | same | "Paid" was read before the lock and not re-checked; a webhook between the two could allow a second order. | **Fixed.** `SELECT status ... FOR UPDATE` then `already_paid` if paid. Test added. |
+| 18 | low | same | The reuse path returned without committing, losing the visitor-identification write. | **Fixed** (commit before the step). |
+| 19 | medium | engine `_clean_name` | Names made only of U+200E, U+00AD, U+200D, U+202E (bidi/format characters) passed validation and could show a blank or spoofed name. Reproduced. | **Fixed:** soft hyphen and bidi controls stripped, at least one visible character required (ZWJ/ZWNJ inside real names kept). Tests added. |
+| 20 | medium | engine `report_content` | `today` as a `datetime` raised `TypeError` on the renderer path. Reproduced. | **Fixed** inside `_parse_dob`. Test added. |
+| 21 | low | report content | Page 3 said "every step also works if you keep it where it is" while later pages told some buyers to turn the bed; page 9 suggested a "solid headboard" (a purchase) on a free-changes report. | **Fixed** (wording), tests added. |
+| 22 | low | page JS | Back after the payment redirect (bfcache) left the unlock buttons disabled; `begin_checkout` could fire when the Razorpay script failed to load; a malformed `locked` item half-restored the preview. | **Fixed.** |
+| 23 | low | page JS | `payment.failed` re-enables the buttons while Razorpay's modal is still open (a click in that window could start a second checkout; the server reuses the order); a few stale or imprecise messages (free-pass timeout wording, `VERIFY_NET_FAIL` carry-over). | Open, minor, documented. |
+| 24 | low | server | The create route's API accepts names such as "12345" and stores an unvalidated `meta._email` (Vastu Career does the same); the page requires a letter in a name. Page text uses `textContent`, so no XSS. | Open, minor, documented. |
+| 25 | low | report layout | With two 60-character names the page 16 title lines touch, and on some pages the Remember block sits close to the page number. No overflow, nothing clipped. | Open, cosmetic. |
+| 26 | low | tests | The report vocabulary test uses a spread, not all 81 Mulank pairs x 27 combinations; `text_of` strips attributes (SVG `aria-label`); `BED_MOVING` is a narrow list. The reviewer scanned the full matrix with a wider verb list by hand and found no violation. | Open; follow-up to widen. |
+
 ## Still to do before this audit can be called converged
 1. Run the database gate (`run_rhv_gate.py`) and record every result here, including expected failures for findings 9 and 10 until the separate PR lands.
-2. Round 2: a fresh independent reviewer re-checks the fixes above and looks for anything new. Stop only when two consecutive rounds confirm the same set with no new bugs (hard cap 4 rounds, then escalate to the owner).
+2. Round 3: a fresh independent reviewer re-checks the round 1 and round 2 fixes and looks for anything new. Stop only when two consecutive rounds confirm the same set with no new bugs (hard cap 4 rounds, then escalate to the owner).
 3. Owner decisions: findings 11 and 13, the shared legal disclaimer on the report page, the Share-on-WhatsApp button, approval of the working-default Vastu rules, and when to open the sale gate.

@@ -683,6 +683,7 @@ fbq('track', 'PageView');
     p.appendChild(el('div','rh-rule'));
     var box=el('div','rh-lockbox'), c=el('div','rh-card');
     (Array.isArray(t.locked)?t.locked:[]).forEach(function(it){
+      if(!it||typeof it!=='object') return;
       var r=el('div','rh-lq'); var ic=el('div','rh-lqi'); ic.innerHTML=LOCK; r.appendChild(ic);
       var tx=el('div'); tx.appendChild(el('div','qt',it.title||'')); tx.appendChild(el('div','qd rh-blur',it.sub||'')); r.appendChild(tx); c.appendChild(r);
     });
@@ -764,7 +765,7 @@ fbq('track', 'PageView');
       if(d.error==='invalid_pass'){ PASS=''; payEnded('That pass link is not valid, or it has already been used.'); return; }
       if(d.free){ PASS=''; window.FREE_UNLOCK=true; awaitReport(); return; }                    /* a free pass is not a sale: no checkout or Purchase events */
       if(!r.ok||!d.razorpay_order_id||!d.key_id){ payEnded('Checkout is not available right now. Your preview is saved on this page, so please try again a little later.'); return; }
-      trackCheckout(); await loadRzp();
+      await loadRzp(); trackCheckout();                 /* only count a checkout that can actually open */
       var paidOk=false;                              /* Razorpay also calls ondismiss after a SUCCESSFUL payment; do not show the not-completed message then */
       var rz=new Razorpay({key:d.key_id,amount:d.amount,currency:d.currency,order_id:d.razorpay_order_id,name:'Axtroshastra',
         description:'Relationship Harmony Vastu Report',theme:{color:'#C93B2E'},prefill:(PHONE?{contact:PHONE}:{}),
@@ -799,7 +800,7 @@ fbq('track', 'PageView');
       showErr('We could not prepare your preview just now. Please try again in a moment.');
     }catch(e){ calcStop(); go.disabled=false; showErr('We could not reach the server. Please check your connection and try again.'); }
   });
-  window.addEventListener('pageshow',function(e){ if(e.persisted){ calcStop(); go.disabled=false; } });
+  window.addEventListener('pageshow',function(e){ if(e.persisted){ calcStop(); go.disabled=false; busy(false); lockBuy(false); }       /* Back after a payment redirect: switch the unlock buttons back on */ });
 
   /* ---------- honest live counter: all reports on the site, hidden until the real volume passes 50 ---------- */
   fetch('/api/count').then(function(r){ return r.json(); }).then(function(d){

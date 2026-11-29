@@ -2338,16 +2338,26 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
             # Relationship Harmony only: a repeat click must not mint a new Razorpay order each time. Reuse this report's own
             # unpaid order when it is for the same amount in INR and was made within the last RHV_ORDER_REUSE_HOURS (2). A paid
             # report never gets here (already_paid above) and a free-pass row has no order id, so neither can be reused.
-            # Audit round 1: two taps at once (a double tap, or two tabs) must not both miss the reuse and mint two live orders.
-            # Lock this report's own row first (a second request waits here until the first commits), then read the payments with a
-            # LOCKING read (FOR UPDATE), which sees the latest committed rows, not the older snapshot this transaction already holds.
+            # Audit rounds 1 and 2: two taps at once (a double tap, or two tabs) must not both miss the reuse and mint two live orders.
+            # Commit what is pending (the visitor identification above must persist even when we return early), then run THIS step in
+            # READ COMMITTED: no gap locks (two different reports cannot deadlock each other) and every read sees the latest commit,
+            # not the older snapshot this connection already holds. Lock this report's own row first: a second request for the same
+            # report waits here until the first commits, then finds the first request's order and reuses it. Re-check "paid" under the
+            # lock, because a webhook may have settled the report since the check above.
+            conn.commit()
             with conn.cursor() as cur:
-                cur.execute("SELECT id FROM reports WHERE id=%s FOR UPDATE", (rid,))
+                cur.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")     # applies to the next transaction only
+                cur.execute("SELECT status FROM reports WHERE id=%s FOR UPDATE", (rid,))
+                locked = cur.fetchone()
+                if locked and locked[0] == "paid":
+                    conn.rollback()
+                    return {"already_paid": True}
                 cur.execute("SELECT razorpay_order_id FROM payments WHERE report_id=%s AND status='created' AND currency='INR' "
                             "AND amount_paise=%s AND razorpay_order_id IS NOT NULL "
-                            "AND created_at >= (NOW() - INTERVAL 2 HOUR) ORDER BY created_at DESC LIMIT 1 FOR UPDATE", (rid, amount_paise))
+                            "AND created_at >= (NOW() - INTERVAL 2 HOUR) ORDER BY created_at DESC LIMIT 1", (rid, amount_paise))
                 reuse = cur.fetchone()
             if reuse:
+                conn.rollback()                      # release the report lock; nothing was written in this transaction
                 return {"razorpay_order_id": reuse[0], "amount": amount_paise, "currency": "INR", "key_id": RZP_KEY}
         order = rzp_client().order.create({
             "amount": amount_paise, "currency": "INR",

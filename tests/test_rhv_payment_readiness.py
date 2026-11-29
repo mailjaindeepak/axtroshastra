@@ -259,3 +259,25 @@ def test_two_simultaneous_orders_for_one_report_create_only_one_razorpay_order(c
     assert a.json()["razorpay_order_id"] == b.json()["razorpay_order_id"], "both taps must get the same order"
     assert len(rzp.order.calls) == 1, f"Razorpay was asked for {len(rzp.order.calls)} orders, expected exactly 1"
     assert len(_rows(rid)) == 1, _rows(rid)
+
+
+@pytest.mark.parametrize("column, value", [("status", "failed"), ("status", "refunded"), ("status", "captured"), ("currency", "USD")])
+def test_an_order_that_is_not_a_fresh_inr_created_one_is_never_reused(client, rzp, sale, column, value):
+    """Audit round 2: only status 'created' + INR + the server amount + under 2 hours may be reused. Anything else gets a NEW order."""
+    rid, phone = _create(client)
+    first = _order(client, rid, phone)
+    _sql(f"UPDATE payments SET {column}=%s WHERE report_id=%s", (value, rid))
+    second = _order(client, rid, phone)
+    assert second["razorpay_order_id"] != first["razorpay_order_id"], (column, value)
+    assert len(rzp.order.calls) == 2
+
+
+def test_a_report_that_became_paid_is_not_given_an_order_even_if_it_was_unpaid_when_the_request_started(client, rzp, sale):
+    """Audit round 2: the paid flag is re-checked under the report lock. Here the report is already paid, so the answer is already_paid
+    and no Razorpay order is created or reused."""
+    rid, phone = _create(client)
+    _order(client, rid, phone)
+    _sql("UPDATE reports SET status='paid' WHERE id=%s", (rid,))
+    r = client.post("/api/order", json={"report_id": rid, "phone": phone})
+    assert r.status_code == 200 and r.json() == {"already_paid": True}, r.text
+    assert len(rzp.order.calls) == 1

@@ -9,6 +9,7 @@ What this module returns is FREE data only. The teaser never carries colours, th
 those stay locked until payment. Sales stay blocked while READY_FOR_SALE is False.
 """
 import re
+import unicodedata
 from datetime import date, datetime, timezone
 
 DIRECTIONS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
@@ -86,11 +87,14 @@ class RhvInputError(ValueError):
 _INVISIBLE = re.compile("[\u200b\u2060\ufeff\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")   # zero-width space, word joiner, BOM and control characters; ZWJ/ZWNJ are kept (Indian scripts need them)
 
 
+_BIDI = re.compile("[\u00ad\u200e\u200f\u202a-\u202e\u2066-\u2069]")   # soft hyphen and bidirectional controls (they can spoof or hide a name)
+
+
 def _clean_name(value, field: str, label: str) -> str:
     if value is not None and not isinstance(value, str):
         raise RhvInputError(field, f"Please enter {label}.")
-    nm = " ".join(_INVISIBLE.sub("", value or "").split())
-    if not nm:
+    nm = " ".join(_BIDI.sub("", _INVISIBLE.sub("", value or "")).split())
+    if not nm or not any(unicodedata.category(c) not in ("Cf", "Cc", "Zs", "Zl", "Zp") for c in nm):   # nothing visible left (audit round 2)
         raise RhvInputError(field, f"Please enter {label}.")
     if len(nm) > 60:
         raise RhvInputError(field, f"Please use up to 60 characters for {label}.")
@@ -98,6 +102,8 @@ def _clean_name(value, field: str, label: str) -> str:
 
 
 def _parse_dob(value, today: date, field: str, label: str) -> date:
+    if isinstance(today, datetime):                # report_content() passes `today` straight here (audit round 2)
+        today = today.date()
     try:
         if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value if isinstance(value, str) else ""):   # exactly YYYY-MM-DD, ASCII digits (spec section 2)
             raise ValueError("format")
@@ -289,8 +295,8 @@ def _in_place(verdict: str) -> list:
         {"title": "Short of space?", "text": "Tidy both sides of the bed and clear whatever sits on top of the headboard."},
     ]
     if verdict in ("change", "unknown"):
-        items.append({"title": "A solid headboard.",
-                      "text": "Traditionally a solid headboard against a wall gives the bed a firm base. With the bed where it is, "
+        items.append({"title": "The head of the bed.",
+                      "text": "Traditionally the head of the bed is kept against a solid wall, which gives the bed a firm base. With the bed where it is, "
                               "this and the changes above are the way to work with it."})
     return items
 
@@ -357,8 +363,8 @@ def report_content(meta: dict, today=None) -> dict:
     }
     flex_line = {
         "cannot": "You said the bed cannot move. Everything here fits that.",
-        "a_little": "You said a small adjustment is possible. Everything here also works with the bed where it stands.",
-        "can_move": "You said you can move the bed. Every step here also works if you keep it where it is.",
+        "a_little": "You said a small adjustment is possible. Where a step involves the bed, a small turn is enough, and every other step works with the bed where it stands.",
+        "can_move": "You said you can move the bed, so the steps below may include turning it. Every other step works with the bed where it stands.",
     }
     if verdict == "unknown":
         verdict_block = {
