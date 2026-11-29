@@ -240,9 +240,20 @@ body.mk-lock{overflow:hidden}
 .fc-title{margin-bottom:12px}
 .field select{appearance:auto}
 .who-title{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--sindoor);margin:16px 0 10px;padding-top:12px;border-top:1px dashed var(--line)}
-.mk-result{background:linear-gradient(180deg,#FFF4D9 0%,#FFE7B0 100%)}
+.mk-result{background:#FAF5ED}
 #rhPreview{--g:#B9862E;--hd:#1B1D2A;--mu:#4C4A57;--ln:#E9E1D0;--terra:#B4572B;--grn:#3E7D5A;font-family:var(--body);color:#26282F}
-.rh-pg{display:flex;background:#FAF5ED;border:1px solid #EBE3D2;border-radius:14px;box-shadow:0 10px 30px rgba(48,34,14,.16);padding:40px 22px 40px;text-align:center;min-height:500px;max-width:430px;margin:0 auto 18px;flex-direction:column;align-items:center;justify-content:center}
+/* the preview is a stack of FULL-SCREEN report pages (owner, 29 Nov 2026): edge to edge and full height, no cards, no rounded corners, no shadows, no gaps */
+.rh-pg{display:flex;background:#FAF5ED;border:0;border-bottom:1px solid #E4DAC6;border-radius:0;box-shadow:none;padding:64px 22px 64px;text-align:center;min-height:100vh;min-height:100svh;width:100%;max-width:none;margin:0;flex-direction:column;align-items:center;justify-content:center}
+.rh-pg>*{width:100%;max-width:520px}
+/* content sits directly on the page, like a document: no white boxes (the unlock panel stays: it is the call to action) */
+.rh-pg .rh-card{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;margin-top:18px}
+#mkResult{padding:0;background:#FAF5ED}
+#mkResult .wrap{max-width:none;padding:0}
+#mkResult .wrap>*{max-width:none;margin-left:0;margin-right:0}
+#mkResult .wrap>.form-err{max-width:520px;margin:12px auto;padding:10px 20px}
+#mkResult .rh-fine,#mkResult .pv-links{max-width:520px;margin-left:auto;margin-right:auto;padding-left:20px;padding-right:20px}
+#mkResult .rh-fine{padding-top:18px}
+#mkResult .pv-links{padding-bottom:30px}
 .rh-blur{filter:blur(5px);-webkit-filter:blur(5px);user-select:none;-webkit-user-select:none;pointer-events:none}
 .rh-lockbox{position:relative;width:100%;margin-top:14px}
 .rh-lockbox .rh-card{margin-top:0}
