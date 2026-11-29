@@ -169,7 +169,8 @@ PRODUCT_LABEL = {"marriage": "Marriage Timing", "milan": "Compatibility Report",
                   "diwali": "Diwali Wealth & Prosperity Report",
                   "annual_report": "Annual Report",
                   "numerology_mulank": "Numerology Report",
-                  "vastu_career": "Vastu Career Report"}
+                  "vastu_career": "Vastu Career Report",
+                  "relationship_harmony": "Relationship Harmony Vastu Report"}
 
 # Visual identity per product for the account dashboard cards. Minimal gold
 # line-art SVGs (one consistent set, stroke #E4B04A, weight ~1.5), sitting on a
@@ -220,6 +221,9 @@ PRODUCT_SVG = {
     # vastu career — a compass: ring with a needle.
     "vastu_career": _SVG_OPEN + '<circle cx="16" cy="16" r="10"/>'
                     '<path d="M20 12 L17.5 18 L11.5 20.5 L14 14.5 Z"/></svg>',
+    # relationship harmony vastu — a heart inside a ring.
+    "relationship_harmony": _SVG_OPEN + '<circle cx="16" cy="16" r="11"/>'
+                            '<path d="M16 21.5 C11 18 10 14.5 12.5 13 C14 12.2 15.5 12.8 16 14 C16.5 12.8 18 12.2 19.5 13 C22 14.5 21 18 16 21.5 Z"/></svg>',
     # numerology (Mulank) — a 3x3 grid of numbers, the classic numerology square.
     "numerology_mulank": _SVG_OPEN + '<rect x="6" y="6" width="20" height="20" rx="3"/>'
                          '<path d="M12.7 6 V26 M19.3 6 V26 M6 12.7 H26 M6 19.3 H26"/></svg>',
@@ -413,6 +417,9 @@ def _render_for(product, payload):
     if product == "vastu_career":                # English-only for now; refuses segments whose copy is not approved
         import vastu_career_report
         return vastu_career_report.render_vastu_career(payload)
+    if product == "relationship_harmony":        # English-only for now; /api/order stays closed (409) until the owner approves the rules and this report
+        import relationship_harmony_report
+        return relationship_harmony_report.render_relationship_harmony(payload)
     if product == "career_intelligence":         # English-only premium report
         return career_intelligence_report.render_career_intelligence(payload)
     if product == "career_intelligence_v2":
@@ -472,6 +479,9 @@ IQ_TEST_PRICE_PAISE = 4900                # ₹49 — IQ Test report
 DIWALI_PRICE_PAISE = 29900                # ₹299 — Diwali Wealth & Prosperity Report (by product, never by variant)
 ANNUAL_PRICE_PAISE = 49900                # ₹499 — Annual Report (struck from ₹999 on the page only); by product, never by variant
 VASTU_CAREER_PRICE_PAISE = 9900           # ₹99 — Vastu Career Report ("for now", owner 19 Nov 2026); by product, never by variant
+RELATIONSHIP_HARMONY_PRICE_PAISE = 9900   # ₹99 — Relationship Harmony Vastu Report (owner, 28 Nov 2026); by product, never by variant
+# Products whose payments the shared routes verify strictly (captured, exact price in INR, an order WE created for the report).
+_PAYMENT_GUARDED_PRICES = {"vastu_career": VASTU_CAREER_PRICE_PAISE, "relationship_harmony": RELATIONSHIP_HARMONY_PRICE_PAISE}
 _LIFE_BLUEPRINT_VARIANTS = ("/en/life-blueprint", "/hi/life-blueprint",
                              "/jeevan", "/en/jeevan", "/hi/jeevan")
 
@@ -491,6 +501,8 @@ def _order_amount_paise(rec: dict) -> int:
         return IQ_TEST_PRICE_PAISE
     if product == "vastu_career":             # explicit: never rely on the PRICE_PAISE fall-through
         return VASTU_CAREER_PRICE_PAISE
+    if product == "relationship_harmony":     # explicit: never rely on the PRICE_PAISE fall-through
+        return RELATIONSHIP_HARMONY_PRICE_PAISE
     if product == "diwali":
         return DIWALI_PRICE_PAISE
     if product == "annual_report":            # explicit: never rely on the PRICE_PAISE fall-through
@@ -1971,6 +1983,74 @@ def create_iq_test(inp: IqTestIn, request: Request):
     return {"report_id": rid, "teaser": report["teaser"]}
 
 
+# ── Relationship Harmony Vastu Report (date-only: no birth place, no chart; spec docs/relationship-harmony-vastu-spec.md) ──
+
+class RelationshipHarmonyIn(BaseModel):
+    name: str | None = None
+    partner_name: str | None = None
+    dob: str | None = None                   # YYYY-MM-DD
+    partner_dob: str | None = None           # YYYY-MM-DD
+    bed_direction: str | None = None
+    bed_flexibility: str | None = None
+    phone: str | None = None                 # REQUIRED for this product (WhatsApp delivery)
+    email: str | None = None
+    captcha_token: str | None = None
+    consent_ts: str | None = None
+    consent_v: str | None = None
+    variant: str | None = None
+    website: str | None = None               # honeypot: real people never fill this
+
+
+@app.post("/api/relationship-harmony")
+def create_relationship_harmony(inp: RelationshipHarmonyIn, request: Request):
+    """Validate, compute the FREE teaser, save the lead and report, return {report_id, teaser}.
+    Modelled on /api/vastu-career. The report id is secrets.token_urlsafe(12): opaque, no personal data (it is also the
+    private access link). The teaser carries free data only; the fixes, colours and home corner stay locked."""
+    import relationship_harmony_vastu as rhv
+    if inp.website:
+        raise HTTPException(400, "invalid")
+    if not captcha_ok(inp.captcha_token or "", ""):
+        raise HTTPException(400, "captcha_failed")
+    digits = re.sub(r"\D", "", inp.phone or "")
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    if len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+    if not re.fullmatch(r"[6-9]\d{9}", digits):
+        raise HTTPException(422, {"field": "phone", "message": "Please enter a valid 10-digit Indian mobile number."})
+    phone = "+91" + digits
+    try:
+        report = rhv.compute_relationship_harmony(inp.name, inp.partner_name, inp.dob, inp.partner_dob,
+                                                  inp.bed_direction, inp.bed_flexibility)
+    except rhv.RhvInputError as e:
+        raise HTTPException(422, e.detail())
+    report["meta"]["variant"] = (inp.variant or "direct")[:64]
+    if inp.consent_ts:
+        report["meta"]["consent_ts"] = inp.consent_ts
+        report["meta"]["consent_v"] = inp.consent_v or "2026-11"
+    if inp.email:
+        report["meta"]["_email"] = inp.email
+
+    rid = secrets.token_urlsafe(12)
+    subject = {"role": "self", "name": report["meta"]["name"], "gender": None,
+               "dob": report["meta"]["dob"], "tob": None, "time_quality": None,
+               "birth_place": None, "birth_lat": None, "birth_lon": None, "birth_tz": None}
+    try:
+        conn = db_v2.get_conn()
+        try:
+            uid = reports_v2.save_report(conn, rid, report, [subject], product="relationship_harmony", phone=phone)
+            _identify_visitor(conn, request, uid)
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception:
+        if not DEMO_MODE:
+            raise
+        logger.warning("[demo] MySQL unavailable — storing Relationship Harmony report %s in memory", rid)
+        _demo_save(rid, report, phone)
+    return {"report_id": rid, "teaser": report["teaser"]}
+
+
 # ── Vastu Career Report (date-only: no birth place, no chart; spec docs/vastu-career-report-spec.md) ──
 
 class VastuCareerIn(BaseModel):
@@ -2199,6 +2279,10 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
             import vastu_career                       # only segments whose copy the owner approved can be bought
             if ((rec.get("payload") or {}).get("meta") or {}).get("segment") not in vastu_career.READY_SEGMENTS:
                 raise HTTPException(409, "not_available")
+        if (rec.get("product") or (rec.get("payload") or {}).get("product")) == "relationship_harmony":
+            import relationship_harmony_vastu         # nothing can be bought until the owner approves the rules and the 16-card report exists
+            if not relationship_harmony_vastu.READY_FOR_SALE:
+                raise HTTPException(409, "not_available")
         # Persist the popup contact FIRST — even for retries/free passes — so the
         # capture path prefers the typed WhatsApp number over Razorpay's contact.
         # attach_user creates/links the user (the LEAD is identified here — this is
@@ -2250,6 +2334,17 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
             return {"error": "invalid_pass"}
 
         amount_paise = _order_amount_paise(rec)
+        if (rec.get("product") or (rec.get("payload") or {}).get("product")) == "relationship_harmony":
+            # Relationship Harmony only: a repeat click must not mint a new Razorpay order each time. Reuse this report's own
+            # unpaid order when it is for the same amount in INR and was made within the last RHV_ORDER_REUSE_HOURS (2). A paid
+            # report never gets here (already_paid above) and a free-pass row has no order id, so neither can be reused.
+            with conn.cursor() as cur:
+                cur.execute("SELECT razorpay_order_id FROM payments WHERE report_id=%s AND status='created' AND currency='INR' "
+                            "AND amount_paise=%s AND razorpay_order_id IS NOT NULL "
+                            "AND created_at >= (NOW() - INTERVAL 2 HOUR) ORDER BY created_at DESC LIMIT 1", (rid, amount_paise))
+                reuse = cur.fetchone()
+            if reuse:
+                return {"razorpay_order_id": reuse[0], "amount": amount_paise, "currency": "INR", "key_id": RZP_KEY}
         order = rzp_client().order.create({
             "amount": amount_paise, "currency": "INR",
             "receipt": rid, "notes": {"report_id": rid}})
@@ -2261,15 +2356,18 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
         conn.close()
 
 
-def _vastu_payment_problem(conn, rid: str, *, status, amount, currency, order_id):
-    """Vastu Career only (as Numerology does for its own routes; the shared routes trust notes.report_id): a payment may unlock the
-    report only if Razorpay says it is captured, it is exactly the server price in INR, and it belongs to an order WE created for this
-    report. Returns None when everything matches, else a short reason (never shown to a customer)."""
+def _paid_product_problem(conn, rid: str, *, product, status, amount, currency, order_id):
+    """Vastu Career and Relationship Harmony only (as Numerology does for its own routes; the shared routes trust notes.report_id): a
+    payment may unlock the report only if Razorpay says it is captured, it is exactly the server price for THAT product in INR, and it
+    belongs to an order WE created for this report. Returns None when everything matches, else a short reason (never shown to a customer)."""
+    expected = _PAYMENT_GUARDED_PRICES.get(product)
+    if expected is None:
+        return "unguarded_product"            # caller bug: only call this for a guarded product
     if status in ("created", "authorized"):
         return "not_captured"                 # still pending: verify tells the page to wait, the webhook settles it when it is captured
     if status != "captured":
         return "bad_status"                   # refunded, failed or unknown: never unlocks
-    if currency != "INR" or int(amount or 0) != VASTU_CAREER_PRICE_PAISE:
+    if currency != "INR" or int(amount or 0) != expected:
         return "amount_or_currency_mismatch"
     if not order_id:
         return "no_order_id"
@@ -2310,11 +2408,11 @@ async def razorpay_webhook(request: Request, background_tasks: BackgroundTasks):
         if _is_mulank_report(urec):          # verified by /api/mulank/webhook, never by notes.report_id
             logger.warning("[webhook] ignored a payment event for a Mulank report")
             return {"ok": True}
-        if urec.get("product") == "vastu_career":
-            bad = _vastu_payment_problem(conn, rid, status=ent.get("status"), amount=ent.get("amount"),
-                                         currency=ent.get("currency"), order_id=ent.get("order_id"))
+        if urec.get("product") in _PAYMENT_GUARDED_PRICES:
+            bad = _paid_product_problem(conn, rid, product=urec.get("product"), status=ent.get("status"), amount=ent.get("amount"),
+                                        currency=ent.get("currency"), order_id=ent.get("order_id"))
             if bad:                          # 200 so Razorpay does not retry forever; the reason is logged for the owner
-                logger.error("[webhook] Vastu payment %s NOT applied to %s: %s", ent.get("id"), rid, bad)
+                logger.error("[webhook] %s payment %s NOT applied to %s: %s", urec.get("product"), ent.get("id"), rid, bad)
                 return {"ok": True}
         # Delivery number = the popup user attached at ORDER. Read it BEFORE any orphan
         # fallback, so a Razorpay-sourced user can NEVER leak into WhatsApp delivery (§1).
@@ -2375,7 +2473,8 @@ def verify_payment(body: dict, background_tasks: BackgroundTasks):
         rid = prow[0]
         if _is_mulank_report(db_v2.get_report(conn, rid)):   # Mulank orders settle via /api/mulank/verify
             raise HTTPException(404, "order not found")
-        vastu_report = (db_v2.get_report(conn, rid) or {}).get("product") == "vastu_career"
+        _vrep = db_v2.get_report(conn, rid) or {}
+        guarded_product = _vrep.get("product") if _vrep.get("product") in _PAYMENT_GUARDED_PRICES else None
         # Delivery number = the order-popup user on the report (never Razorpay's
         # contact, §1). The report always has one here (record_order attached it).
         popup_phone = reports_v2.user_phone(conn, (db_v2.get_report(conn, rid) or {}).get("user_id"))
@@ -2392,15 +2491,15 @@ def verify_payment(body: dict, background_tasks: BackgroundTasks):
             amount_paise = int(ent.get("amount") or 0)
         except Exception as e:
             logger.error("[verify] payment fetch failed for %s: %s", pid, e)
-        if vastu_report:                      # never guess for this product: it must be fetched, captured, Rs 99 INR and our order
+        if guarded_product:                   # never guess for these products: fetched, captured, the exact server price in INR, and our order
             if ent is None:
                 raise HTTPException(502, "payment check failed")
-            bad = _vastu_payment_problem(conn, rid, status=ent.get("status"), amount=ent.get("amount"),
-                                         currency=ent.get("currency"), order_id=oid)
+            bad = _paid_product_problem(conn, rid, product=guarded_product, status=ent.get("status"), amount=ent.get("amount"),
+                                        currency=ent.get("currency"), order_id=oid)
             if bad == "not_captured":
                 return {"ok": False, "status": "pending"}
             if bad:
-                logger.error("[verify] Vastu payment %s NOT applied to %s: %s", pid, rid, bad)
+                logger.error("[verify] %s payment %s NOT applied to %s: %s", guarded_product, pid, rid, bad)
                 raise HTTPException(409, "payment mismatch")
         # capture_payment is the idempotency gate. event_id=None here, so the atomic
         # report claim IS the gate (matching the old verify path, which had no event
@@ -3149,7 +3248,7 @@ def sitemap():
     base_url = PUBLIC_BASE_URL or "https://www.axtroshastra.com"
     urls = ["/", "/en/marriage", "/hi/marriage", "/en/compatibility", "/hi/compatibility", "/en/life-blueprint", "/hi/life-blueprint", "/career",
             "/en/business-growth", "/hi/business-growth", "/en/career-growth", "/hi/career-growth",
-            "/en/career-intelligence", "/en/numerology", "/en/iq-test", "/en/vastu-career", "/en/annual-report", "/blog",
+            "/en/career-intelligence", "/en/numerology", "/en/iq-test", "/en/vastu-career", "/en/relationship-harmony-vastu", "/en/annual-report", "/blog",
             "/about", "/login", "/privacy", "/terms", "/en/celebrity-horoscope"
             ] + [f"/blog/{s}" for s in BLOG_SLUGS] + [
                 f"/en/celebrity-horoscope/{s}-kundli" for s in CELEBRITY_SLUGS
@@ -3871,6 +3970,19 @@ def iq_test_redirect(request: Request):
     """Bare /iq-test → /en/iq-test (301 permanent). Preserves query string."""
     q = request.url.query
     return RedirectResponse("/en/iq-test" + (f"?{q}" if q else ""), status_code=301)
+
+
+@app.get("/en/relationship-harmony-vastu", include_in_schema=False)
+def relationship_harmony_en():
+    """Relationship Harmony Vastu Report landing at /en/relationship-harmony-vastu (English only for now; Hindi after English is approved)."""
+    return _serve_page_with_nav(os.path.join(PAGES_DIR, "relationship-harmony-vastu.html"))
+
+
+@app.get("/relationship-harmony-vastu", include_in_schema=False)
+def relationship_harmony_redirect(request: Request):
+    """Bare /relationship-harmony-vastu → /en/relationship-harmony-vastu (301 permanent). Preserves query string."""
+    q = request.url.query
+    return RedirectResponse("/en/relationship-harmony-vastu" + (f"?{q}" if q else ""), status_code=301)
 
 
 @app.get("/en/vastu-career", include_in_schema=False)

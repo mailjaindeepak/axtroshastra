@@ -106,6 +106,7 @@ const ALL_PAGES = [
   { path: '/en/vastu-career/work-from-home', label: 'Vastu Career: Work from home (EN)' },
   { path: '/en/vastu-career/business-owner', label: 'Vastu Career: Business owner (EN)' },
   { path: '/en/vastu-career/job-seeker', label: 'Vastu Career: Job seeker (EN)' },
+  { path: '/en/relationship-harmony-vastu', label: 'Relationship Harmony Vastu Report (EN)' },
   { path: '/en/annual-report',   label: 'Annual Report (EN)' },
   { path: '/blog',              label: 'Blog Index' },
   { path: '/blog/birth-time-nahi-pata-chandra-lagna',  label: 'Blog: Birth Time' },
@@ -372,6 +373,23 @@ async function fillVastuCareer(page) {
   await page.locator('#mkForm button[type="submit"]').click();
 }
 
+// Relationship Harmony Vastu Report: own form (#mkForm). The name carries "Robot Customer" so the cleanup job removes the lead.
+async function fillRelationshipHarmony(page) {
+  await page.fill('#f-name', 'Robot Customer Harmony');
+  await page.fill('#f-pname', 'Robot Customer Partner');
+  await page.fill('#f-dd', '14');
+  await page.selectOption('#f-mm', '8');
+  await page.fill('#f-yy', '1996');
+  await page.fill('#f-pdd', '27');
+  await page.selectOption('#f-pmm', '3');
+  await page.fill('#f-pyy', '1994');
+  await page.selectOption('#f-bed', 'W');
+  await page.selectOption('#f-flex', 'a_little');
+  await page.fill('#f-phone', testPhone());
+  await page.check('#f-consent');
+  await page.locator('#mkForm button[type="submit"]').click();
+}
+
 // ---- Funnel definitions --------------------------------------------------
 // Optional per-funnel keys: `teaser` (selector of the preview, default '#teaser')
 // and `reportId` (browser function returning the report id, default window.REPORT_ID).
@@ -463,6 +481,15 @@ const FUNNELS = [
     hasTeaser: true,    // free preview renders inline in #mkResult
     teaser: '#mkResult',
     reportId: () => (JSON.parse(sessionStorage.getItem('vc_state') || 'null') || {}).rid || null,   // private id lives in sessionStorage
+  },
+  {
+    name: 'relationship-harmony-vastu',
+    paths: { en: '/en/relationship-harmony-vastu' },
+    form: '#mkForm',
+    fill: fillRelationshipHarmony,
+    hasTeaser: true,    // free 4-page preview renders inline in #mkResult
+    teaser: '#mkResult',
+    reportId: () => (JSON.parse(sessionStorage.getItem('rh_state') || 'null') || {}).rid || null,   // private id lives in sessionStorage
   },
 ];
 
