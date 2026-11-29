@@ -130,6 +130,14 @@ def _journey(live, *, phone, pass_token=None, pay_it=True):
         page.on("response", lambda r: out["verify"].append(r.status) if r.url.endswith("/api/verify") else None)
         page.on("response", lambda r: out["order"].append(r.status) if r.url.endswith("/api/order") else None)
         page.goto(base + PATH + (f"?pass={pass_token}" if pass_token else ""))
+        # A real visitor needs seconds to fill this form, so the first beacon (page_view) has always finished and set the visitor cookie by
+        # then. The test robot fills it in milliseconds: on a slow runner form_start could go out BEFORE the cookie exists, the server then
+        # creates a second visitor and the page_view row ends up under a different id (the CI failure of 29 Nov 2026, reproduced locally by
+        # delaying page_view). Wait for the cookie like a person would; nothing is asserted less.
+        for _ in range(150):
+            if any(c["name"] == "ax_vid" for c in ctx.cookies()):
+                break
+            page.wait_for_timeout(100)
         _fill_and_submit(page, phone)
         out["rid"] = _rid(page)
         _to_locked_page(page)
