@@ -11,6 +11,13 @@ Branch `feature/relationship-harmony-vastu`, based on `upstream/aws-mysql`. Spec
 ## Round 0 (author self-audit)
 Known and recorded before any review: working-default Vastu rules (section 11 of the spec, all PENDING owner approval); the sale gate (`READY_FOR_SALE=False`, `/api/order` returns 409); two reviews, not the 5 to 8 CLAUDE.md section 5 asks for; no Hindi twin yet (owner decision).
 
+## Database-free gate run (29 Nov 2026, Python 3.13, every `.env` variable blanked, `ALLOW_NO_DB=1`)
+- Full `pytest tests db` on this branch vs a clean export of `upstream/aws-mysql` (d459a4c): **both 6 passed, 3 collection errors, rest skipped (branch 1,881 skipped, upstream 1,571 skipped; the 310 difference is this PR's new tests).** The 3 errors are the same on both trees (`tests/test_annual_banned_words.py`, `tests/test_annual_report.py`, `tests/test_engine_annual.py`: `ValueError: too many values to unpack` from the Windows Swiss Ephemeris substitute): environmental and pre-existing. **No new failure and no new collection error from this PR.**
+- This run PROVES ALMOST NOTHING about behaviour: nearly every test is skipped without MySQL. It only shows that the new files import and collect.
+- `pytest --noconftest tests/test_rhv_engine.py tests/test_rhv_report.py`: 186 passed (no database needed).
+- Real server boot (sealed env, no database): `/en/relationship-harmony-vastu` 200, bare path 301, sitemap and homepage contain it, `POST /api/relationship-harmony` returns a teaser and returns 422 with the field name for a loose date and a missing phone, no traceback in the boot log. `/healthz` returns 503 because it checks the database (unchanged by this PR).
+- NOT RUN: all MySQL tests, Playwright E2E, the Robot Customer smoke (no Node), `tests/test_report_buttons.py` for this product, Hindi leakage, the CI import audit on Python 3.12.
+
 ## Round 1 (three independent reviewers: payment/API, page/funnel, engine/renderer)
 Each finding was checked against the code. "Fixed" means fixed in this branch with a test; "Shared" means the defect is in code other products use and is OUT OF SCOPE for this PR by the owner's decision (separate small PR, stacked); "Owner" means a decision is needed.
 
