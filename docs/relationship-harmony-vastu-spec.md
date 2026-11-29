@@ -39,7 +39,7 @@ Errors are 422 with `{field, message}`. The two people may share a name or a dat
   "teaser": { names:{you, partner}, verdict:"ideal"|"acceptable"|"change"|"unknown", label, direction, direction_name,
               why:str, one_fix:{title,text}, locked:[{title,sub}x6], ready:bool } }
 ```
-`READY_FOR_SALE = False` (module constant). `teaser.ready` mirrors it. The teaser contains only free data: no colours, no full fix list, no corner.
+`READY_FOR_SALE = os.environ.get('RHV_SALE_CLOSED','').strip() != '1'` (True by default, owner decision 29 Nov 2026). `teaser.ready` mirrors it. The teaser contains only free data: no colours, no full fix list, no corner.
 
 Verdict table (direction the HEAD points; PENDING, working default, every cell awaits the owner; SE, SW and NW are extrapolations):
 | Verdict | Directions |

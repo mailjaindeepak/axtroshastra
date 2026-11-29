@@ -6,8 +6,10 @@ IMPORTANT: the verdict table and the one-fix copy below are WORKING DEFAULTS and
 SE, SW and NW are extrapolations. Nothing here is final until the owner approves it.
 
 What this module returns is FREE data only. The teaser never carries colours, the full fix list or the home corner:
-those stay locked until payment. Sales stay blocked while READY_FOR_SALE is False.
+those stay locked until payment. Sales are OPEN by default (owner decision, 29 Nov 2026); the owner can close them at any time,
+without a code change, by setting the server environment variable RHV_SALE_CLOSED=1 (then /api/order answers 409 'not_available').
 """
+import os
 import re
 import unicodedata
 from datetime import date, datetime, timezone
@@ -17,8 +19,10 @@ DIR_OR_UNSURE = DIRECTIONS + ("not_sure",)
 FLEXIBILITY = ("can_move", "a_little", "cannot")
 VERDICTS = ("ideal", "acceptable", "change", "unknown")
 
-# Flipped to True only after the owner approves the rules and the 16-card report (spec section 1).
-READY_FOR_SALE = False
+# OPEN by default: the owner asked for the report to go on sale (29 Nov 2026). The Vastu rules and wording are still WORKING DEFAULTS
+# (spec section 11); the owner accepted that. Instant off switch with no code change: set RHV_SALE_CLOSED=1 in the server environment and
+# restart; /api/order then answers 409 'not_available' and the page says the report is not on sale yet. Tests set this attribute directly.
+READY_FOR_SALE = os.environ.get("RHV_SALE_CLOSED", "").strip() != "1"
 
 DIR_NAME = {"N": "North", "NE": "North-East", "E": "East", "SE": "South-East",
             "S": "South", "SW": "South-West", "W": "West", "NW": "North-West"}

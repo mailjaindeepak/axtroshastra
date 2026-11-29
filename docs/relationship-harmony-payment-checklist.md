@@ -65,31 +65,16 @@ Refund (verified in `extensions.py` and `payments.py`):
 - If Razorpay refuses, you get a 502 with `{"error": "..."}`.
 - The code writes a row in the `refunds` table (amount and status) linked to the payment. It does NOT change `payments.status` to `refunded`, and it does NOT turn the report back to unpaid. The customer keeps access to the report after a refund. Take this into account when you count revenue. (Verified by reading `payments.refund`; I did not find any other code that sets `refunded`.)
 
-## 5. The sale gate
-`READY_FOR_SALE` is a constant in `relationship_harmony_vastu.py` (line 19). It is `False`. While it is False, `/api/order` answers 409 `not_available` for this product, before any order is made, and a free pass cannot bypass it (verified, tested). The page then says "The complete report is not on sale yet. Your free preview stays on this page."
+## 5. The sale switch (the sale is OPEN)
+**Owner decision, 29 Nov 2026: the report is on sale.** `READY_FOR_SALE` in `relationship_harmony_vastu.py` is now True by default, so `/api/order` takes orders for this product. The Vastu rules and wording are still the working defaults listed in section 11 of the spec; the owner accepted that when opening the sale.
 
-To open it (spec section 1 and 10):
-1. The owner approves the verdict rules (every cell of the table is still PENDING).
-2. The 16-card paid report renderer is built, and the owner approves its output.
-3. The converged audit is done (CLAUDE.md section 20) and the full test suite and all section 10 gates are green.
-4. Test payment and refund pass in test mode (section 4), then one live Rs 99 purchase and refund.
-5. Only then change `READY_FOR_SALE = True` in a commit, push, and deploy. Push or PR only on the owner's explicit go-ahead (CLAUDE.md section 15).
-6. Only after sales are open, the homepage card may go live (spec section 7).
+**To close the sale instantly, with no code change:** set the server environment variable `RHV_SALE_CLOSED=1` and restart the app (`eb setenv RHV_SALE_CLOSED=1`). `/api/order` then answers 409 `not_available` before any order is made, a free pass cannot bypass it, and the page says "The complete report is not on sale yet." Remove the variable (and restart) to reopen. Existing paid reports keep working either way.
 
-Tests may open the gate only by monkeypatching the constant. Never edit it for a test.
+**Before the first real customer (playbook section 12, what is still open):**
+1. Razorpay dashboard and server settings from sections 1 and 2 of this file (live keys, webhook on `payment.captured`, auto-capture ON, `DEMO_MODE` unset).
+2. One small real purchase, then refund it (section 4). Confirm: a genuine `pay_*` id in `payments`, `reports.status` paid, one `purchase` row in `events` (9900 paise INR), the PDF and WhatsApp arrive, and the report opens at the private link.
+3. Privacy Policy and Terms: the form now collects a PARTNER's name and date of birth. The playbook says to update privacy, terms and consent for any new personal field. The text is the owner's to approve; it has not been changed.
+4. Known shared issue: `/api/refund` records a refund but does not mark the payment refunded or lock the report again (section 4).
+5. Open owner decision: the private report link is sent to Meta, GA4 and other ad platforms as the event id (Numerology hashes it instead).
 
-## 6. What is NOT yet proven
-- The paid report itself does not exist (no renderer). Paying today would take money and deliver nothing usable. This is why the gate is closed.
-- Razorpay keys, auto-capture, the webhook URL and the webhook secret on the live server: UNVERIFIED.
-- The two Twilio templates: that they exist, are approved, and match section 3: UNVERIFIED.
-- That a real WhatsApp message arrives at the form number: UNVERIFIED.
-- That the `events` purchase row appears on the live site: UNVERIFIED.
-- The DB tests in `tests/test_rhv_payment.py` and `tests/test_rhv_payment_readiness.py` were NOT run by me (no database credentials). They only prove the server side with a simulated Razorpay.
-- The page's closed-popup message, button re-enable and double-click block are checked by source tests only, not in a real browser with the real Razorpay popup. UNVERIFIED.
-- Refunds do not mark the payment or report as refunded (section 4). Not a bug I fixed; it is existing shared behaviour.
-- The recovery loop (every 5 minutes) checks every unpaid report that has an order and applies a captured payment it finds. It does not run the strict amount, currency and order checks that `/api/verify` and the webhook run for this product (`_reconcile_and_deliver`, `api.py`). In practice the payment comes from our own order, so this is low risk, but it is not the same strictness. Reported, not changed.
-
-## 7. Order reuse (new, this product only)
-`/api/order` now reuses the report's own unpaid Razorpay order when ALL are true: same report, `payments.status = created`, same amount (9900) in INR, an order id exists, and the row is less than 2 hours old. Otherwise it makes a new order as before. A paid report never reaches this code (it answers `already_paid`). Other products are unchanged.
-Why 2 hours: long enough for a person who closes the popup and thinks about it, short enough that the order is still fresh in Razorpay. Razorpay's own order expiry rules: UNVERIFIED.
-The limit is written in `create_order` in `api.py` (`INTERVAL 2 HOUR`).
+Tests may close or open the switch only by monkeypatching `READY_FOR_SALE`. Never edit the constant to make a test pass.

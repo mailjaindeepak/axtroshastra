@@ -152,7 +152,8 @@ def test_a_reused_order_settles_once_and_a_paid_report_is_not_ordered_again(clie
     assert len(rzp.order.calls) == 1
 
 
-def test_the_closed_gate_still_refuses_and_creates_nothing(client, rzp):
+def test_the_closed_gate_still_refuses_and_creates_nothing(client, rzp, monkeypatch):
+    monkeypatch.setattr(rhv, "READY_FOR_SALE", False)          # the sale is open by default now (29 Nov 2026): close it, like RHV_SALE_CLOSED=1 does
     rid, phone = _create(client)
     assert client.post("/api/order", json={"report_id": rid, "phone": phone}).status_code == 409
     assert rzp.order.calls == [] and _rows(rid) == []
