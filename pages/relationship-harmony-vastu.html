@@ -788,11 +788,14 @@ fbq('track', 'PageView');
   var hero=document.querySelector('.hero'), bar=$('stickyBar');
   function syncBar(){
     var show=false, b=$('stickyBtn'); b.hidden=false;
-    if(RID){ show=true; b.textContent=PASS?'Unlock my Full Report':'Unlock my Full Report for Rs. '+PRICE; }      /* owner (1 Dec 2026): this button only, no other text */
+    if(RID){ b.textContent=PASS?'Unlock my Full Report':'Unlock my Full Report for Rs. '+PRICE;      /* owner (1 Dec 2026): this button only, no other text */
+      var pb=document.querySelector('#rhPreview [data-buy]'), pr=pb&&pb.getBoundingClientRect();
+      show=!(pr&&pr.top<window.innerHeight&&pr.bottom>0); }                                           /* never on top of, or beside, the same button on page 4 */
     else { show=window.scrollY>=hero.offsetHeight-120; b.textContent='Check My Bedroom Vastu'; }
-    bar.hidden=!show; document.body.style.paddingBottom=show?'84px':'';
+    bar.hidden=!show; document.body.style.paddingBottom=(show||RID)?'84px':'';           /* keep the space once a preview is open, so the page does not jump */
   }
   window.addEventListener('scroll',syncBar,{passive:true});
+  window.addEventListener('resize',syncBar,{passive:true});
   function scrollToResult(){ var r=$('mkResult'); if(!r.hidden) r.scrollIntoView({behavior:'smooth',block:'start'}); }
   function reveal(){ $('mkFormWrap').hidden=true; $('mkIntro').hidden=true; $('mkReopen').hidden=false; $('mkResult').hidden=false; syncBar(); }
   function store(){ try{ if(RID&&T) sessionStorage.setItem(SK,JSON.stringify({rid:RID,t:T,phone:PHONE})); else sessionStorage.removeItem(SK); }catch(e){} }
