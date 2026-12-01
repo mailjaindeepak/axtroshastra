@@ -714,13 +714,13 @@ fbq('track', 'PageView');
     p.appendChild(art(bedScene(null,'A bedroom at night')));
     p.appendChild(el('div','rh-line'));
     var n=el('div','rh-names'); n.appendChild(document.createTextNode((t.names&&t.names.you)||'')); n.appendChild(el('span','rh-amp',' & ')); n.appendChild(document.createTextNode((t.names&&t.names.partner)||'')); p.appendChild(n);
-    p.appendChild(el('p','rh-small','Free preview, 4 pages'));
+    p.appendChild(el('p','rh-small','Free preview'));
     p.appendChild(chips(['Your bed reading','One free change','A look inside the report']));
     return p;
   }
   function pageVerdict(t){
     var p=el('div','rh-pg');
-    p.appendChild(el('div','rh-eb','Free preview · 2 of 4'));
+    p.appendChild(el('div','rh-eb','Free preview'));
     var unknown=(t.verdict==='unknown');
     p.appendChild(el('h2','rh-h',unknown?'We need your head direction':'Here is the honest picture'));
     p.appendChild(el('div','rh-rule'));
@@ -742,7 +742,7 @@ fbq('track', 'PageView');
   }
   function pageFix(t){
     var p=el('div','rh-pg');
-    p.appendChild(el('div','rh-eb','Free preview · 3 of 4'));
+    p.appendChild(el('div','rh-eb','Free preview'));
     p.appendChild(el('h2','rh-h','One change you can make tonight'));
     p.appendChild(el('div','rh-rule'));
     var c=el('div','rh-card rh-fix'); var fx=t.one_fix||{};
@@ -759,7 +759,7 @@ fbq('track', 'PageView');
   }
   function pageLocked(t){
     var p=el('div','rh-pg');
-    p.appendChild(el('div','rh-eb','Free preview · 4 of 4'));
+    p.appendChild(el('div','rh-eb','Free preview'));
     p.appendChild(el('h2','rh-h','The rest of your report'));
     p.appendChild(el('div','rh-rule'));
     p.appendChild(thumbs());
