@@ -128,7 +128,25 @@ def test_form_fields_and_options_match_the_engine(page):
 def test_price_in_the_page_equals_the_server_constant(page):
     m = re.search(r"\bvar PRICE\s*=\s*(\d+)\s*;", page)
     assert m, "the page must declare its price once, as `var PRICE=...;`"
-    assert int(m.group(1)) * 100 == api.RELATIONSHIP_HARMONY_PRICE_PAISE == 9900
+    assert int(m.group(1)) * 100 == api.RELATIONSHIP_HARMONY_PRICE_PAISE == 29900
+
+
+def test_the_owners_copy_changes_of_the_landing_page(page):
+    h1 = _text(re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S).group(1))
+    assert "What does your bedroom" in h1 and "Vastu reveal about your" in h1 and "relationship" in h1, h1
+    tag = re.search(r'<p class="tag1">(.*?)</p>', page, re.S)
+    assert tag and _text(tag.group(1)).strip() == "Start with a 1-minute bedroom Vastu check"
+    go = re.search(r'<button[^>]*id="mkGo"[^>]*>(.*?)</button>', page, re.S)
+    assert go and _text(go.group(1)).strip() == "Check My Bedroom Vastu"          # no arrow
+    after_go = page[page.index('id="mkGo"'):]
+    after_go = after_go[:after_go.index("</form>")]
+    assert "btn-note" not in after_go, "nothing may sit under the submit button"
+    assert "Free Preview | Delivered on screen" not in page and "Delivered on screen" not in _text(page)
+    assert "Is the preview really free" not in page
+    assert "stL1" not in page and "stL2" not in page                           # the sticky bar is a single button now
+    sticky = re.search(r'<div class="sticky" id="stickyBar"[^>]*>(.*?)</div>', page, re.S)
+    assert sticky and re.findall(r"<button\b", sticky.group(1)) == ["<button"] and _text(re.sub(r"<button.*?</button>", "", sticky.group(1), flags=re.S)).strip() == ""
+    assert page.count("'Unlock my Full Report for Rs. '+PRICE") == 2          # in-page and sticky unlock text; PRICE is 299 (checked above)
 
 
 def test_the_page_reads_a_pass_link_and_sends_it_with_the_order(page):
@@ -181,6 +199,7 @@ def test_homepage_has_the_new_card_and_both_reviews_and_nothing_else_changed():
     assert h.count('href="/en/relationship-harmony-vastu"') == 1
     card = re.search(r'<a class="card" href="/en/relationship-harmony-vastu">(.*?)</a>', h, re.S)
     assert card and "Relationship Harmony Vastu Report" in card.group(1)
+    assert "Relationship Harmony Vastu Report · ₹299" in _text(card.group(1)) and "₹99" not in _text(card.group(1)).replace("₹299", "")
     tagged = re.findall(r'<div class="rev"><div class="tag">Relationship Harmony Vastu</div>.*?<div class="who">(.*?)</div></div>', h, re.S)
     assert tagged == ["Mannat Kohli, 29", "Raghav Saxena, 33"]
     assert "We had a rough patch." in h and "Good report. It gives the reasoning behind every suggestion" in h

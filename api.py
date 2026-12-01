@@ -479,7 +479,7 @@ IQ_TEST_PRICE_PAISE = 4900                # ₹49 — IQ Test report
 DIWALI_PRICE_PAISE = 29900                # ₹299 — Diwali Wealth & Prosperity Report (by product, never by variant)
 ANNUAL_PRICE_PAISE = 49900                # ₹499 — Annual Report (struck from ₹999 on the page only); by product, never by variant
 VASTU_CAREER_PRICE_PAISE = 9900           # ₹99 — Vastu Career Report ("for now", owner 19 Nov 2026); by product, never by variant
-RELATIONSHIP_HARMONY_PRICE_PAISE = 9900   # ₹99 — Relationship Harmony Vastu Report (owner, 28 Nov 2026); by product, never by variant
+RELATIONSHIP_HARMONY_PRICE_PAISE = 29900  # ₹299 — Relationship Harmony Vastu Report (owner, 1 Dec 2026; was ₹99 at launch); by product, never by variant
 # Products whose payments the shared routes verify strictly (captured, exact price in INR, an order WE created for the report).
 _PAYMENT_GUARDED_PRICES = {"vastu_career": VASTU_CAREER_PRICE_PAISE, "relationship_harmony": RELATIONSHIP_HARMONY_PRICE_PAISE}
 _LIFE_BLUEPRINT_VARIANTS = ("/en/life-blueprint", "/hi/life-blueprint",

@@ -2,7 +2,7 @@
 
 Written 29 Nov 2026 from the code on branch `feature/relationship-harmony-vastu`. Plain language. "Verified" means I read it in the code. "UNVERIFIED" means I could not check it from here (no Razorpay, Twilio or database access). No secret values are in this file. Names only.
 
-Product facts (verified): price Rs 99 = 9900 paise, currency INR, set on the server (`RELATIONSHIP_HARMONY_PRICE_PAISE` in `api.py`). The browser sends no amount.
+Product facts (verified): price Rs 299 = 29900 paise, currency INR, set on the server (`RELATIONSHIP_HARMONY_PRICE_PAISE` in `api.py`). The browser sends no amount.
 
 ## 1. Razorpay dashboard checklist
 Do this in TEST mode first, then again in LIVE mode. Test and live have separate keys and separate webhooks.
@@ -46,22 +46,22 @@ The template wording (is it approved by Meta, does it mention "Relationship Harm
 ## 4. A real test payment, step by step
 Do this only after the sale gate is opened on a test or staging copy, or on live with the gate opened by you. Use test mode first.
 
-Smallest safe test: the real price is Rs 99, and the server will not take any other amount for this product. So the smallest real test is one Rs 99 purchase, refunded afterwards.
+Smallest safe test: the real price is Rs 299, and the server will not take any other amount for this product. So the smallest real test is one Rs 299 purchase, refunded afterwards.
 
 1. Confirm the server has TEST keys. In the Razorpay test dashboard use a test card or UPI test ID from Razorpay's own test list. Complete one purchase on the site page.
 2. Watch the page. After paying it shows "Confirming your payment" and then moves to `/report/<id>`.
 3. Check the database (read-only queries):
    - `SELECT id, status FROM reports WHERE id='<report id>'` should show `status = paid`.
-   - `SELECT razorpay_order_id, razorpay_payment_id, amount_paise, currency, status FROM payments WHERE report_id='<report id>'` should show exactly ONE row: `razorpay_payment_id` starting `pay_`, `amount_paise = 9900`, `currency = INR`, `status = captured`. (A real customer is counted only by a genuine `pay_*` id, CLAUDE.md section 13.)
-   - `SELECT event_name, value_paise, currency FROM events WHERE report_id='<report id>' AND event_name='purchase'` should show exactly ONE row with 9900 and INR. The `events` row comes from the browser, so it appears only if the page was left open until the redirect and no ad blocker stopped it. UNVERIFIED on the live site; `tests/test_rhv_funnel_events.py` checks it in a test browser.
+   - `SELECT razorpay_order_id, razorpay_payment_id, amount_paise, currency, status FROM payments WHERE report_id='<report id>'` should show exactly ONE row: `razorpay_payment_id` starting `pay_`, `amount_paise = 29900`, `currency = INR`, `status = captured`. (A real customer is counted only by a genuine `pay_*` id, CLAUDE.md section 13.)
+   - `SELECT event_name, value_paise, currency FROM events WHERE report_id='<report id>' AND event_name='purchase'` should show exactly ONE row with 29900 and INR. The `events` row comes from the browser, so it appears only if the page was left open until the redirect and no ad blocker stopped it. UNVERIFIED on the live site; `tests/test_rhv_funnel_events.py` checks it in a test browser.
 4. Check WhatsApp arrived on the number you typed on the form (not the number used at checkout). UNVERIFIED.
 5. Click the unlock button several times quickly before paying once. Only one order should be created. In the `payments` table you should see one row per report for the first two hours (this is the new reuse rule, section 7).
-6. Repeat the whole thing once in LIVE mode with one real Rs 99 payment before any ads. Then refund it (below).
+6. Repeat the whole thing once in LIVE mode with one real Rs 299 payment before any ads. Then refund it (below).
 
 Refund (verified in `extensions.py` and `payments.py`):
 - Call `POST /api/refund?key=<STATS_KEY value>&payment_id=<the pay_ id>`. Add `&amount_paise=<number>` only for a part refund. Without it, the full amount is refunded.
 - A wrong or missing key gives 403 `forbidden`. A missing `payment_id` gives 422.
-- A good answer is the Razorpay refund object, for example `{"id": "rfnd_...", "amount": 9900, "status": "processed"}` (the status can be `pending` for a short time; the exact field list is Razorpay's, UNVERIFIED).
+- A good answer is the Razorpay refund object, for example `{"id": "rfnd_...", "amount": 29900, "status": "processed"}` (the status can be `pending` for a short time; the exact field list is Razorpay's, UNVERIFIED).
 - If Razorpay refuses, you get a 502 with `{"error": "..."}`.
 - The code writes a row in the `refunds` table (amount and status) linked to the payment. It does NOT change `payments.status` to `refunded`, and it does NOT turn the report back to unpaid. The customer keeps access to the report after a refund. Take this into account when you count revenue. (Verified by reading `payments.refund`; I did not find any other code that sets `refunded`.)
 
@@ -72,7 +72,7 @@ Refund (verified in `extensions.py` and `payments.py`):
 
 **Before the first real customer (playbook section 12, what is still open):**
 1. Razorpay dashboard and server settings from sections 1 and 2 of this file (live keys, webhook on `payment.captured`, auto-capture ON, `DEMO_MODE` unset).
-2. One small real purchase, then refund it (section 4). Confirm: a genuine `pay_*` id in `payments`, `reports.status` paid, one `purchase` row in `events` (9900 paise INR), the PDF and WhatsApp arrive, and the report opens at the private link.
+2. One small real purchase, then refund it (section 4). Confirm: a genuine `pay_*` id in `payments`, `reports.status` paid, one `purchase` row in `events` (29900 paise INR), the PDF and WhatsApp arrive, and the report opens at the private link.
 3. Privacy Policy and Terms: the form now collects a PARTNER's name and date of birth. The playbook says to update privacy, terms and consent for any new personal field. The text is the owner's to approve; it has not been changed.
 4. Known shared issue: `/api/refund` records a refund but does not mark the payment refunded or lock the report again (section 4).
 5. Open owner decision: the private report link is sent to Meta, GA4 and other ad platforms as the event id (Numerology hashes it instead).

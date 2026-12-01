@@ -1,8 +1,8 @@
-"""Relationship Harmony Vastu Report: the Rs 99 payment path, with a SIMULATED Razorpay (no network, no keys).
+"""Relationship Harmony Vastu Report: the Rs 299 payment path, with a SIMULATED Razorpay (no network, no keys).
 
 Modelled on tests/test_vastu_payment.py. Spec: docs/relationship-harmony-vastu-spec.md sections 1, 4 and 9. The shared /api/verify and
 /api/webhook routes trust notes.report_id, so for this product (as for Vastu Career) a payment unlocks a report only if it is captured,
-exactly 9900 paise in INR, and belongs to an order WE created for that report (`_paid_product_problem`).
+exactly 29900 paise in INR, and belongs to an order WE created for that report (`_paid_product_problem`).
 
 The sale gate (relationship_harmony_vastu.READY_FOR_SALE) is False in the module: there is no renderer yet. Every test that needs an order
 opens the gate by monkeypatching the module constant (the module itself is never edited). The report renderer does not exist either, so
@@ -138,7 +138,7 @@ def _make_pass(client):
     return client.get("/api/make_pass?key=test-stats-key&n=1").json()["passes"][0]
 
 
-def _hook(client, rid, payment_id, order_id, *, amount=9900, currency="INR", status="captured", secret=None, event="payment.captured",
+def _hook(client, rid, payment_id, order_id, *, amount=29900, currency="INR", status="captured", secret=None, event="payment.captured",
           signed=True, contact="+919000200000"):
     ent = {"id": payment_id, "order_id": order_id, "amount": amount, "currency": currency, "status": status, "method": "upi",
            "contact": contact, "email": "buyer@example.com", "notes": {"report_id": rid}}
@@ -158,18 +158,19 @@ def _verify(client, order_id, payment_id, *, secret=SECRET, extra=None):
 
 
 def _ok_entity(**kw):
-    e = {"status": "captured", "amount": 9900, "currency": "INR", "contact": "+919000200001", "email": "buyer@example.com",
+    e = {"status": "captured", "amount": 29900, "currency": "INR", "contact": "+919000200001", "email": "buyer@example.com",
          "method": "card"}
     e.update(kw)
     return e
 
 
 # ---------------------------------------------------------------- the price constant and the gate
-def test_the_server_price_is_99_rupees_by_product():
-    assert api.RELATIONSHIP_HARMONY_PRICE_PAISE == 9900
-    assert api._order_amount_paise({"product": "relationship_harmony"}) == 9900
-    assert api._order_amount_paise({"product": "relationship_harmony", "payload": {"meta": {"variant": "/en/marriage-v4"}}}) == 9900
-    assert api._PAYMENT_GUARDED_PRICES["relationship_harmony"] == 9900
+def test_the_server_price_is_299_rupees_by_product():
+    assert api.RELATIONSHIP_HARMONY_PRICE_PAISE == 29900
+    assert api._order_amount_paise({"product": "relationship_harmony"}) == 29900
+    assert api._order_amount_paise({"product": "relationship_harmony", "payload": {"meta": {"variant": "/en/marriage-v4"}}}) == 29900
+    assert api._PAYMENT_GUARDED_PRICES["relationship_harmony"] == 29900
+    assert api._PAYMENT_GUARDED_PRICES["vastu_career"] == 9900                           # Vastu Career keeps its own Rs 99
     assert api.PRODUCT_LABEL["relationship_harmony"] == "Relationship Harmony Vastu Report"
 
 
@@ -182,29 +183,29 @@ def test_while_the_gate_is_closed_nothing_reaches_razorpay(client, rzp, monkeypa
 
 
 # ---------------------------------------------------------------- the order (gate open)
-def test_the_server_asks_razorpay_for_exactly_99_rupees(client, rzp, sale):
+def test_the_server_asks_razorpay_for_exactly_299_rupees(client, rzp, sale):
     rid, phone = _create(client)
     r = client.post("/api/order", json={"report_id": rid, "phone": phone})
     assert r.status_code == 200, r.text
     d = r.json()
-    assert d["amount"] == 9900 and d["currency"] == "INR" and d["razorpay_order_id"].startswith("order_rhv_stub_")
+    assert d["amount"] == 29900 and d["currency"] == "INR" and d["razorpay_order_id"].startswith("order_rhv_stub_")
     (call,) = rzp.order.calls
-    assert call["amount"] == 9900 and call["currency"] == "INR" and call["receipt"] == rid and call["notes"] == {"report_id": rid}
+    assert call["amount"] == 29900 and call["currency"] == "INR" and call["receipt"] == rid and call["notes"] == {"report_id": rid}
     rows = _payments(rid)
-    assert len(rows) == 1 and rows[0][0] == 9900 and rows[0][2] == "created"            # the actual amount is stored when the order is made
+    assert len(rows) == 1 and rows[0][0] == 29900 and rows[0][2] == "created"            # the actual amount is stored when the order is made
 
 
 @pytest.mark.parametrize("direction,flex", [("N", "cannot"), ("S", "can_move"), ("not_sure", "a_little")])
 def test_the_price_does_not_depend_on_the_answers(client, rzp, sale, direction, flex):
     rid, phone = _create(client, bed_direction=direction, bed_flexibility=flex)
-    assert client.post("/api/order", json={"report_id": rid, "phone": phone}).json()["amount"] == 9900
+    assert client.post("/api/order", json={"report_id": rid, "phone": phone}).json()["amount"] == 29900
 
 
 def test_the_browser_cannot_change_the_price(client, rzp, sale):
     rid, phone = _create(client)
     r = client.post("/api/order", json={"report_id": rid, "phone": phone, "amount": 1, "amount_paise": 1, "price": 1, "currency": "USD"})
-    assert r.status_code == 200 and r.json()["amount"] == 9900
-    assert rzp.order.calls[0]["amount"] == 9900 and rzp.order.calls[0]["currency"] == "INR"
+    assert r.status_code == 200 and r.json()["amount"] == 29900
+    assert rzp.order.calls[0]["amount"] == 29900 and rzp.order.calls[0]["currency"] == "INR"
 
 
 def test_an_order_for_a_report_that_does_not_exist_is_refused(client, rzp, sale):
@@ -213,7 +214,7 @@ def test_an_order_for_a_report_that_does_not_exist_is_refused(client, rzp, sale)
 
 
 # ---------------------------------------------------------------- webhook (the main path)
-def test_a_correct_signed_captured_webhook_unlocks_the_report_and_records_99(client, rzp, sale):
+def test_a_correct_signed_captured_webhook_unlocks_the_report_and_records_299(client, rzp, sale):
     rid, phone = _create(client)
     oid = _order(client, rid, phone)
     assert not _paid(rid)                                                                # nothing is unlocked before payment
@@ -221,13 +222,13 @@ def test_a_correct_signed_captured_webhook_unlocks_the_report_and_records_99(cli
     assert _hook(client, rid, pid, oid, contact=phone).status_code == 200
     assert _paid(rid)
     rows = _payments(rid)
-    assert len(rows) == 1 and rows[0][0] == 9900 and rows[0][1] == "INR" and rows[0][2] == "captured" and rows[0][4] == pid
+    assert len(rows) == 1 and rows[0][0] == 29900 and rows[0][1] == "INR" and rows[0][2] == "captured" and rows[0][4] == pid
     assert sale["pdf"] == [rid]                                                          # delivered once, to the popup number only
 
 
 @pytest.mark.parametrize("what,kw", [
     ("wrong amount", dict(amount=100)), ("amount of zero", dict(amount=0)), ("higher amount", dict(amount=49900)),
-    ("one paisa short", dict(amount=9899)),
+    ("one paisa short", dict(amount=29899)), ("the old Rs 99 price", dict(amount=9900)),
     ("wrong currency", dict(currency="USD")), ("not captured", dict(status="authorized")), ("created only", dict(status="created")),
     ("refunded", dict(status="refunded")), ("failed", dict(status="failed")), ("no status", dict(status=None)),
 ])
@@ -296,7 +297,7 @@ def test_verify_unlocks_a_correct_captured_payment(client, rzp, sale):
     rzp.payment.entity = _ok_entity()
     r = _verify(client, oid, _pid())
     assert r.status_code == 200 and r.json() == {"ok": True, "report_id": rid}
-    assert _paid(rid) and _payments(rid)[0][0] == 9900 and _payments(rid)[0][2] == "captured"
+    assert _paid(rid) and _payments(rid)[0][0] == 29900 and _payments(rid)[0][2] == "captured"
 
 
 def test_verify_never_guesses_when_razorpay_cannot_be_reached(client, rzp, sale):
@@ -310,7 +311,7 @@ def test_verify_never_guesses_when_razorpay_cannot_be_reached(client, rzp, sale)
 @pytest.mark.parametrize("what,kw,code", [
     ("authorized only", dict(status="authorized"), 200), ("created only", dict(status="created"), 200),
     ("refunded", dict(status="refunded"), 409), ("failed", dict(status="failed"), 409),
-    ("wrong amount", dict(amount=100), 409), ("higher amount", dict(amount=49900), 409), ("wrong currency", dict(currency="USD"), 409),
+    ("wrong amount", dict(amount=100), 409), ("higher amount", dict(amount=49900), 409), ("the old Rs 99 price", dict(amount=9900), 409), ("wrong currency", dict(currency="USD"), 409),
 ])
 def test_verify_refuses_a_payment_that_does_not_match(client, rzp, sale, what, kw, code):
     rid, phone = _create(client)
@@ -327,7 +328,7 @@ def test_verify_ignores_an_amount_sent_by_the_browser(client, rzp, sale):
     rid, phone = _create(client)
     oid = _order(client, rid, phone)
     rzp.payment.entity = _ok_entity(amount=100)                                          # what Razorpay really captured
-    r = _verify(client, oid, _pid(), extra={"amount": 9900, "amount_paise": 9900, "currency": "INR", "status": "captured"})
+    r = _verify(client, oid, _pid(), extra={"amount": 29900, "amount_paise": 29900, "currency": "INR", "status": "captured"})
     assert r.status_code == 409 and not _paid(rid)
 
 
@@ -366,14 +367,14 @@ def test_a_free_pass_unlock_sends_no_server_side_purchase_event(client, rzp, sal
     # tracking.track_purchase says: "Do NOT call for free-pass unlocks (no real revenue; the browser skips them too)."
     rid, phone = _create(client)
     assert client.post("/api/order", json={"report_id": rid, "phone": phone, "pass": _make_pass(client)}).json() == {"free": True}
-    assert sale["purchase"] == [], "a free-pass unlock fired the server-side Purchase (Meta CAPI / GA4) as if it were a Rs 99 sale"
+    assert sale["purchase"] == [], "a free-pass unlock fired the server-side Purchase (Meta CAPI / GA4) as if it were a Rs 299 sale"
 
 
-def test_a_real_payment_does_send_the_server_side_purchase_for_99(client, rzp, sale):
+def test_a_real_payment_does_send_the_server_side_purchase_for_299(client, rzp, sale):
     rid, phone = _create(client)
     oid = _order(client, rid, phone)
     _hook(client, rid, _pid(), oid, contact=phone)
-    assert len(sale["purchase"]) == 1 and sale["purchase"][0][0] == rid and sale["purchase"][0][1] == 99.0
+    assert len(sale["purchase"]) == 1 and sale["purchase"][0][0] == rid and sale["purchase"][0][1] == 299.0
 
 
 def test_a_free_pass_cannot_bypass_the_closed_gate_and_is_not_used_up(client, rzp, sale, monkeypatch):
@@ -401,15 +402,15 @@ def test_vastu_career_still_settles_a_captured_99_payment(client, rzp):
     rid, phone = _create_vastu(client)
     oid = _order(client, rid, phone)                                                     # the Vastu gate (segment) is its own, untouched
     assert rzp.order.calls[0]["amount"] == 9900
-    assert _hook(client, rid, _pid(), oid, contact=phone).status_code == 200
+    assert _hook(client, rid, _pid(), oid, contact=phone, amount=9900).status_code == 200
     assert _paid(rid) and _payments(rid)[0][0] == 9900 and _payments(rid)[0][2] == "captured"
 
 
-@pytest.mark.parametrize("kw", [dict(amount=100), dict(amount=49900), dict(currency="USD"), dict(status="authorized")])
+@pytest.mark.parametrize("kw", [dict(amount=100), dict(amount=49900), dict(amount=29900), dict(currency="USD"), dict(status="authorized")])
 def test_vastu_career_still_refuses_a_payment_that_does_not_match(client, rzp, kw):
     rid, phone = _create_vastu(client)
     oid = _order(client, rid, phone)
-    assert _hook(client, rid, _pid(), oid, **kw).status_code == 200
+    assert _hook(client, rid, _pid(), oid, **{"amount": 9900, **kw}).status_code == 200
     assert not _paid(rid) and [r[2] for r in _payments(rid)] == ["created"]
 
 
@@ -418,7 +419,9 @@ def test_vastu_career_verify_still_refuses_the_wrong_amount_and_accepts_the_righ
     oid = _order(client, rid, phone)
     rzp.payment.entity = _ok_entity(amount=100)
     assert _verify(client, oid, _pid()).status_code == 409 and not _paid(rid)
-    rzp.payment.entity = _ok_entity()
+    rzp.payment.entity = _ok_entity(amount=29900)                                        # the Relationship Harmony price is wrong for Vastu Career
+    assert _verify(client, oid, _pid()).status_code == 409 and not _paid(rid)
+    rzp.payment.entity = _ok_entity(amount=9900)
     assert _verify(client, oid, _pid()).status_code == 200 and _paid(rid)
 
 
@@ -427,14 +430,15 @@ def test_each_product_uses_its_own_report_and_orders_cannot_cross(client, rzp, s
     rh_oid = _order(client, rh_rid, rh_phone)
     v_rid, v_phone = _create_vastu(client)
     v_oid = _order(client, v_rid, v_phone)
-    # a correct 9900 capture that names one product's report but carries the OTHER product's order unlocks neither
-    assert _hook(client, rh_rid, _pid(), v_oid).status_code == 200
-    assert _hook(client, v_rid, _pid(), rh_oid).status_code == 200
+    # a capture at the right price for its own product (29900 RH, 9900 Vastu) that names one product's report but carries the OTHER
+    # product's order unlocks neither
+    assert _hook(client, rh_rid, _pid(), v_oid, amount=29900).status_code == 200
+    assert _hook(client, v_rid, _pid(), rh_oid, amount=9900).status_code == 200
     assert not _paid(rh_rid) and not _paid(v_rid)
     # and each settles only through its own order
-    assert _hook(client, rh_rid, _pid(), rh_oid, contact=rh_phone).status_code == 200
+    assert _hook(client, rh_rid, _pid(), rh_oid, contact=rh_phone, amount=29900).status_code == 200
     assert _paid(rh_rid) and not _paid(v_rid)
-    assert _hook(client, v_rid, _pid(), v_oid, contact=v_phone).status_code == 200
+    assert _hook(client, v_rid, _pid(), v_oid, contact=v_phone, amount=9900).status_code == 200
     assert _paid(v_rid)
     assert len(_payments(rh_rid)) == 1 and len(_payments(v_rid)) == 1
 

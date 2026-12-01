@@ -5,7 +5,7 @@ What is real: the page (served by api.app through uvicorn on a real port), /api/
 /api/make_pass, /api/report, /api/event, the database. What is faked: only the Razorpay checkout popup in the browser and the Razorpay
 client the server calls (the same simulated Razorpay as tests/test_vastu_payment.py and test_mulank_browser: payment.fetch returns a
 captured entity, and the browser hands /api/verify a genuine HMAC signature made with the server's secret). The server's own checks
-(signature, captured, exactly 9900 paise INR, an order WE created for that report) are NOT stubbed.
+(signature, captured, exactly 29900 paise INR, an order WE created for that report) are NOT stubbed.
 
 The sale gate (relationship_harmony_vastu.READY_FOR_SALE) is False in production. The live server runs in THIS process (a uvicorn thread),
 so the tests open or close the gate with monkeypatch on the very module object the server reads; the module itself is never edited.
@@ -117,7 +117,7 @@ def _journey(live, *, phone, pass_token=None, pay_it=True):
 
     def pay(order_id):
         pid = "pay_" + order_id[-30:]
-        rz.entity = {"id": pid, "order_id": order_id, "amount": 9900, "currency": "INR", "status": "captured", "method": "upi"}
+        rz.entity = {"id": pid, "order_id": order_id, "amount": 29900, "currency": "INR", "status": "captured", "method": "upi"}
         sig = hmac.new(SECRET.encode(), f"{order_id}|{pid}".encode(), hashlib.sha256).hexdigest()
         return {"razorpay_order_id": order_id, "razorpay_payment_id": pid, "razorpay_signature": sig}
 
@@ -147,7 +147,8 @@ def _journey(live, *, phone, pass_token=None, pay_it=True):
             page.wait_for_url(re.compile(r"/report/"), wait_until="commit", timeout=60000)      # paid (or free-unlocked): the page moves to the report
         else:
             out["buy_buttons"] = page.locator("#rhPreview [data-buy]").count()
-            out["sticky_text"] = page.inner_text("#stL2")
+            out["sticky_text"] = page.inner_text("#stickyBtn").strip()
+            out["sticky_bar_text"] = page.inner_text("#stickyBar").strip()
             page.locator("#rhPreview [data-buy]").click()                      # the owner wants the unlock button always shown: the server must still refuse
             page.wait_for_timeout(2500)
             out["msg"] = page.inner_text("#mkMsg")
@@ -175,15 +176,15 @@ def test_every_funnel_event_reaches_the_events_table_for_a_real_sale(live, monke
     assert o["order"] == [200] and o["verify"] == [200], (o["order"], o["verify"])                       # the real routes accepted order and payment
     assert [r[2] for r in mine][1:] == [PATH] * 4 and mine[0][2] == PATH
     by = {r[0]: r for r in mine}
-    assert by["begin_checkout"][3:5] == (9900, "INR"), by["begin_checkout"]                              # Rs 99 in paise, same as the server price
-    assert by["purchase"][3:5] == (9900, "INR"), by["purchase"]
+    assert by["begin_checkout"][3:5] == (29900, "INR"), by["begin_checkout"]                             # Rs 299 in paise, same as the server price
+    assert by["purchase"][3:5] == (29900, "INR"), by["purchase"]
     assert by["purchase"][1] == o["rid"], (by["purchase"][1], o["rid"])                                  # the purchase carries the report id
     assert all(r[5] is None for r in mine), [r[5] for r in mine]                                         # the beacon never sends `product`; stored NULL
-    # the money side: one captured payment of exactly 9900 INR, the report is paid
+    # the money side: one captured payment of exactly 29900 INR, the report is paid
     pays = _db_one("SELECT status, amount_paise, currency, method FROM payments WHERE report_id=%s", (o["rid"],))
     # status, amount and currency are what matter. payments.method is NOT stored by the browser /api/verify path (only the webhook sets it),
     # so it is not asserted here (the first run of this test wrongly expected 'upi').
-    assert [p[:3] for p in pays if p[0] == "captured"] == [("captured", 9900, "INR")], pays
+    assert [p[:3] for p in pays if p[0] == "captured"] == [("captured", 29900, "INR")], pays
     assert _db_one("SELECT status FROM reports WHERE id=%s", (o["rid"],)) == [("paid",)]
     assert _db_one("SELECT COUNT(*) FROM events WHERE report_id=%s AND event_name='purchase'", (o["rid"],)) == [(1,)]
 
@@ -231,7 +232,8 @@ def test_gate_closed_unlock_is_refused_by_the_server_and_fires_no_checkout_or_pu
     _gate(monkeypatch, False)
     o = _journey(live, phone=_phone("9597"), pay_it=False)
     assert o["buy_buttons"] == 1, "the unlock button is always shown"
-    assert "Rs 99" in o["sticky_text"], o["sticky_text"]
+    assert o["sticky_text"] == "Unlock my Full Report for Rs. 299", o["sticky_text"]
+    assert o["sticky_bar_text"] == o["sticky_text"], o["sticky_bar_text"]    # the sticky bar shows only the button, no other visible text
     assert o["order_after_click"] == [409], o["order_after_click"]       # the click made exactly one order call and the real server refused it (sale gate)
     assert "not on sale yet" in o["msg"], o["msg"]                       # and the page tells the buyer plainly
     assert o["direct_order"] == 409

@@ -104,9 +104,9 @@ def test_repeated_orders_for_one_report_reuse_the_same_razorpay_order(client, rz
     second = _order(client, rid, phone)
     third = _order(client, rid, phone)
     assert first["razorpay_order_id"] == second["razorpay_order_id"] == third["razorpay_order_id"]
-    assert second["amount"] == 9900 and second["currency"] == "INR" and "key_id" in second
+    assert second["amount"] == 29900 and second["currency"] == "INR" and "key_id" in second
     assert len(rzp.order.calls) == 1                                           # Razorpay was asked once
-    assert _rows(rid) == [(9900, "INR", "created", first["razorpay_order_id"])]   # one payments row, with the real amount
+    assert _rows(rid) == [(29900, "INR", "created", first["razorpay_order_id"])]   # one payments row, with the real amount
 
 
 def test_different_reports_never_share_an_order(client, rzp, sale):
@@ -130,9 +130,9 @@ def test_an_old_unpaid_order_is_not_reused(client, rzp, sale):
 def test_an_order_stored_for_a_different_amount_is_not_reused(client, rzp, sale):
     rid, phone = _create(client)
     first = _order(client, rid, phone)
-    _sql("UPDATE payments SET amount_paise=19900 WHERE report_id=%s", (rid,))
+    _sql("UPDATE payments SET amount_paise=9900 WHERE report_id=%s", (rid,))
     second = _order(client, rid, phone)
-    assert second["razorpay_order_id"] != first["razorpay_order_id"] and second["amount"] == 9900
+    assert second["razorpay_order_id"] != first["razorpay_order_id"] and second["amount"] == 29900
 
 
 def test_a_reused_order_settles_once_and_a_paid_report_is_not_ordered_again(client, rzp, sale, monkeypatch):
@@ -142,12 +142,12 @@ def test_a_reused_order_settles_once_and_a_paid_report_is_not_ordered_again(clie
     rid, phone = _create(client)
     oid = _order(client, rid, phone)["razorpay_order_id"]
     assert _order(client, rid, phone)["razorpay_order_id"] == oid
-    ent = {"id": "pay_rhvr_00001", "order_id": oid, "status": "captured", "amount": 9900, "currency": "INR",
+    ent = {"id": "pay_rhvr_00001", "order_id": oid, "status": "captured", "amount": 29900, "currency": "INR",
            "contact": phone, "notes": {"report_id": rid}}
     raw = json.dumps({"event": "payment.captured", "payload": {"payment": {"entity": ent}}}).encode()
     sig = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
     assert client.post("/api/webhook", content=raw, headers={"X-Razorpay-Signature": sig}).status_code == 200
-    assert _rows(rid) == [(9900, "INR", "captured", oid)]
+    assert _rows(rid) == [(29900, "INR", "captured", oid)]
     assert client.post("/api/order", json={"report_id": rid, "phone": phone}).json() == {"already_paid": True}
     assert len(rzp.order.calls) == 1
 
