@@ -212,7 +212,7 @@ body.mk-lock{overflow:hidden}
 .sticky[hidden],.sticky.kbd{display:none!important}
 .sticky .sp{flex:1;min-width:0}.sticky .sp .l1{font-family:var(--display);font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sticky .sp .l2{font-size:11.5px;color:var(--muted)}.sticky .sp .l2 s{color:#9a9cb0}.sticky .sp .l2 b.p{color:var(--sindoor)}
-.sticky .btn{width:auto;flex:none;font-size:15px;padding:12px 18px;box-shadow:0 4px 0 var(--sindoor-dark)}
+.sticky .btn{width:100%;flex:1;font-size:15px;padding:12px 18px;box-shadow:0 4px 0 var(--sindoor-dark)}
 .ov{position:fixed;inset:0;background:rgba(18,24,50,.97);z-index:10001;display:none;align-items:center;justify-content:center;padding:32px}
 .ov.on{display:flex}
 .ov .inner{max-width:360px;width:100%;text-align:center}
@@ -243,7 +243,7 @@ body.mk-lock{overflow:hidden}
 .mk-result{background:#FAF5ED}
 #rhPreview{--g:#B9862E;--hd:#1B1D2A;--mu:#4C4A57;--ln:#E9E1D0;--terra:#B4572B;--grn:#3E7D5A;font-family:var(--body);color:#26282F}
 /* the preview is a stack of FULL-SCREEN report pages (owner, 29 Nov 2026): edge to edge and full height, no cards, no rounded corners, no shadows, no gaps */
-.rh-pg{display:flex;background:#FAF5ED;border:0;border-bottom:1px solid #E4DAC6;border-radius:0;box-shadow:none;padding:64px 22px 64px;text-align:center;min-height:100vh;min-height:100svh;width:100%;max-width:none;margin:0;flex-direction:column;align-items:center;justify-content:center}
+.rh-pg{display:flex;background:#FAF5ED;border:0;border-bottom:1px solid #E4DAC6;border-radius:0;box-shadow:none;padding:40px 22px 40px;text-align:center;min-height:0;width:100%;max-width:none;margin:0;flex-direction:column;align-items:center;justify-content:center}
 .rh-pg>*{width:100%;max-width:520px}
 /* content sits directly on the page, like a document: no white boxes (the unlock panel stays: it is the call to action) */
 .rh-pg .rh-card{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;margin-top:18px}
@@ -263,7 +263,7 @@ body.mk-lock{overflow:hidden}
 .rh-unlock .s{font-size:12.5px;color:var(--mu);margin:6px 0 12px}
 .rh-unlock .rh-cta{width:100%}
 .rh-unlock .rh-small{margin-top:10px}
-.rh-pg.sand{background:linear-gradient(165deg,#E1D1B9,#E4D5BE)}
+.rh-pg.sand{background:linear-gradient(165deg,#E1D1B9,#E4D5BE);padding:56px 22px 56px}
 .rh-eb{font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--g)}
 .rh-h{font-family:var(--display);font-weight:700;font-size:clamp(22px,5.6vw,27px);line-height:1.12;color:var(--hd);margin:9px 0 0;overflow-wrap:anywhere}
 .rh-rule{width:42px;height:2px;background:var(--g);opacity:.7;border-radius:2px;margin:13px auto 4px}
@@ -342,9 +342,9 @@ fbq('track', 'PageView');
       <span>Axtroshastra</span>
     </div>
     <div class="eyebrow ico"><svg viewBox="0 0 24 24" fill="none" stroke="#E4B04A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Vastu for your relationship</div>
-    <h1>Does your bedroom support your <em>relationship</em>?</h1>
+    <h1>What does your bedroom&rsquo;s Vastu reveal about your <em>relationship</em>?</h1>
     <div id="mkIntro">
-    <p class="tag1">Free Vastu bedroom check in a minute | Then see exactly what to change, even if you can't move the bed.</p>
+    <p class="tag1">Start with a 1-minute bedroom Vastu check</p>
     <p class="hero-badge">Made from your own answers &middot; Private</p>
     </div>
 
@@ -433,8 +433,7 @@ fbq('track', 'PageView');
         <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>, <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and understand that Vastu and numerology are belief systems, not sciences.</span></label>
         <p id="h-consent" class="ax-consent-err">Please accept the Terms of Service to continue.</p></div>
 
-      <button type="submit" class="btn" id="mkGo">Check my Relationship Vastu &rarr;</button>
-      <div class="btn-note">Free Preview | Delivered on screen</div>
+      <button type="submit" class="btn" id="mkGo">Check My Bedroom Vastu</button>
     </form>
     </div>
   </div>
@@ -460,8 +459,7 @@ fbq('track', 'PageView');
 </section>
 
 <div class="sticky" id="stickyBar" hidden>
-  <div class="sp"><p class="l1" id="stL1">Relationship Harmony Vastu Report</p><p class="l2" id="stL2">Free &middot; takes under a minute</p></div>
-  <button type="button" class="btn" id="stickyBtn">Check my Relationship Vastu</button>
+  <button type="button" class="btn" id="stickyBtn">Check My Bedroom Vastu</button>
 </div>
 
 <section class="proof">
@@ -514,7 +512,6 @@ fbq('track', 'PageView');
 <section class="faq">
   <div class="wrap">
     <h2>Frequently asked questions</h2>
-    <details><summary>Is the preview really free?</summary><p>Yes. You do not pay anything to see your bedroom check and one fix for tonight.</p></details>
     <details><summary>What is in the report?</summary><p>The full report has 16 pages: your bed reading, what to move, cover or remove, five changes for tonight, fixes if the bed cannot move, colours for each of you and for the two of you, and the corner of your home traditionally linked with harmony.</p></details>
     <details><summary>What do I need to enter?</summary><p>Your name and your partner's name, both dates of birth, the direction your head points when you sleep, whether you can move the bed, and your WhatsApp number.</p></details>
     <details><summary>Do I have to move my bed?</summary><p>No. If you cannot move it, your fixes use what you can change: what to cover, what to clear and what to place.</p></details>
@@ -559,7 +556,7 @@ fbq('track', 'PageView');
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script>
 (function(){
-  var PRICE=99;
+  var PRICE=299;
   var f=document.getElementById('mkForm'), go=document.getElementById('mkGo'), ov=document.getElementById('ov'), ovt=document.getElementById('ovT');
   function $(id){return document.getElementById(id);}
   /* dynamic text is only ever written with textContent through el(); nothing from the API or the form goes through innerHTML */
@@ -704,7 +701,7 @@ fbq('track', 'PageView');
     var u=el('div','rh-unlock');
     u.appendChild(el('div','t','Unlock your full 16-page report'));
     u.appendChild(el('p','s','Your fixes, colours and home corner, made from your answers.'));
-    var b=el('button','rh-cta','Unlock my full report for Rs '+PRICE); b.type='button'; b.setAttribute('data-buy',''); u.appendChild(b);
+    var b=el('button','rh-cta','Unlock my Full Report for Rs. '+PRICE); b.type='button'; b.setAttribute('data-buy',''); u.appendChild(b);
     if(PASS) u.appendChild(el('p','rh-small','Your free pass is applied.'));
     u.appendChild(el('p','rh-small','Your report is made for you and sent right after payment. If it does not reach you, we will resend it.'));
     p.appendChild(u);
@@ -718,10 +715,9 @@ fbq('track', 'PageView');
   /* ---------- the sticky bar: before the preview it points at the form; after it, it unlocks (all four pages) ---------- */
   var hero=document.querySelector('.hero'), bar=$('stickyBar');
   function syncBar(){
-    var show=false, l1=$('stL1'), l2=$('stL2'), b=$('stickyBtn'); b.hidden=false;
-    l1.textContent='Relationship Harmony Vastu Report';
-    if(RID){ show=true; if(PASS){ l2.textContent='Pass applied · free unlock'; b.textContent='Unlock'; } else { l2.textContent='Rs '+PRICE+' · One-time payment'; b.textContent='Unlock Rs '+PRICE; } }
-    else { show=window.scrollY>=hero.offsetHeight-120; l2.textContent='Free · takes under a minute'; b.textContent='Check my Relationship Vastu'; }
+    var show=false, b=$('stickyBtn'); b.hidden=false;
+    if(RID){ show=true; b.textContent=PASS?'Unlock my Full Report':'Unlock my Full Report for Rs. '+PRICE; }      /* owner (1 Dec 2026): this button only, no other text */
+    else { show=window.scrollY>=hero.offsetHeight-120; b.textContent='Check My Bedroom Vastu'; }
     bar.hidden=!show; document.body.style.paddingBottom=show?'84px':'';
   }
   window.addEventListener('scroll',syncBar,{passive:true});
