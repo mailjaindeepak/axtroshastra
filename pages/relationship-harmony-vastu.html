@@ -274,7 +274,7 @@ body.mk-lock{overflow:hidden}
 #mkResult .wrap>.form-err{max-width:520px;margin:12px auto;padding:10px 20px}
 #mkResult .rh-fine,#mkResult .pv-links{max-width:520px;margin-left:auto;margin-right:auto;padding-left:20px;padding-right:20px}
 #mkResult .rh-fine{padding-top:18px}
-/* ===== PREVIEW AS REPORT PAGES (owner, 2 Dec 2026): each page has the real report's 430x830 shape and is SCALED so a whole page fits the screen, like a PDF viewer. Style follows the approved 16-page sample. ===== */
+/* ===== PREVIEW AS REPORT PAGES (owner, 2 Dec 2026): 430px-wide report pages, scaled up to fill the width at a readable size (see fitPages). Style follows the approved 16-page sample. ===== */
 #mkResult,#mkResult.mk-result{background:#CBBDA1;padding:12px 0 4px}
 #rhPreview{--serif:'Fraunces','Cormorant Garamond',Georgia,serif;--g:#B9862E;--ink:#1B1D2A}
 #rhPreview .rh-frame{position:relative;margin:0 auto 16px;overflow:hidden;border-radius:14px;box-shadow:0 12px 34px rgba(48,34,14,.28);background:#FAF5ED}
@@ -840,18 +840,20 @@ fbq('track', 'PageView');
       var frame=el('div','rh-frame'); frame.appendChild(pg); host.appendChild(frame);
     });
   }
-  /* a whole 430x830 page must fit the screen: scale by the tighter of width and height (the height leaves room for the bottom bar) */
+  /* BIG first (owner, 2 Dec 2026: fitting a whole tall page into a short window made it far too small): the page fills the width, up to 1.25x
+     its 430px design, so text stays readable. Its height follows the screen when the content allows, and is never shorter than the content. */
   var PAGE_W=430, PAGE_H=830, lastFit={w:0,h:0};
   function fitPages(){
     var host=$('rhPreview'); if(!host||!host.firstChild||$('mkResult').hidden) return;
     var vw=document.documentElement.clientWidth, vh=window.innerHeight;
-    var k=Math.min((vw-16)/PAGE_W,(vh-92)/PAGE_H,1.25); if(!(k>0.55)) k=Math.min(0.55,(vw-16)/PAGE_W);
+    var k=Math.min((vw-16)/PAGE_W,1.25);
     lastFit={w:vw,h:vh};
     [].forEach.call(host.querySelectorAll('.rh-frame'),function(f){
-      var pg=f.firstChild, fit=pg.querySelector('.rh-fit');
-      f.style.width=Math.floor(PAGE_W*k)+'px'; f.style.height=Math.floor(PAGE_H*k)+'px'; pg.style.transform='scale('+k+')';
-      fit.style.transform=''; var need=fit.offsetHeight, room=PAGE_H-56;           /* long content (long names, four steps) shrinks to stay inside its page */
-      if(need>room) fit.style.transform='scale('+(room/need)+')';
+      var pg=f.firstChild, inner=pg.querySelector('.rh-in'), fit=pg.querySelector('.rh-fit');
+      var need=fit.offsetHeight+80;                                                  /* the content plus breathing room: nothing is ever cut */
+      var H=Math.max(need,Math.min(PAGE_H,Math.floor((vh-92)/k)));
+      pg.style.height=H+'px'; inner.style.height=H+'px'; pg.style.transform='scale('+k+')';
+      f.style.width=Math.floor(PAGE_W*k)+'px'; f.style.height=Math.floor(H*k)+'px';
     });
   }
   window.addEventListener('resize',function(){ var vw=document.documentElement.clientWidth, vh=window.innerHeight;
