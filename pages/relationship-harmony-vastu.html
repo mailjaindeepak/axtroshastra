@@ -212,7 +212,8 @@ body.mk-lock{overflow:hidden}
 .sticky[hidden],.sticky.kbd{display:none!important}
 .sticky .sp{flex:1;min-width:0}.sticky .sp .l1{font-family:var(--display);font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sticky .sp .l2{font-size:11.5px;color:var(--muted)}.sticky .sp .l2 s{color:#9a9cb0}.sticky .sp .l2 b.p{color:var(--sindoor)}
-.sticky .btn{width:100%;flex:1;font-size:15px;padding:12px 18px;box-shadow:0 4px 0 var(--sindoor-dark)}
+.sticky{justify-content:center}
+.sticky .btn{width:100%;max-width:420px;flex:0 1 420px;font-size:15px;padding:12px 18px;box-shadow:0 4px 0 var(--sindoor-dark)}
 .ov{position:fixed;inset:0;background:rgba(18,24,50,.97);z-index:10001;display:none;align-items:center;justify-content:center;padding:32px}
 .ov.on{display:flex}
 .ov .inner{max-width:360px;width:100%;text-align:center}
@@ -545,7 +546,7 @@ fbq('track', 'PageView');
 <section class="final">
   <div class="wrap">
     <h2>Check your bedroom,<br><em>see why it reads that way.</em></h2>
-    <a class="btn" href="#hero" id="finalCta">Check my Relationship Vastu</a>
+    <a class="btn" href="#hero" id="finalCta">Check My Bedroom Vastu</a>
     <p class="final-line">Here is to a bedroom that supports you both.</p>
   </div>
 </section>
@@ -788,10 +789,10 @@ fbq('track', 'PageView');
   var hero=document.querySelector('.hero'), bar=$('stickyBar');
   function syncBar(){
     var show=false, b=$('stickyBtn'); b.hidden=false;
-    if(RID){ b.textContent=PASS?'Unlock my Full Report':'Unlock my Full Report for Rs. '+PRICE;      /* owner (1 Dec 2026): this button only, no other text */
+    if(RID){ b.textContent='Check My Bedroom Vastu';      /* owner (2 Dec 2026): the bar always reads this; once a preview is open, tapping it opens payment */
       var pb=document.querySelector('#rhPreview [data-buy]'), pr=pb&&pb.getBoundingClientRect();
       show=!(pr&&pr.top<window.innerHeight&&pr.bottom>0); }                                           /* never on top of, or beside, the same button on page 4 */
-    else { show=window.scrollY>=hero.offsetHeight-120; b.textContent='Check My Bedroom Vastu'; }
+    else { show=window.scrollY>=hero.offsetHeight-120; b.textContent='Check My Bedroom Vastu'; }   /* no preview yet: it goes to the form */
     bar.hidden=!show; document.body.style.paddingBottom=(show||RID)?'84px':'';           /* keep the space once a preview is open, so the page does not jump */
   }
   window.addEventListener('scroll',syncBar,{passive:true});

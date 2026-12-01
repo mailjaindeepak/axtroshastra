@@ -232,7 +232,7 @@ def test_gate_closed_unlock_is_refused_by_the_server_and_fires_no_checkout_or_pu
     _gate(monkeypatch, False)
     o = _journey(live, phone=_phone("9597"), pay_it=False)
     assert o["buy_buttons"] == 1, "the unlock button is always shown"
-    assert o["sticky_text"] == "Unlock my Full Report for Rs. 299", o["sticky_text"]
+    assert o["sticky_text"] == "Check My Bedroom Vastu", o["sticky_text"]      # owner, 2 Dec 2026: the floating bar reads this after the preview too
     assert o["sticky_bar_text"] == o["sticky_text"], o["sticky_bar_text"]    # the sticky bar shows only the button, no other visible text
     assert o["order_after_click"] == [409], o["order_after_click"]       # the click made exactly one order call and the real server refused it (sale gate)
     assert "not on sale yet" in o["msg"], o["msg"]                       # and the page tells the buyer plainly
