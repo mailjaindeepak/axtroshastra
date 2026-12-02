@@ -58,7 +58,12 @@ def render(rec: dict, today=None):
     """Production render for a stored Mulank report (raises ReportNotAvailable / ContentMissing)."""
     p = rec["payload"]
     y, m, d = (int(x) for x in p["dob"].split("-"))
-    return numerology_report.build_report(d, m, y, p.get("name") or "", today=today or prepared_on(p))
+    freeze = today or prepared_on(p)
+    if p.get("product") == "numerology_blueprint":
+        import blueprint_report
+        return blueprint_report.build_report(d, m, y, p.get("name") or "",
+                                             today=freeze, narrative=p.get("narrative"))
+    return numerology_report.build_report(d, m, y, p.get("name") or "", today=freeze)
 
 
 def _send_wa(phone: str, name: str, link: str) -> None:
@@ -100,6 +105,23 @@ def run_fulfilment(rid: str) -> dict:
         if pdfgen.get_cached(rid):
             return _ready(conn, rid, rec, (prepared_on(rec["payload"]) or mulank_content._today()).isoformat())
         freeze = prepared_on(rec["payload"]) or mulank_content._today()
+        if rec["payload"].get("product") == "numerology_blueprint" and not rec["payload"].get("narrative"):
+            try:
+                import narrative
+                import numerology
+                p = rec["payload"]
+                y, m, d = (int(x) for x in p["dob"].split("-"))
+                full = numerology.compute_numerology_blueprint(d, m, y, p.get("name") or "", today=freeze)
+                full["product"] = "numerology_blueprint"
+                narr_dict = narrative.generate_narrative(full)
+                if narr_dict:
+                    rec["payload"]["narrative"] = narr_dict
+                    with conn.cursor() as cur:
+                        cur.execute("UPDATE reports SET report_data=%s WHERE id=%s",
+                                    (json.dumps(rec["payload"]), rid))
+                    conn.commit()
+            except Exception as e:
+                logger.warning("[mulank] narrative generation failed, using bank fallback: %s", e)
         try:
             html = render(rec, freeze)["html"]
         except (numerology_report.ReportNotAvailable, numerology_report.ContentMissing) as e:

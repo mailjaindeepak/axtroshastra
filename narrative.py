@@ -102,7 +102,7 @@ def _float(name, default):
 # a high cap costs nothing extra and just prevents cut-off sections.
 # Env NARRATIVE_MAX_TOKENS overrides all products.
 DIWALI_RETRIES = 1   # extra attempts per failed Diwali group call (O-10 4)
-MAX_TOKENS_BY_PRODUCT = {"marriage": 16000, "diwali": 12000}   # diwali: per group call (4 run in parallel)
+MAX_TOKENS_BY_PRODUCT = {"marriage": 16000, "diwali": 12000, "numerology_blueprint": 8000}
 DEFAULT_MAX_TOKENS = 4096
 
 def _max_tokens(product: str) -> int:
@@ -119,7 +119,7 @@ def _max_tokens(product: str) -> int:
 # a short timeout silently fails the whole call and drops every slot to its bank.
 # This runs as a background task at payment time, so a long timeout is safe.
 # Env NARRATIVE_TIMEOUT overrides all products.
-TIMEOUT_BY_PRODUCT = {"marriage": 180.0, "diwali": 150.0}
+TIMEOUT_BY_PRODUCT = {"marriage": 180.0, "diwali": 150.0, "numerology_blueprint": 90.0}
 DEFAULT_TIMEOUT = 30.0
 
 def _timeout(product: str) -> float:
@@ -198,6 +198,22 @@ SECTION_SPECS = {
     "vidyarthi": [
         ("hero", "2-3 motivating sentences on this student's academic/career promise."),
         ("closing_note", "A warm 3-4 sentence closing note to the student."),
+    ],
+    "numerology_blueprint": [
+        ("core_intro", "2-3 warm sentences introducing this person's three core numbers (Mulank, Bhagyank, Namank) and what their combination says at first glance. Use the person's first name."),
+        ("personality", "4-5 vivid sentences painting the full personality from the Mulank archetype. Ground it in the specific traits the number carries; use the person's first name."),
+        ("name_decoded", "3-4 sentences on what the Namank (Chaldean name number) adds to or shifts in the personality picture — the vibration their name carries and its compound number's deeper meaning."),
+        ("lo_shu_deep", "4-5 sentences interpreting the Lo Shu Grid holistically — what the pattern of present, missing and repeated numbers reveals about their overall makeup, and which planes of ability are strongest."),
+        ("strengths", "4-5 sentences on their real strengths (from numbers that are strong) and blind spots (from what is missing or in tension). Specific, never generic, never fatalistic about the gaps."),
+        ("career", "4-5 sentences on how they think, decide and perform professionally — the working style their numbers indicate, the kind of roles they thrive in, and the environments that drain them."),
+        ("wealth", "3-4 sentences on their natural relationship with money — earning patterns, spending tendencies and the financial habits their numbers favour. Plain, practical, never guaranteeing outcomes."),
+        ("relationships", "4-5 sentences on how they love, what they need in a partner, and the patterns that repeat in their close relationships — drawn from the Mulank, Bhagyank and Namank together."),
+        ("interplay", "3-4 sentences on the dynamic between all three core numbers — whether they reinforce, complement or create tension with each other, and what that means day to day."),
+        ("year_timeline_intro", "2-3 sentences framing where this person is in their current nine-year cycle and the overall shape of the years ahead."),
+        ("monthly_guide_intro", "2-3 sentences introducing the month-by-month energy for the current year and how to read the personal month themes that follow."),
+        ("compounds", "3-4 sentences on the compound numbers behind their Mulank, Bhagyank and Namank — the layer of meaning the single-digit reduction hides."),
+        ("growth", "4-5 sentences as a personal growth blueprint — what to lean into, what to watch for, and the single most impactful shift their numbers suggest. Warm, actionable, never prescriptive."),
+        ("closing_note", "A warm 3-4 sentence closing note to the reader, by first name — the emotional payload of the report."),
     ],
     # Vyapar (business/enterprise) report. 7 prose slots, one LLM call returns all
     # of them as one JSON object; each slot falls back to its deterministic bank in
@@ -451,7 +467,9 @@ def _facts_for_llm(payload: dict, product: str = None) -> dict:
     for k in ("teaser", "significators", "windows", "manglik", "current_period",
               "kootas", "total", "max_total", "verdict", "effective",
               "effective_verdict", "element", "match_pct", "cancellations",
-              "persona", "career", "roadmap", "extras", "chart", "navamsa"):
+              "persona", "career", "roadmap", "extras", "chart", "navamsa",
+              "mulank", "bhagyank", "namank", "lo_shu", "compound_numbers",
+              "personal_year_cycle", "personal_months", "interplay"):
         if k in payload:
             facts[k] = payload[k]
 

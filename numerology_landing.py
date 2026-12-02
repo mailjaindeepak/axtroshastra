@@ -22,15 +22,19 @@ def _inr(paise: int) -> str:
 NOT_YET_NOTICE = ('<div class="mk-notice" id="mkNotice"><b>Good to know:</b> your free preview is ready now. The complete '
                   'numerology report is not available yet, so there is nothing to buy on this page.</div>')
 
-FREE_POINTS = ("Your Mulank and Bhagyank, with their ruling planets",
-               "The step-by-step working, shown for your date of birth",
-               "How your two numbers sit together",
-               "A look at what the complete report covers")
-PAID_POINTS = ("Personality, strengths and growth areas",
-               "Career and working style",
-               "Relationships and bonds",
-               "Your personal years, this year and next, with reflection prompts",
-               "Lucky numbers, colours, days and gemstones")
+FREE_POINTS = ("Your three core numbers: Mulank, Bhagyank and Namank",
+               "Your Lo Shu Grid, with missing and repeated numbers highlighted",
+               "A snapshot of your current Personal Year cycle",
+               "Career insight and personality archetype",
+               "A look at what the full 15-chapter report covers")
+PAID_POINTS = ("Deep personality portrait and name analysis (Namank decoded)",
+               "Full Lo Shu Grid interpretation with plane-by-plane analysis",
+               "Strengths, blind spots and personal growth areas",
+               "Career, wealth and working style",
+               "Relationships and how you connect with others",
+               "9-year Personal Year timeline with month-by-month guide",
+               "Compound number meanings and quick-reference table",
+               "Personal growth blueprint and closing note")
 
 
 def price_block() -> str:
@@ -52,8 +56,8 @@ def hero_offer(state: str, pre: dict) -> str:
         return ('<div class="mk-notice" id="mkNotice"><b>Good to know:</b> your free preview is ready now. The complete report is not '
                 f'ready yet for every combination of numbers, so after your preview you may be offered a pre-order for {price}, '
                 f'delivered {esc(pre["promise"])}.</div>')
-    return ('<div class="mk-notice" id="mkNotice"><b>Free preview now.</b> Your personalised 15-page report can be unlocked '
-            'after your preview, for the number combinations we have prepared.</div>')
+    return ('<div class="mk-notice" id="mkNotice"><b>Free preview now.</b> Your personalised 21-page, 15-chapter report can be unlocked '
+            'after your preview.</div>')
 
 
 def btn_note(state: str) -> str:
@@ -85,7 +89,7 @@ def compare_section(state: str, pre: dict) -> str:
         <h3>Your free preview</h3>
         <ul>{free}</ul>
         <p class="cmp-foot">No payment. Takes under a minute.</p>
-        <a class="cmp-btn ghost" href="#hero">Generate my free preview</a>
+        <a class="cmp-btn ghost" href="#hero">Get my Numerology Report</a>
       </div>
       <div class="cmp-card paid">
         <div class="cmp-tag paid">{tag}</div>
@@ -93,7 +97,7 @@ def compare_section(state: str, pre: dict) -> str:
         {price_block()}
         <ul>{paid}</ul>
         {foot}
-        <a class="cmp-btn" href="#hero">Start with my free preview</a>
+        <a class="cmp-btn" href="#hero">Get my Numerology Report</a>
       </div>
     </div>
     <p class="cmp-note">Numerology is a belief system, not a science. Readings follow contemporary writing, for reflection only.</p>

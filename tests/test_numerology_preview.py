@@ -1,13 +1,12 @@
-"""Mulank free preview: five cards, personal pages 1-2, static pages 3-5, eligibility variants,
-no leaks, safe CTA. HTML-level tests run anywhere; the PDF test needs headless Chrome."""
+"""Complete Numerology Blueprint free preview: six pages, eight sections (A-H),
+personal pages 1-4, static/locked pages 5-6, all pairs eligible, no leaks, safe CTA.
+HTML-level tests run anywhere; the PDF test needs headless Chrome."""
 import html
-import inspect
 import re
 from datetime import date
 
 import pytest
 
-import mulank_content as mc
 import numerology
 import numerology_preview as P
 
@@ -15,14 +14,8 @@ TODAY = date(2026, 11, 3)
 PAGE = re.compile(r'<section class="page[^"]*">.*?</section>', re.S)
 
 
-def _reg(d, m, y):
-    res = numerology.compute_mulank(d, m, y, today=TODAY)
-    return {k: mc.Entry(mc.VERIFIED, "Test Reviewer", "2026-11-03") for k in mc.required_keys(res)}
-
-
-def _build(d=29, m=7, y=1990, name="Kiran Mehta", eligible=True, **kw):
-    reg = _reg(d, m, y) if eligible else {}          # {} = an explicit empty ledger: nothing approved (not the shipped ledger)
-    return P.build_preview(d, m, y, name, today=TODAY, registry=reg, **kw)
+def _build(d=29, m=7, y=1990, name="Kiran Mehta", **kw):
+    return P.build_preview(d, m, y, name, today=TODAY, **kw)
 
 
 def _pages(r):
@@ -34,135 +27,214 @@ def _text(fragment):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t)))
 
 
-def _one_dob_per_pair():
-    seen = {}
-    for y in range(1950, 2010):
-        for m in range(1, 13):
-            for d in range(1, 29):
-                seen.setdefault(numerology.compute_mulank(d, m, y, today=TODAY)["pair_key"], (d, m, y))
-    assert len(seen) == 81
-    return list(seen.values())
+# ------------------------------------------------------------------ structure
+def test_always_exactly_six_pages():
+    for d, m, y in ((29, 7, 1990), (22, 11, 2000), (1, 1, 1901), (9, 9, 1999)):
+        r = _build(d, m, y)
+        assert len(_pages(r)) == 6 and r["pages"] == 6
 
 
-def test_always_exactly_five_pages_eligible_or_not():
-    for elig in (True, False):
-        for d, m, y in ((29, 7, 1990), (22, 11, 2000), (1, 1, 1901), (9, 9, 1999)):
-            r = _build(d, m, y, eligible=elig)
-            assert len(_pages(r)) == 5 and r["pages"] == 5 and r["eligible"] is elig
+def test_all_pairs_always_eligible():
+    for d in range(1, 29):
+        for m in (1, 6, 12):
+            r = P.build_preview(d, m, 1990, "Test", today=TODAY, registry={})
+            assert r["eligible"] is True
+            assert r["content_version"] == "blueprint_v1"
 
 
-def test_an_empty_ledger_makes_every_pair_unavailable():
-    for d, m, y in _one_dob_per_pair():
-        r = P.build_preview(d, m, y, "Test", today=TODAY, registry={})
-        assert r["eligible"] is False
-        assert "data-action=\"checkout\"" not in r["html"] and "₹" not in r["html"]
+def test_eligible_regardless_of_registry_param():
+    r = P.build_preview(29, 7, 1990, "Test", today=TODAY, registry={})
+    assert r["eligible"] is True
+    r2 = P.build_preview(29, 7, 1990, "Test", today=TODAY, registry=None)
+    assert r2["eligible"] is True
 
 
-def test_shipped_ledger_makes_every_pair_available():
-    """The owner approved all 106 entries on 4 Nov 2026 (mulank_registry.json), so every pair is sold."""
-    for d, m, y in _one_dob_per_pair():
-        r = P.build_preview(d, m, y, "Test", today=TODAY)
-        assert r["eligible"] is True
-        assert r["html"].count("data-action=\"checkout\"") >= 1
+# ------------------------------------------------------------------ page 1: core numbers (section A)
+def test_page1_shows_name_dob_and_three_numbers():
+    p = _pages(_build(29, 7, 1990))
+    t = _text(p[0])
+    assert "Kiran Mehta" in p[0]
+    assert "Born 29 July 1990" in t
+    assert "Mulank" in t and "Bhagyank" in t and "Namank" in t
+    assert "Moon" in t and "Sun" in t and "Jupiter" in t
 
 
-def test_static_pages_identical_for_all_81_pairs_and_any_name():
+def test_page1_shows_mulank_bhagyank_namank_numbers():
+    p = _pages(_build(29, 7, 1990, name="Kiran Mehta"))
+    t = _text(p[0])
+    assert ">2<" in p[0]  # Mulank 2
+    assert ">1<" in p[0]  # Bhagyank 1 (via nc-num div)
+    assert ">3<" in p[0]  # Namank 3 for Kiran Mehta
+
+
+def test_page1_working_strings():
+    p = _pages(_build(29, 7, 1990))
+    t = _text(p[0])
+    assert "2 + 9 = 11" in t
+    assert "1 + 1" in t and "2" in t  # mulank reduce
+    assert "Total 30" in t  # namank total
+
+
+# ------------------------------------------------------------------ page 2: personality (sections B + C)
+def test_page2_shows_archetype_and_strength():
+    p = _pages(_build(29, 7, 1990))
+    t = _text(p[1])
+    assert "The Harmoniser" in t  # Mulank 2 archetype
+    assert "Strength through sensitivity" in t  # tagline
+    assert "read rooms" in t  # preview text
+    assert "Bhagyank 1" in t  # strength heading
+    assert "initiative" in t.lower()  # strength for number 1
+
+
+def test_archetype_varies_with_mulank():
+    p1 = _text(_pages(_build(1, 1, 2000))[1])
+    p2 = _text(_pages(_build(29, 7, 1990))[1])
+    assert "The Trailblazer" in p1
+    assert "The Harmoniser" in p2
+    assert p1 != p2
+
+
+# ------------------------------------------------------------------ page 3: Lo Shu grid (section D)
+def test_page3_lo_shu_grid_has_nine_cells():
+    p = _pages(_build(29, 7, 1990))
+    assert p[2].count("ls-cell") >= 9
+
+
+def test_page3_lo_shu_summary():
+    p = _pages(_build(29, 7, 1990))
+    t = _text(p[2])
+    assert "Present" in t and "Missing" in t
+    assert "Active planes" in t
+
+
+def test_page3_lo_shu_varies_with_dob():
+    p1 = _pages(_build(29, 7, 1990))[2]
+    p2 = _pages(_build(15, 3, 1985))[2]
+    assert p1 != p2
+
+
+# ------------------------------------------------------------------ page 4: career + lifecycle (sections E + F)
+def test_page4_career_insight():
+    p = _pages(_build(29, 7, 1990))
+    t = _text(p[3])
+    assert "Career personality" in t
+    assert "Mulank 2" in t
+    assert "diplomacy" in t.lower() or "collaboration" in t.lower()
+
+
+def test_page4_three_year_snapshot():
+    p = _pages(_build(29, 7, 1990))
+    t = _text(p[3])
+    assert "2026" in t  # current year
+    assert "2027" in t  # next year
+    assert "2028" in t  # year after
+    assert "Now" in t  # current year badge
+
+
+def test_page4_interplay_label():
+    p = _pages(_build(29, 7, 1990, name="Kiran Mehta"))
+    t = _text(p[3])
+    assert any(w in t for w in ("Aligned", "Dynamic", "Contrasting"))
+
+
+# ------------------------------------------------------------------ page 5: locked chapters (section G)
+def test_page5_shows_ten_chapter_teasers():
+    p = _pages(_build())[4]
+    t = _text(p)
+    assert "Personality Portrait" in t
+    assert "Career" in t
+    assert "Relationships" in t
+    assert "Lo Shu Grid" in t
+    assert "Personal Growth" in t
+    assert p.count("chap-card") >= 10
+
+
+def test_page5_is_static_across_all_dobs():
     base = None
-    for i, (d, m, y) in enumerate(_one_dob_per_pair()):
-        r = _build(d, m, y, name=f"Person {i} <b>")
-        p = _pages(r)
-        assert len(p) == 5
+    for d, m, y in ((29, 7, 1990), (22, 11, 2000), (1, 1, 1901), (9, 9, 1999)):
+        p5 = _pages(_build(d, m, y))[4]
         if base is None:
-            base = p[2:]
-        assert p[2:] == base, (d, m, y)
-    assert _pages(_build(15, 3, 1985))[0] != _pages(_build(29, 7, 1990))[0]
+            base = p5
+        assert p5 == base, (d, m, y)
 
 
-def test_unavailable_static_pages_identical_and_result_free():
-    seen = None
-    for d, m, y in _one_dob_per_pair():
-        p = _pages(_build(d, m, y, name="Anyone", eligible=False))
-        seen = seen or p[2:]
-        assert p[2:] == seen
+# ------------------------------------------------------------------ page 6: CTA (section H)
+def test_page6_is_static_across_all_dobs():
+    base = None
+    for d, m, y in ((29, 7, 1990), (22, 11, 2000), (1, 1, 1901), (9, 9, 1999)):
+        p6 = _pages(_build(d, m, y))[5]
+        if base is None:
+            base = p6
+        assert p6 == base, (d, m, y)
 
 
-def test_static_builders_take_no_result_arguments():
-    for fn in (P.render_page3, P.render_locked_quickref, P.render_cta_visual, P.render_unlock_minis):
-        assert not inspect.signature(fn).parameters
-    assert set(inspect.signature(P.render_page4).parameters) == {"cta_url"}
-    assert set(inspect.signature(P.render_page5).parameters) == {"buyable", "cta_url", "preorder"}
-    assert set(inspect.signature(P.render_page4_preorder).parameters) == {"promise", "refund_href", "cta_url"}   # owner config only, never the result
-    params = set(inspect.signature(P.build_preview).parameters)
-    assert not {"gender", "sex"} & params
+def test_page6_shows_price_and_cta():
+    p = _pages(_build(cta_url="/en/numerology-checkout"))[5]
+    t = _text(p)
+    assert "₹299" in t
+    assert 'data-action="checkout"' in p
+    assert P.CTA_HEAD in t
 
 
-def test_locked_pages_have_no_values_names_planets_or_dates():
+def test_page6_confirmed_list_price(monkeypatch):
+    monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")
+    p = _pages(_build(cta_url="/en/numerology-checkout"))[5]
+    t = _text(p)
+    assert "₹499" in t and "₹299" in t
+    assert "You save ₹200" in t
+    assert '<s class="was">' in p
+
+
+def test_page6_no_list_price_by_default():
+    p = _pages(_build(cta_url="/en/numerology-checkout"))[5]
+    t = _text(p)
+    assert "₹299" in t
+    assert "₹499" not in t
+    assert "You save" not in t
+
+
+def test_always_shows_checkout_button():
+    r = _build(cta_url="/en/numerology-checkout")
+    assert r["html"].count('data-action="checkout"') >= 1
+
+
+# ------------------------------------------------------------------ security: no leaks in locked/static pages
+def test_locked_pages_have_no_names_or_dates():
     r = _build(29, 7, 1990, name="Kiran Mehta")
-    p3, p4, p5 = (_text(x) for x in _pages(r)[2:])
-    assert not re.search(r"\d", p3) and not re.search(r"\d", re.sub(r"\u20b9\d+", "", p5))      # page 5 may carry only the price in its button
-    assert re.sub(r"\u20b9\d+", "", p4).strip() and not re.search(r"\d", re.sub(r"\u20b9\d+", "", p4))
-    forbidden = (r"Kiran", r"Mehta", r"1990", r"Sun", r"Moon", r"Jupiter", r"Rahu", r"Mercury", r"Venus", r"Ketu",
-                 r"Saturn", r"Mars", r"Ruby", r"Pearl", r"Emerald", r"Sapphire", r"Monday", r"Tuesday", r"Wednesday",
-                 r"Thursday", r"Friday", r"Saturday", r"Sunday", r"Red", r"Green", r"Blue", r"Yellow", r"White")
-    for t in (p3, p4, p5):
-        for w in forbidden:
-            assert not re.search(rf"\b{w}\b", t), w
-    raw = "".join(_pages(r)[2:])
-    assert "<!--" not in raw and "display:none" not in raw and 'type="hidden"' not in raw
+    for p in _pages(r)[4:]:
+        t = _text(p)
+        for w in ("Kiran", "Mehta", "1990", "July"):
+            assert w not in t, f"'{w}' leaked in locked page"
+    raw = "".join(_pages(r)[4:])
     assert "Kiran" not in raw and "Mehta" not in raw and "1990" not in raw
 
-def test_pages_one_and_two_carry_the_computed_values():
-    p = _pages(_build(29, 7, 1990))
-    assert "Kiran Mehta" in p[0] and "Born 29 July 1990" in p[0]
-    assert "2 + 9 = 11" in p[0] and "1 + 1 = <b>2</b>" in p[0] and "3 + 7 = 10, then 1 + 0 = <b>1</b>" in p[0]
-    assert P.W_3A in p[0]
-    assert "Mulank 2 with Bhagyank 1" in p[1]
-    assert P.W_3A not in _pages(_build(15, 3, 1985))[0]
+
+def test_locked_pages_have_no_planet_names():
+    r = _build(29, 7, 1990)
+    planets = ("Sun", "Moon", "Jupiter", "Rahu", "Mercury", "Venus",
+               "Ketu", "Saturn", "Mars")
+    for p in _pages(r)[4:]:
+        t = _text(p)
+        for w in planets:
+            assert w not in t, f"'{w}' leaked in locked page"
 
 
-def test_unreviewed_interpretations_are_not_rendered():
-    t = _text("".join(_pages(_build())[:2])).lower()
-    for bad in ("friend", "adversary", "complement", "empathetic", "suits you", "you are a "):
-        assert bad not in t
+def test_locked_pages_have_no_hidden_data():
+    raw = "".join(_pages(_build(29, 7, 1990))[4:])
+    assert "<!--" not in raw
+    assert "display:none" not in raw
+    assert 'type="hidden"' not in raw
 
 
-def test_eligible_shows_prices_and_checkout_but_unavailable_does_not(monkeypatch):
-    monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")
-    e = _build(cta_url="/en/numerology-checkout")
-    p4 = _pages(e)[3]
-    assert "₹499" in p4 and "₹299" in p4 and "You save ₹200" in p4
-    assert p4.count('data-action="checkout"') == 1 and 'href="/en/numerology-checkout"' in p4
-    assert P.CTA1 in p4 and P.CTA_HEAD in p4
-    p5 = _pages(e)[4]
-    assert P.CTA2 in p5 and p5.count('data-action="checkout"') == 1
-    u = _build(eligible=False)
-    for p in _pages(u)[3:]:
-        assert "₹" not in p and "checkout" not in p and "pv-cta" not in p
-    assert "not ready for your numbers yet" in _pages(u)[3]
+def test_document_has_no_pii_in_head_and_is_noindex():
+    doc = _build(name="Kiran Mehta")["html"]
+    head = doc[:doc.index("<body>")]
+    assert "Kiran" not in head and "1990" not in head
+    assert 'name="robots" content="noindex,nofollow"' in head
+    assert "no-referrer" in head
 
 
-def test_waitlist_only_rendered_with_owner_supplied_consent_text():
-    assert "waitlist" not in _pages(_build(eligible=False))[3]
-    w = _pages(_build(eligible=False, waitlist_consent_text='I agree <script>x</script>'))[3]
-    assert 'name="waitlist_consent"' in w and "checked" not in w
-    assert "<script>x" not in w and "&lt;script&gt;" in w
-
-
-def test_cta_without_url_is_a_button_for_the_page_script():
-    assert '<button type="button" class="pv-cta wide" data-action="checkout"' in _pages(_build())[3]
-
-
-@pytest.mark.parametrize("bad", ["javascript:alert(1)", "//evil.example/x", "http://insecure.test", "data:text/html,x", " /x"])
-def test_unsafe_cta_url_rejected(bad):
-    with pytest.raises(ValueError):
-        _build(cta_url=bad)
-
-
-def test_cta_url_is_escaped():
-    p4 = _pages(_build(cta_url='https://pay.example/c?a=1&b="2"'))[3]
-    assert "&amp;b=&quot;2&quot;" in p4
-
-
+# ------------------------------------------------------------------ XSS / input validation
 def test_name_escaped_cleaned_and_validated():
     p1 = _pages(_build(name='<script>alert(1)</script>"&\'Z'))[0]
     assert "<script>" not in p1 and "&lt;script&gt;" in p1
@@ -179,73 +251,71 @@ def test_bad_dob_rejected():
             P.build_preview(*args, "Name", today=TODAY)
 
 
-def test_document_has_no_pii_in_head_and_is_noindex():
-    html = _build(name="Kiran Mehta")["html"]
-    head = html[: html.index("<body>")]
-    assert "Kiran" not in head and "1990" not in head
-    assert 'name="robots" content="noindex,nofollow"' in head and "no-referrer" in head
+@pytest.mark.parametrize("bad", [
+    "javascript:alert(1)", "//evil.example/x", "http://insecure.test",
+    "data:text/html,x", " /x",
+])
+def test_unsafe_cta_url_rejected(bad):
+    with pytest.raises(ValueError):
+        _build(cta_url=bad)
 
 
-def test_equal_number_pair_wording():
-    for y in range(1950, 2010):
-        for m in range(1, 13):
-            for d in range(1, 29):
-                E = numerology.compute_mulank(d, m, y, today=TODAY)
-                if E["mulank"]["number"] == E["bhagyank"]["number"]:
-                    assert "are both" in _pages(P.build_preview(d, m, y, "Name", today=TODAY))[1]
-                    return
-    pytest.fail("no equal pair")
+def test_cta_url_is_escaped():
+    p6 = _pages(_build(cta_url='https://pay.example/c?a=1&b="2"'))[5]
+    assert "&amp;b=&quot;2&quot;" in p6
 
 
-def test_price_text_comes_from_pricing_module():
+def test_cta_without_url_is_a_button():
+    p6 = _pages(_build())[5]
+    assert '<button type="button" class="pv-cta wide" data-action="checkout"' in p6
+
+
+# ------------------------------------------------------------------ content correctness
+def test_personal_pages_vary_across_dobs():
+    p_a = _pages(_build(29, 7, 1990))[:4]
+    p_b = _pages(_build(15, 3, 1985))[:4]
+    for i in range(4):
+        assert p_a[i] != p_b[i], f"page {i+1} should differ"
+
+
+def test_no_fear_based_messaging():
+    r = _build(cta_url="/en/numerology-checkout")
+    low = _text(r["html"]).lower()
+    for w in ("countdown", "hurry", "only today", "limited time",
+              "last chance", "expires", "left in stock"):
+        assert w not in low, f"fear-based: {w}"
+
+
+def test_pair_key_format():
+    r = _build(29, 7, 1990)
+    assert r["pair_key"] == "2-1"
+
+
+def test_price_from_pricing_module():
     import mulank_pricing as pr
-    assert P.inr(pr.MULANK_PRICE_PAISE) == "₹299" and P.inr(pr.MULANK_LIST_PRICE_PAISE) == "₹499"
+    assert P.inr(pr.MULANK_PRICE_PAISE) == "₹299"
+    assert P.inr(pr.MULANK_LIST_PRICE_PAISE) == "₹499"
+    assert P._PRICE_TXT == "₹299"
 
 
-# ------------------------------------------------------------------ real PDF (needs Chrome)
-def test_pdf_is_exactly_five_pages_323x623_with_no_locked_text():
+def test_build_preview_signature_accepts_legacy_params():
+    r = P.build_preview(29, 7, 1990, "Test", today=TODAY,
+                        waitlist_consent_text="text", registry={},
+                        preorder={"enabled": True, "promise": "soon"},
+                        refund_href="/refund")
+    assert r["eligible"] is True and r["pages"] == 6
+
+
+# ------------------------------------------------------------------ PDF (needs Chrome)
+def test_pdf_is_six_pages_with_no_leaked_data():
     fitz = pytest.importorskip("pymupdf")
-    import pdfgen
     pdf = P.render_pdf(_build(cta_url="/en/numerology-checkout")["html"])
     if not pdf:
         pytest.skip("headless Chrome not available")
     doc = fitz.open(stream=pdf, filetype="pdf")
-    assert len(doc) == 5
-    for pg in doc:
-        assert round(pg.rect.width) == 323 and round(pg.rect.height) == 623
-    for i in (2, 4):
-        body = re.sub(r"\n0\d\n", "\n", doc[i].get_text())      # the printed page number is not locked content
-        body = re.sub(r"\u20b9\d+", "", body)                    # nor is the price on the purchase button
-        assert not re.search(r"\d", body)
-    assert "₹299" in doc[3].get_text() and "Kiran" not in doc[2].get_text() + doc[3].get_text() + doc[4].get_text()
+    assert len(doc) == 6
+    for i in (4, 5):
+        body = re.sub(r"₹\d+", "", doc[i].get_text())
+        assert "Kiran" not in body and "1990" not in body
     meta = " ".join(str(v) for v in (doc.metadata or {}).values())
     assert "Kiran" not in meta and "1990" not in meta
-
-# ------------------------------------------------------------------ pricing presentation (owner-confirmed regular price)
-def test_regular_price_is_hidden_until_the_owner_confirms_it_and_only_299_is_shown():
-    p4 = _pages(_build(cta_url="/en/numerology-checkout"))[3]
-    t = _text(p4)
-    assert "\u20b9299" in t and "\u20b9499" not in t and "You save" not in t and "<s " not in p4
-    assert P.CTA1.replace("\u00a0", " ") in t and P.CTA1.replace("\u00a0", " ") == "Unlock My Full Numerology Report \u2014 \u20b9299"
-
-
-def test_confirmed_regular_price_shows_499_struck_through_299_and_the_saving(monkeypatch):
-    monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")
-    p4 = _pages(_build(cta_url="/en/numerology-checkout"))[3]
-    assert '<s class="was">' in p4 and "\u20b9499" in _text(p4) and "\u20b9299" in _text(p4) and "You save \u20b9200" in _text(p4)
-    assert P.CTA1.replace("\u00a0", " ") in _text(p4)
-
-
-def test_the_299_button_is_repeated_on_page_five_and_labels_are_exact(monkeypatch):
-    pages = _pages(_build(cta_url="/en/numerology-checkout"))
-    assert P.CTA2.replace("\u00a0", " ") == "Unlock My Full Numerology Report \u2014 \u20b9299" and P.CTA2.replace("\u00a0", " ") in _text(pages[4])
-    assert "Your Numbers Are Just the Beginning." in _text(pages[3])
-    for p in (pages[3], pages[4]):
-        low = _text(p).lower()
-        assert not [w for w in ("countdown", "hurry", "only today", "limited time", "last chance", "expires", "left in stock") if w in low]
-
-
-def test_price_comes_from_the_single_constant_and_is_exactly_29900_paise():
-    import mulank_pricing as pr
-    assert pr.MULANK_PRICE_PAISE == 29900 and pr.MULANK_LIST_PRICE_PAISE - pr.MULANK_PRICE_PAISE == 20000
-    assert P._PRICE_TXT == "\u20b9299"

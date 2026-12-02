@@ -309,15 +309,14 @@ def mulank_create(inp: MulankIn, request: Request):
     except mulank_form.FormError as e:
         raise HTTPException(422, e.detail())
     E = numerology.compute_mulank(f["day"], f["month"], f["year"])
-    ready = mulank_content.pair_readiness(f["day"], f["month"], f["year"])
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     report = {
-        "product": mp.PRODUCT, "name": f["name"], "dob": f["dob_iso"],
+        "product": "numerology_blueprint", "name": f["name"], "dob": f["dob_iso"],
         "numbers": {"mulank": E["mulank"]["number"], "bhagyank": E["bhagyank"]["number"], "pair_key": E["pair_key"]},
         "meta": {"variant": "/en/numerology", "lang": "english", "consent_ts": now, "consent_v": CONSENT_V,
                  "marketing_optin": f["marketing_optin"], "marketing_optin_ts": now if f["marketing_optin"] else None,
-                 "gender_choice": f["gender"], "content_version": ready["content_version"],
-                 "eligible_at_creation": ready["eligible"]},
+                 "gender_choice": f["gender"], "content_version": "blueprint_v1",
+                 "eligible_at_creation": True},
     }
     subject = {"role": "self", "name": f["name"],
                "gender": f["gender"] if f["gender"] in mulank_form.DB_GENDERS else None,
@@ -338,11 +337,9 @@ def mulank_create(inp: MulankIn, request: Request):
     except Exception as e:
         logger.error("[mulank] save failed: %s", e.__class__.__name__)
         raise HTTPException(503, "unavailable")
-    logger.info("[mulank] created pair=%s eligible=%s", E["pair_key"], ready["eligible"])
-    if not ready["eligible"]:
-        logger.info(mulank_content.gap_log_line(ready))
+    logger.info("[mulank] created pair=%s eligible=True", E["pair_key"])
     return _private(Response(json.dumps({"report_id": rid, "preview_url": f"/en/numerology/preview/{rid}",
-                                         "eligible": bool(ready["eligible"]), **_offer(bool(ready["eligible"]))}),
+                                         "eligible": True, **_offer(True)}),
                              media_type="application/json"))
 
 
@@ -366,8 +363,11 @@ def mulank_state(rid: str, request: Request):
         raise HTTPException(404, "not found")
     if rec["paid"]:
         return _private(Response(json.dumps({"paid": True, "real": _real_sale(rid, rec)}), media_type="application/json"))
-    y, m, d = (int(x) for x in rec["payload"]["dob"].split("-"))
-    eligible = bool(mulank_content.pair_readiness(d, m, y)["eligible"])
+    if rec["payload"].get("product") == "numerology_blueprint":
+        eligible = True
+    else:
+        y, m, d = (int(x) for x in rec["payload"]["dob"].split("-"))
+        eligible = bool(mulank_content.pair_readiness(d, m, y)["eligible"])
     return _private(Response(json.dumps({"paid": False, "eligible": eligible, **_offer(eligible)}), media_type="application/json"))
 
 
