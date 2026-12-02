@@ -38,6 +38,16 @@ CTA_COPY = ("You have seen your core numbers, your personality archetype and "
 _PRICE_TXT = "₹%d" % (mulank_pricing.MULANK_PRICE_PAISE // 100)
 CTA1 = "Unlock My Complete Blueprint — " + _PRICE_TXT
 CTA2 = CTA1
+CTA_BAR = "Unlock My Full Report"
+CTA_PREORDER_SHORT = "Pre-order My Report"
+CTA_PREORDER = "Pre-order My Report for " + _PRICE_TXT
+
+W_3A = "Some numerology writers retain 11 and 22 as special numbers; this report reduces them to single digits, so other readings may differ."
+W_3B = "Contemporary Indian numerology writing reads Mulank as how you go about things and Bhagyank as your direction. Neither is ranked here."
+W_4C = "Read together, Mulank {m} sets how you go about things and Bhagyank {b} sets where you are headed."
+W_4H = "Your Mulank and Bhagyank are both {m}, linked with {X}."
+W_PLANETS = "Planet links follow the scheme used in Indian numerology; some writers assign 4 and 7 differently."
+Q_REFLECT = "Think of a goal you are working toward at the moment. How are you going about it, and how does that sit with where you hope to end up?"
 
 FONT_LINKS = (
     '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
@@ -49,6 +59,10 @@ FOOT = '<div class="pv-foot">Axtroshastra &middot; Free preview</div></section>'
 
 
 # ------------------------------------------------------------------ utilities
+def passes_master(E):
+    return any(x in (11, 22) for k in ("mulank", "bhagyank") for x in E[k]["working"][:-1])
+
+
 def esc(s) -> str:
     return _html.escape(str(s), quote=True)
 
