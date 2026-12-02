@@ -185,13 +185,13 @@ READY_CSS = (".vw-ready{max-width:560px;margin:14px auto 18px;padding:18px 20px;
 
 
 def render_paid_viewer(doc_html: str, rid: str, state: dict) -> str:
-    """The customer's paid report in the browser: a 'ready now' banner with a prominent download button, then the 15 cards.
+    """The customer's paid report in the browser: a 'ready now' banner with a prominent download button, then the 21 cards.
     The page is the customer's permanent link, so the same button downloads the PDF again at any time with no second payment."""
     top = ('<div class="vw-top"><a class="vw-brand" href="/">Axtroshastra</a>'
            '<button type="button" class="vw-dl" id="vwDl" data-dl>Download My Full Report</button></div>'
            '<div class="vw-msg" id="vwMsg" role="status" aria-live="polite" hidden></div>'
            '<div class="vw-ready"><h2>Your full report is ready</h2>'
-           '<p>Payment received. Your complete 15-page personalised report is below, and you can download it as a PDF now. '
+           '<p>Payment received. Your complete 21-page personalised report is below, and you can download it as a PDF now. '
            'This page stays yours: come back to this link any time to download it again, with no second payment.</p>'
            '<button type="button" class="vw-big" id="vwDl2" data-dl>Download My Full Report</button></div>')
     overlay = '<div class="vw-ov" id="vwOv" role="alert"><div class="vw-ov-box"><div class="vw-spin"></div><div id="vwOvT"></div></div></div>'

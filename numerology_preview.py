@@ -503,6 +503,7 @@ def build_preview(day, month, year, name, *, today=None, cta_url=None,
     return {
         "html": _document(pages),
         "eligible": True,
+        "preorder": False,
         "pair_key": E["pair_key"],
         "content_version": "blueprint_v1",
         "pages": len(pages),

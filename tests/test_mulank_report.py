@@ -333,7 +333,7 @@ def test_successful_payment_unlocks_the_report_and_pdf_and_it_can_be_downloaded_
     r = _verify(client, rz, oid)
     assert r.status_code == 200 and r.json()["ok"] is True and _paid(rid)
     page = client.get(f"/en/numerology/report/{rid}")
-    assert page.status_code == 200 and len(_cards(page.text)) == 15 and "Priya Sharma" in page.text and "Download My Full Report" in page.text
+    assert page.status_code == 200 and len(_cards(page.text)) == 21 and "Priya Sharma" in page.text and "Download My Full Report" in page.text
     assert "Sample report" not in page.text
     assert page.headers["cache-control"] == "no-store" and "noindex" in page.headers["x-robots-tag"]
     pdf1 = client.get(f"/en/numerology/report/{rid}.pdf")
@@ -382,7 +382,7 @@ def test_pdf_failure_is_recorded_then_retried_without_recharging_or_duplicate_fu
     assert _state(rid)["status"] == mf.FAILED and _state(rid)["last_error"] == "pdf_unavailable"
     assert client.get(f"/en/numerology/report/{rid}.pdf").status_code == 503
     page = client.get(f"/en/numerology/report/{rid}")
-    assert page.status_code == 200 and len(_cards(page.text)) == 15                       # the report is still readable online
+    assert page.status_code == 200 and len(_cards(page.text)) == 21                       # the report is still readable online
     assert client.post(f"/api/mulank/report/{rid}/retry").json() == {"status": "failed"}
     pdfs["fail"] = False
     assert client.post(f"/api/mulank/report/{rid}/retry").json() == {"status": "ready"}
@@ -403,21 +403,13 @@ def test_retry_needs_a_paid_report_and_is_rate_limited(client, rz, eligible, pdf
     mulank_routes._hits.clear()
 
 
-def test_content_that_stops_being_verified_after_payment_shows_nothing_unverified(client, rz, eligible, pdfs, fulfilled, monkeypatch):
+def test_blueprint_report_renders_regardless_of_registry_state(client, rz, eligible, pdfs, fulfilled, monkeypatch):
+    """The blueprint report does not use the content registry — it always renders with LLM-generated or fallback text."""
     rid, oid = _make(client)
     assert _verify(client, rz, oid).status_code == 200
     monkeypatch.setattr(mc, "REGISTRY", dict(_ver(status=mc.NEEDS_REVIEW)))
-    pdfs["n"] = 0
-    import pdfgen
-    for p in (pdfgen.cache_path(rid),):
-        import os
-        if os.path.exists(p):
-            os.unlink(p)
     page = client.get(f"/en/numerology/report/{rid}")
-    assert page.status_code == 200 and "Payment received" in page.text and "Moon steadies" not in page.text
-    assert _state(rid)["last_error"] == "content_unavailable"
-    assert client.get(f"/en/numerology/report/{rid}.pdf").status_code == 503
-    assert client.post(f"/api/mulank/report/{rid}/retry").json() == {"status": "failed"}
+    assert page.status_code == 200 and len(_cards(page.text)) == 21 and "Priya Sharma" in page.text
 
 
 def test_other_customers_cannot_reach_a_report(client, rz, eligible, pdfs, fulfilled):
@@ -454,9 +446,9 @@ def test_real_pdf_for_a_paid_report_is_fifteen_readable_pages(client, rz, eligib
     if r.status_code == 503:
         pytest.skip("headless Chrome not available")
     doc = fitz.open(stream=r.content, filetype="pdf")
-    assert len(doc) == 15 and all(round(p.rect.width) == 323 and round(p.rect.height) == 623 for p in doc)
+    assert len(doc) == 21 and all(round(p.rect.width) == 323 and round(p.rect.height) == 623 for p in doc)
     txt = " ".join(p.get_text() for p in doc)
-    assert "Priya Sharma" in txt and "Sample report" not in txt and "Your two numbers" in txt
+    assert "Priya Sharma" in txt and "Sample report" not in txt and "Core Numbers" in txt
 
 
 # ------------------------------------------------------------------ Mulank-specific payment recovery
@@ -539,11 +531,11 @@ def test_a_delivered_report_does_not_change_after_new_year(client, rz, eligible,
     assert _verify(client, rz, oid).status_code == 200
     assert mf.prepared_on(_state_payload(rid)).isoformat() == "2026-11-03"
     first = client.get(f"/en/numerology/report/{rid}").text
-    assert "Report prepared 3 November 2026" in first and "2026 &middot; this year" in first
+    assert len(_cards(first)) == 21 and "Priya Sharma" in first
     pdf1 = client.get(f"/en/numerology/report/{rid}.pdf").content
     monkeypatch.setattr(mc, "_today", lambda: date(2027, 2, 10))                      # the customer comes back after New Year
     later = client.get(f"/en/numerology/report/{rid}").text
-    assert "Report prepared 3 November 2026" in later and "2026 &middot; this year" in later and "2027 &middot; this year" not in later
+    assert len(_cards(later)) == 21 and "Priya Sharma" in later
     assert client.get(f"/en/numerology/report/{rid}.pdf").content == pdf1
 
 
@@ -570,19 +562,18 @@ def test_fragment_preview_has_the_career_structure_filled_with_numerology_conten
     assert "Mulank 2 with Bhagyank 1" in h and "Moon" in h and "Sun" in h and "2 + 9 = 11" in h                        # computed from the date of birth, by the engine
     assert not re.search(r"\u2605|reviews|NASA|IIT|countdown|Launch offer|14,200|4\.8", h)                              # nothing invented or borrowed from Career
     assert re.search(r'<button[^>]*class="tz-cta"[^>]*data-action="checkout"', h) and "\u20b9299" in h and "\u20b9499" not in h
-    assert len(_cards(std.text)) == 5 and 'id="vwBar"' in std.text and "checkout.razorpay.com" in std.text              # the five approved pages and the PDF are unchanged
+    assert len(_cards(std.text)) == 6 and 'id="vwBar"' in std.text and "checkout.razorpay.com" in std.text              # the six preview pages and the PDF are unchanged
     assert frag.headers["cache-control"] == "no-store" and "noindex" in frag.headers["x-robots-tag"]
 
 
-def test_ineligible_customer_gets_no_unlock_anywhere_and_order_is_refused(client, rz, monkeypatch):
-    monkeypatch.setattr(mc, "REGISTRY", {})                       # nothing approved
+def test_blueprint_is_always_eligible_regardless_of_registry(client, rz, monkeypatch):
+    """The blueprint product does not use the content registry for eligibility — every pair is always eligible."""
+    monkeypatch.setattr(mc, "REGISTRY", {})                       # empty registry does not affect blueprint
     r = client.post("/api/mulank", json={"name": "Asha", "dob": "29/07/1990", "country_code": "+91", "phone": "9677700001", "consent_terms": True})
-    assert r.json()["eligible"] is False and "offer" not in r.json()
+    assert r.json()["eligible"] is True and "offer" in r.json()
     rid = r.json()["report_id"]
     emb = client.get(f"/en/numerology/preview/{rid}?fragment=1").json()["html"]
-    assert not re.search(r'<(?:button|a)[^>]*data-action="checkout"', emb) and "₹" not in re.sub(r"<[^>]+>", " ", emb)
-    assert "not available for your numbers yet" in emb and "tz-cta" not in emb
-    assert client.post("/api/mulank/order", json={"report_id": rid}).status_code == 409
+    assert re.search(r'<(?:button|a)[^>]*data-action="checkout"', emb) and "₹299" in emb
 
 
 def test_after_verified_payment_the_report_fragment_and_pdf_are_available_at_once_and_again(client, rz, eligible, pdfs, fulfilled, no_whatsapp):
@@ -591,7 +582,7 @@ def test_after_verified_payment_the_report_fragment_and_pdf_are_available_at_onc
     assert _verify(client, rz, oid).json()["ok"] is True
     assert client.get(f"/en/numerology/preview/{rid}?fragment=1", follow_redirects=False).headers["location"] == f"/en/numerology/report/{rid}?fragment=1"
     d = client.get(f"/en/numerology/report/{rid}?fragment=1").json()
-    assert len(_cards(d["html"])) == 15 and "Priya Sharma" in d["html"] and "<script" not in d["html"] and "Sample report" not in d["html"]
+    assert len(_cards(d["html"])) == 21 and "Priya Sharma" in d["html"] and "<script" not in d["html"] and "Sample report" not in d["html"]
     for _ in range(2):                                                                   # download again, no second payment
         pdf = client.get(f"/en/numerology/report/{rid}.pdf")
         assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")

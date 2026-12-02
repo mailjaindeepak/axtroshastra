@@ -156,7 +156,7 @@ def test_the_whole_journey_in_a_real_browser(live, size):
         page.evaluate("document.querySelector('#mkFrame').shadowRoot.querySelector('.tz-lock').scrollIntoView()")
         cta = page.locator("#mkFrame .tz-cta")
         assert cta.is_visible() and page.is_visible("#stickyBar") and page.locator("#mkFrame .tz-ans").count() == 5 and page.locator("#mkFrame .tz-chip").count() == 4
-        assert re.sub(r"\s+", " ", cta.inner_text()) == "Unlock My Full Numerology Report — ₹299" and "₹499" not in page.inner_text("#mkResult")
+        assert re.sub(r"\s+", " ", cta.inner_text()) == "Unlock My Complete Blueprint — ₹299" and "₹499" not in page.inner_text("#mkResult")
         assert page.inner_text("#stL1") == "Numerology Report" and "₹299" in page.inner_text("#stL2") and page.inner_text("#stickyBtn") == "Unlock ₹299"
         assert page.evaluate("getComputedStyle(document.getElementById('stickyBar')).backgroundColor") == "rgb(255, 255, 255)"      # the white sticky bar
         assert "left" not in page.inner_text("#stickyBar") and "Launch offer" not in page.inner_text("#mkResult")                  # no countdown
@@ -187,14 +187,14 @@ def test_the_whole_journey_in_a_real_browser(live, size):
         assert "Your full report is ready" in page.inner_text("#mkPaid")
         pf = page.locator("#mkPaidFrame")
         pf.locator("section.page").first.wait_for(timeout=30000)
-        assert pf.locator("section.page").count() == 15 and "Priya Sharma" in pf.evaluate("e => e.shadowRoot.textContent")
+        assert pf.locator("section.page").count() == 21 and "Priya Sharma" in pf.evaluate("e => e.shadowRoot.textContent")
         assert page.inner_text("#stL1") == "Your full report is ready" and page.inner_text("#stickyBtn") == "View Report"       # the bar no longer offers to buy
 
         # 9. the PDF downloads at once; reload (the report comes back inline from the saved id) and download again, no second payment
         with page.expect_download(timeout=90000) as dl:
             page.click("#mkPaid .btn[data-dl-paid]")
         data = open(dl.value.path(), "rb").read()
-        assert data.startswith(b"%PDF") and len(re.findall(rb"/Type\s*/Page(?![s\w])", data)) == 15
+        assert data.startswith(b"%PDF") and len(re.findall(rb"/Type\s*/Page(?![s\w])", data)) == 21
         page.reload()
         page.wait_for_selector("#mkReopen", state="visible", timeout=30000)
         assert page.url == url0 and not page.is_visible("#mkModal") and "full report" in page.inner_text("#rpT").lower()
@@ -268,7 +268,7 @@ def test_demo_pay_unlocks_the_paid_report_through_the_real_page(live):
         page.wait_for_selector("#mkPaid", state="visible", timeout=60000)
         pf = page.locator("#mkPaidFrame")
         pf.locator("section.page").first.wait_for(timeout=30000)
-        assert pf.locator("section.page").count() == 15 and "Demo Buyer" in pf.evaluate("e => e.shadowRoot.textContent")
+        assert pf.locator("section.page").count() == 21 and "Demo Buyer" in pf.evaluate("e => e.shadowRoot.textContent")
         assert page.url == url0 and not page.is_visible("#mkModal")
         assert demo and demo[0][1] == 200                                                 # the demo-pay route was really called
         assert verify and set(verify) == {400}                                            # the fake signature was refused by the server: only the saved state unlocked the page

@@ -156,7 +156,7 @@ def test_the_paid_numerology_report_is_served_after_demo_pay(client, eligible, f
     assert client.get(f"/en/numerology/report/{rid}", follow_redirects=False).status_code == 302          # unpaid: back to the preview
     client.post(f"/api/_demo_pay/{rid}")
     frag = client.get(f"/en/numerology/report/{rid}?fragment=1")
-    assert frag.status_code == 200 and len(re.findall(r'<section class="page', frag.json()["html"])) == 15
+    assert frag.status_code == 200 and len(re.findall(r'<section class="page', frag.json()["html"])) == 21
     page = client.get(f"/en/numerology/report/{rid}")
     assert page.status_code == 200 and "Priya Sharma" in page.text and page.headers["cache-control"] == "no-store"
 

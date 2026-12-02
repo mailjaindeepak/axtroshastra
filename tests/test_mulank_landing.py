@@ -61,30 +61,27 @@ def test_sale_state_landing_still_shows_no_price_or_comparison_card(client, monk
     assert "<!--MK_" not in h
 
 
-def test_price_appears_only_with_the_preview_and_only_for_a_complete_approved_report(client, monkeypatch):
-    monkeypatch.setattr(mc, "REGISTRY", {})                                  # nothing approved yet
+def test_blueprint_is_always_eligible_and_shows_the_offer(client, monkeypatch):
+    """Blueprint reports are always eligible regardless of registry state."""
+    monkeypatch.setattr(mc, "REGISTRY", {})
     form = {"name": "Priya Sharma", "dob": "1990-07-29", "gender": "female", "country_code": "+91", "phone": "9811100071", "consent_terms": True}
     d = client.post("/api/mulank", json=form).json()
-    assert d["eligible"] is False and "offer" not in d                       # nothing approved: no price, no unlock
-    _open_sale(monkeypatch)
-    form["phone"] = "9811100072"
-    d = client.post("/api/mulank", json=form).json()
-    assert d["eligible"] is True and d["offer"]["price"] == "₹299" and d["offer"]["list_price"] is None
-    assert d["offer"]["cta"] == "Unlock My Full Numerology Report \u2014 \u20b9299"
+    assert d["eligible"] is True and d["offer"]["price"] == "₹299"
+    assert d["offer"]["list_price"] is None
+    assert d["offer"]["cta"] == "Unlock My Complete Blueprint \u2014 \u20b9299"
     monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")
     d2 = client.post("/api/mulank", json={**form, "phone": "9811100073"}).json()
     assert d2["offer"]["list_price"] == "₹499"                                # only once the owner confirms it
 
 
-def test_state_endpoint_reflects_current_approval_and_leaks_nothing(client, monkeypatch):
-    monkeypatch.setattr(mc, "REGISTRY", {})                                  # nothing approved yet
+def test_state_endpoint_reflects_blueprint_eligibility_and_leaks_nothing(client, monkeypatch):
+    """Blueprint state always shows eligible=True regardless of registry state."""
+    monkeypatch.setattr(mc, "REGISTRY", {})
     form = {"name": "Priya Sharma", "dob": "1990-07-29", "gender": "female", "country_code": "+91", "phone": "9811100074", "consent_terms": True}
     rid = client.post("/api/mulank", json=form).json()["report_id"]
     s = client.get(f"/api/mulank/state/{rid}")
-    assert s.json() == {"paid": False, "eligible": False} and s.headers["cache-control"] == "no-store"
-    _open_sale(monkeypatch)
-    s2 = client.get(f"/api/mulank/state/{rid}").json()
-    assert s2["eligible"] is True and s2["offer"]["price"] == "₹299"
+    assert s.json()["paid"] is False and s.json()["eligible"] is True and s.headers["cache-control"] == "no-store"
+    assert s.json()["offer"]["price"] == "₹299"
     for secret in ("Priya", "Sharma", "9811100074", "1990"):
         assert secret not in client.get(f"/api/mulank/state/{rid}").text
     assert client.get("/api/mulank/state/doesnotexist1").status_code == 404

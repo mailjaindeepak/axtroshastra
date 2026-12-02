@@ -186,37 +186,38 @@ def test_no_personal_data_in_logs(client, caplog):
 def test_preview_shows_five_cards_with_the_customers_numbers(client):
     rid = _rid(client)
     r = client.get(f"/en/numerology/preview/{rid}")
-    assert r.status_code == 200 and r.text.count('<section class="page') == 5
+    assert r.status_code == 200 and r.text.count('<section class="page') == 6
     assert "Priya Sharma" in r.text and "Born 29 July 1990" in r.text and "Mulank 2 with Bhagyank 1" in r.text
     assert r.headers["cache-control"] == "no-store" and "noindex" in r.headers["x-robots-tag"]
     assert r.headers["referrer-policy"] == "no-referrer"
     assert "googletagmanager" not in r.text and "fbq(" not in r.text and "clarity" not in r.text.lower()
 
 
-def test_create_for_a_pair_that_cannot_be_sold_returns_no_offer(client, monkeypatch):
-    monkeypatch.setattr(mc, "REGISTRY", {})               # nothing approved
+def test_blueprint_is_always_eligible_regardless_of_registry(client, monkeypatch):
+    """The blueprint product always returns eligible=True with an offer, regardless of the REGISTRY state."""
+    monkeypatch.setattr(mc, "REGISTRY", {})               # empty registry does not affect blueprint
     r = client.post("/api/mulank", json=_body(phone="9811100002"))
     d = r.json()
-    assert r.status_code == 200 and set(d) == {"report_id", "preview_url", "eligible"} and d["eligible"] is False
+    assert r.status_code == 200 and d["eligible"] is True and "offer" in d
 
 
-def test_ineligible_visitor_sees_unavailable_message_and_no_checkout(client, monkeypatch):
-    monkeypatch.setattr(mc, "REGISTRY", {})               # nothing approved: the path for a pair that cannot be sold
+def test_blueprint_visitor_always_sees_checkout(client, monkeypatch):
+    """The blueprint product always shows the full preview with checkout, regardless of the REGISTRY state."""
+    monkeypatch.setattr(mc, "REGISTRY", {})               # empty registry does not affect blueprint
     rid = _rid(client)
     t = client.get(f"/en/numerology/preview/{rid}").text
-    assert "not ready for your numbers yet" in t
-    assert "₹" not in t and 'data-action="checkout"' not in t and 'id="vwBar"' not in t
-    assert client.post("/api/mulank/order", json={"report_id": rid}).status_code == 409
+    assert "not ready for your numbers yet" not in t
+    assert 'data-action="checkout"' in t and 'id="vwBar"' in t
 
 
-def test_eligible_visitor_sees_price_and_cta_after_page_three(client, eligible, monkeypatch):
+def test_eligible_visitor_sees_price_and_cta_on_the_last_page(client, eligible, monkeypatch):
     monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")                  # the owner has confirmed Rs 499 as the regular price
     rid = _rid(client)
     t = client.get(f"/en/numerology/preview/{rid}").text
     secs = re.findall(r'<section class="page[^"]*">.*?</section>', t, re.S)
-    assert len(secs) == 5
-    assert "₹299" in secs[3] and "₹499" in secs[3] and 'data-action="checkout"' in secs[3]
-    assert "Your Numbers Are Just the Beginning." in secs[3] and "Locked" in secs[2]
+    assert len(secs) == 6
+    assert "₹299" in secs[5] and "₹499" in secs[5] and 'data-action="checkout"' in secs[5]
+    assert "Your Numbers Are Just the Beginning." in secs[5] and "10 Chapters" in secs[4]
     assert 'id="vwBar"' in t and "/api/mulank/order" in t and "checkout.razorpay.com" in t
     assert "razorpay_signature" in t                       # verify is posted to our server, never trusted client-side
 
@@ -276,11 +277,11 @@ def test_pdf_route_headers_cache_key_and_no_name_in_filename(client, monkeypatch
     assert r.headers["content-disposition"] == 'attachment; filename="Axtroshastra-Numerology-Preview.pdf"'
     assert r.headers["cache-control"] == "no-store"
     assert seen["key"] == f"pv1_{rid}" and seen["key"] != rid          # sellable (shipped ledger): never the paid report's cache key
-    assert seen["html"].count('<section class="page') == 5
+    assert seen["html"].count('<section class="page') == 6
     monkeypatch.setattr(mc, "REGISTRY", {})
     rid2 = _rid(client)
     assert client.get(f"/en/numerology/preview/{rid2}.pdf").status_code == 200
-    assert seen["key"] == f"pv0_{rid2}" and seen["key"] != rid2        # a different tag when the report cannot be sold
+    assert seen["key"] == f"pv1_{rid2}" and seen["key"] != rid2        # blueprint is always eligible, so tag is always "1"
 
 
 def test_pdf_failure_is_a_clean_503(client, monkeypatch):
@@ -290,7 +291,7 @@ def test_pdf_failure_is_a_clean_503(client, monkeypatch):
     assert r.status_code == 503 and r.json()["detail"] == "pdf_unavailable"
 
 
-def test_real_pdf_has_five_pages_and_no_locked_text(client, monkeypatch, tmp_path, eligible):
+def test_real_pdf_has_six_pages_and_no_personal_data_on_locked_pages(client, monkeypatch, tmp_path, eligible):
     fitz = pytest.importorskip("pymupdf")
     import pdfgen
     monkeypatch.setattr(pdfgen, "PDF_DIR", str(tmp_path))
@@ -298,9 +299,9 @@ def test_real_pdf_has_five_pages_and_no_locked_text(client, monkeypatch, tmp_pat
     if r.status_code == 503:
         pytest.skip("headless Chrome not available")
     doc = fitz.open(stream=r.content, filetype="pdf")
-    assert len(doc) == 5 and all(round(p.rect.width) == 323 and round(p.rect.height) == 623 for p in doc)
-    assert "Priya Sharma" in doc[0].get_text() and "₹299" in doc[3].get_text()
-    assert "Priya" not in doc[2].get_text() + doc[4].get_text()
+    assert len(doc) == 6 and all(round(p.rect.width) == 323 and round(p.rect.height) == 623 for p in doc)
+    assert "Priya Sharma" in doc[0].get_text() and "₹299" in doc[5].get_text()
+    assert "Priya" not in doc[4].get_text() + doc[5].get_text()
 
 
 # ------------------------------------------------------------------ rate limiting

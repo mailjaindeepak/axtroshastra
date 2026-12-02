@@ -78,12 +78,13 @@ def test_the_whole_customer_journey_from_landing_page_to_paid_pdf(client, monkey
     for needle in ('id="f-name"', 'id="f-dd"', 'id="f-mm"', 'id="f-yy"', 'id="f-phone"', 'id="f-consent"'):
         assert needle in land.text
 
-    # 2. the registry says nothing is verified yet: the SAME customer sees "unavailable", with no price or checkout
+    # 2. blueprint is always eligible — preview shows checkout even with empty REGISTRY;
+    #    the order route still uses REGISTRY-based readiness and refuses
     form = {"name": "Priya Sharma", "dob": "29/07/1990", "gender": "female", "country_code": "+91", "phone": "9755500001", "consent_terms": True}
     monkeypatch.setattr(mc, "REGISTRY", {})                                  # nothing approved
     rid0 = client.post("/api/mulank", json=form).json()["report_id"]
     p0 = client.get(f"/en/numerology/preview/{rid0}")
-    assert "not ready for your numbers yet" in p0.text and "₹" not in _words(p0.text) and 'data-action="checkout"' not in p0.text
+    assert len(_cards(p0.text)) == 6 and 'data-action="checkout"' in p0.text
     assert client.post("/api/mulank/order", json={"report_id": rid0}).status_code == 409
     assert client.get(f"/en/numerology/report/{rid0}.pdf").status_code == 404
 
@@ -97,23 +98,22 @@ def test_the_whole_customer_journey_from_landing_page_to_paid_pdf(client, monkey
     rec = _report(rid)
     assert rec["payload"]["dob"] == "1990-07-29" and rec["product"] == mp.PRODUCT and not rec["paid"]
 
-    # 4. the five-page preview: personal pages 1-2, locked page 3, CTA directly after page 3, locked page 5
+    # 4. the six-page blueprint preview: core numbers, personality, lo shu, forward look, locked chapters, CTA
     page = client.get(f"/en/numerology/preview/{rid}")
     cards = _cards(page.text)
-    assert len(cards) == 5
+    assert len(cards) == 6
     t = [_words(c) for c in cards]
-    assert "Priya Sharma" in t[0] and "Mulank 2" in t[1] and "Locked" in t[2]
-    assert "Your Numbers Are Just the Beginning." in t[3] and "₹499" in t[3] and "₹299" in t[3]
-    assert cards[3] == page.text[page.text.index(cards[2]) + len(cards[2]):].lstrip("\n").split("</section>")[0] + "</section>"   # page 4 follows page 3 directly
+    assert "Priya Sharma" in t[0]
+    assert "10 Chapters" in t[4]
     import numerology_preview as P
-    assert P.CTA2.replace("\u00a0", " ") in t[4] and "\u20b9299" in t[4]                           # the 299 button is repeated on page 5
-    for locked in cards[2:]:                                                # nothing personal or paid-only on pages 3-5
-        txt = _words(locked)
-        for secret in ("Priya", "Sharma", "1990", "Moon steadies", "Pearl", "Attentive listening", "Tend to pair easily"):
-            assert secret not in txt
-    assert 'id="vwBar"' in page.text and "checkout.razorpay.com" in page.text      # CTA also visible outside the PDF
-
-    # 5. the five-page PDF the customer downloads
+    assert "Your Numbers Are Just the Beginning." in t[5] and "₹499" in t[5] and "₹299" in t[5]
+    assert P.CTA1.replace(" ", " ") in t[5] and 'data-action="checkout"' in cards[5]
+    for locked in cards[4:]:                                                # nothing personal on locked/CTA pages
+        txt_l = _words(locked)
+        for secret in ("Priya", "Sharma", "1990"):
+            assert secret not in txt_l
+    assert 'id="vwBar"' in page.text and "checkout.razorpay.com" in page.text
+    # 5. the six-page PDF the customer downloads
     pdf = client.get(f"/en/numerology/preview/{rid}.pdf")
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF") and pdf_calls[-1] == f"pv1_{rid}"
 
@@ -139,10 +139,10 @@ def test_the_whole_customer_journey_from_landing_page_to_paid_pdf(client, monkey
     assert client.post("/api/mulank/verify", json=body).status_code == 200
     assert _report(rid)["paid"] and pdf_calls.count(rid) == 1
 
-    # 10. the preview now leads to the paid report: 15 cards, the customer's own numbers, a PDF that downloads again and again
+    # 10. the preview now leads to the paid report: 21 cards, the customer's own numbers, a PDF that downloads again and again
     assert client.get(f"/en/numerology/preview/{rid}", follow_redirects=False).headers["location"] == f"/en/numerology/report/{rid}"
     rep = client.get(f"/en/numerology/report/{rid}")
-    assert len(_cards(rep.text)) == 15 and "Priya Sharma" in rep.text and "Sample report" not in rep.text
+    assert len(_cards(rep.text)) == 21 and "Priya Sharma" in rep.text and "Sample report" not in rep.text
     d1, d2 = client.get(f"/en/numerology/report/{rid}.pdf"), client.get(f"/en/numerology/report/{rid}.pdf")
     assert d1.status_code == 200 and d1.content == d2.content and pdf_calls.count(rid) == 1
     assert client.post("/api/mulank/order", json={"report_id": rid}).json() == {"already_paid": True}

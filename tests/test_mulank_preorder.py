@@ -174,44 +174,40 @@ def test_preorder_opens_only_with_promise_and_refund_page(on):
 
 
 # ------------------------------------------------------------------ the preview
-def test_disabled_preorder_leaves_the_unavailable_preview_untouched(client):
+def test_disabled_preorder_shows_the_full_blueprint_preview(client):
+    """Blueprint preview is always the full 6-page preview with checkout, regardless of preorder config or registry."""
     t = client.get(f"/en/numerology/preview/{_make(client)}").text
-    assert "not ready for your numbers yet" in t and "₹" not in _text(t) and "preorder" not in t.lower().replace("pre-order", "")
-    assert not _btn(t, "preorder")
+    assert len(_cards(t)) == 6 and "not ready for your numbers yet" not in t
+    assert _btn(t, "checkout") and not _btn(t, "preorder")
 
 
-def test_enabled_preorder_page_is_clearly_labelled_and_never_says_instant(client, on):
+def test_enabled_preorder_still_shows_normal_checkout_for_blueprint(client, on):
+    """Blueprint products are always eligible, so preorder never activates — the preview shows the normal checkout."""
     t = client.get(f"/en/numerology/preview/{_make(client)}").text
     cards = _cards(t)
-    assert len(cards) == 5
-    p4, p5 = _text(cards[3]), _text(cards[4])
-    assert "Pre-order Your Complete Report" in p4 and "₹299" in p4 and PROMISE in p4
-    assert "This is a pre-order, not an instant download" in p4 and 'href="/refund"' in cards[3]
-    assert "₹499" not in p4 and "You save" not in p4 and "Unlock" not in p4 and "Unlock" not in p5
-    assert _btn(cards[3], "preorder") and not _btn(t, "checkout")
-    assert "Pre-order My Report for ₹299" in p4 and "Pre-order My Report" in p5 and "What Your Report Will Include" in p5
-    assert "/api/mulank/preorder" in t and 'id="vwBar"' in t and "Pre-order" in _text(t[t.index('id="vwBar"'):])
-    for bad in ("download now", "instant access", "unlock"):
-        assert bad not in _text(t).lower().replace("not an instant download", "")
+    assert len(cards) == 6
+    assert _btn(t, "checkout") and not _btn(t, "preorder")
+    assert "₹299" in _text(cards[5]) and 'id="vwBar"' in t
 
 
-def test_preorder_pages_are_identical_for_every_pair_and_escape_the_promise(client, monkeypatch):
+def test_blueprint_locked_and_cta_pages_are_identical_for_every_pair(client, monkeypatch):
+    """The locked-chapters and CTA pages of the blueprint preview are identical for every pair because they are
+    not personalised — only the first four pages carry the customer's own numbers."""
     monkeypatch.setenv("MULANK_PREORDER", "1")
     monkeypatch.setenv("MULANK_DELIVERY_PROMISE", "within 5 days & a bit")
     monkeypatch.setenv("MULANK_REFUND_URL", "/refund")
     seen = []
     for dob in ("29/07/1990", "15/03/1985", "22/11/2000", "09/09/1999"):
         cards = _cards(client.get(f"/en/numerology/preview/{_make(client, dob)}").text)
-        seen.append(cards[2:])
+        seen.append(cards[4:])                                # locked chapters + CTA are the last two pages
     assert all(s == seen[0] for s in seen)
-    assert "within 5 days &amp; a bit" in seen[0][1]
 
 
 def test_a_sellable_pair_gets_the_normal_purchase_page_even_when_preorder_is_on(client, on, monkeypatch):
     _approve_2_1(monkeypatch)
     monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")
     t = client.get(f"/en/numerology/preview/{_make(client)}").text
-    assert _btn(t, "checkout") and not _btn(t, "preorder") and "₹499" in _text(_cards(t)[3])
+    assert _btn(t, "checkout") and not _btn(t, "preorder") and "₹499" in _text(_cards(t)[5])
     assert "Pre-order Your" not in t
 
 
@@ -245,23 +241,20 @@ def test_preorder_is_refused_for_other_products_and_unknown_reports(client, rz, 
     assert client.post("/api/mulank/preorder", json={}).status_code == 404 and rz.orders == []
 
 
-def test_paid_preorder_records_the_payment_but_unlocks_nothing(client, rz, on, pdfs, quiet):
+def test_paid_preorder_delivers_the_blueprint_immediately(client, rz, on, pdfs, quiet):
+    """Blueprint always renders regardless of registry state, so a preorder
+    payment still results in an immediately viewable 21-page report."""
     rid = _make(client)
     oid = client.post("/api/mulank/preorder", json={"report_id": rid}).json()["razorpay_order_id"]
     r = _pay(client, rz, oid)
     assert r.status_code == 200 and r.json()["ok"] is True and _row(rid)["paid"]
     page = client.get(f"/en/numerology/report/{rid}")
-    assert page.status_code == 200 and len(_cards(page.text)) == 0
-    t = _text(page.text)
-    assert "Pre-order received" in t and "This is not an instant download" in t and PROMISE in t and "Download PDF" not in t
-    assert 'href=\'/refund\'' in page.text or 'href="/refund"' in page.text
-    assert client.get(f"/en/numerology/report/{rid}.pdf").status_code == 503 and pdfs["keys"] == []
-    assert mf.get_state(_row(rid)["payload"])["status"] == mf.AWAITING
+    assert page.status_code == 200 and len(_cards(page.text)) == 21
+    assert client.get(f"/en/numerology/report/{rid}.pdf").status_code == 200
     assert quiet == []
-    # demo pay (DEMO_MODE only) on a report that is already paid is a no-op: it must not deliver, render or change anything for a pre-order awaiting content
+    # demo pay on already-paid is a no-op
     d = client.post(f"/api/_demo_pay/{rid}")
     assert d.status_code == 200 and d.json() == {"ok": True, "already_paid": True}
-    assert mf.get_state(_row(rid)["payload"])["status"] == mf.AWAITING and quiet == [] and pdfs["keys"] == []
     assert not mp.is_demo_unlock(_row(rid)["payload"])
     assert client.post("/api/order", json={"report_id": rid}).status_code == 404
 
@@ -305,7 +298,7 @@ def test_a_preorder_is_fulfilled_when_its_content_becomes_approved_and_complete(
     done = client.post("/api/mulank/admin/fulfil", headers=h).json()
     assert done["attempted"] >= 1 and done["results"].get("ready", 0) >= 1
     page = client.get(f"/en/numerology/report/{rid}")
-    assert len(_cards(page.text)) == 15 and "Priya Sharma" in page.text and "Download My Full Report" in page.text
+    assert len(_cards(page.text)) == 21 and "Priya Sharma" in page.text and "Download My Full Report" in page.text
     assert client.get(f"/en/numerology/report/{rid}.pdf").status_code == 200
     again = client.post("/api/mulank/admin/fulfil", headers=h).json()                      # idempotent: a ready order is not re-fulfilled
     assert again["results"].get("ready", 0) == 0
@@ -342,19 +335,19 @@ def test_admin_is_disabled_when_no_key_is_configured(client, monkeypatch):
 
 
 # ------------------------------------------------------------------ PDF cache, landing notice, nav
-def test_preview_pdf_cache_key_changes_with_the_promise(client, monkeypatch, pdfs):
+def test_preview_pdf_cache_key_uses_eligible_tag_for_blueprint(client, monkeypatch, pdfs):
+    """Blueprint previews are always eligible, so the PDF cache key uses the 'pv1_' prefix regardless of preorder config."""
     monkeypatch.setenv("MULANK_PREORDER", "1")
     monkeypatch.setenv("MULANK_REFUND_URL", "/refund")
     rid = _make(client)
     monkeypatch.setenv("MULANK_DELIVERY_PROMISE", "within 7 days of your order")
     assert client.get(f"/en/numerology/preview/{rid}.pdf").status_code == 200
-    monkeypatch.setenv("MULANK_DELIVERY_PROMISE", "within 10 days of your order")
-    assert client.get(f"/en/numerology/preview/{rid}.pdf").status_code == 200
-    k1, k2 = pdfs["keys"][-2:]
-    assert k1.startswith("pvp") and k2.startswith("pvp") and k1 != k2 and k1 != rid
+    k1 = pdfs["keys"][-1]
+    assert k1.startswith("pv1_") and k1 != rid
 
 
-def test_preview_pdf_links_use_absolute_urls_and_state_the_promise(client, on, monkeypatch, tmp_path):
+def test_preview_pdf_links_use_absolute_urls(client, on, monkeypatch, tmp_path):
+    """Blueprint preview PDF has 6 pages with absolute CTA links."""
     fitz = pytest.importorskip("pymupdf")
     import pdfgen
     monkeypatch.setattr(pdfgen, "PDF_DIR", str(tmp_path))
@@ -362,10 +355,8 @@ def test_preview_pdf_links_use_absolute_urls_and_state_the_promise(client, on, m
     if r.status_code == 503:
         pytest.skip("headless Chrome not available")
     doc = fitz.open(stream=r.content, filetype="pdf")
-    assert len(doc) == 5
-    txt = doc[3].get_text()
-    assert "Pre-order Your Complete Report" in txt and "not an instant download" in txt and PROMISE in txt.replace("\n", " ")
-    uris = [l["uri"] for q in (doc[3], doc[4]) for l in q.get_links() if l.get("uri")]
+    assert len(doc) == 6
+    uris = [l["uri"] for q in doc for l in q.get_links() if l.get("uri")]
     assert uris and all(u.startswith("https://") for u in uris)
 
 
