@@ -260,8 +260,8 @@ def test_blueprint_hi_pdf_generates(client):
         assert r.content.startswith(b"%PDF")
 
 
-def test_blueprint_price_is_1100(client, monkeypatch):
-    """Life Blueprint charges ₹1100 (110000 paise) for both language variants,
+def test_blueprint_price_is_999(client, monkeypatch):
+    """Life Blueprint charges ₹999 (99900 paise) for both language variants,
     while every other product keeps its own price."""
     monkeypatch.setattr(api, "rzp_client", lambda: _StubRzp())
     for variant in ("/en/life-blueprint", "/hi/life-blueprint"):
@@ -269,7 +269,7 @@ def test_blueprint_price_is_1100(client, monkeypatch):
         rid = r.json()["report_id"]
         order = client.post("/api/order", json={"report_id": rid, "phone": "9876520001"})
         assert order.status_code == 200, order.text
-        assert order.json()["amount"] == 110000, variant
+        assert order.json()["amount"] == 99900, variant
 
     # a different product on the same shared PRICE_PAISE constant must be
     # completely unaffected by blueprint's price change.

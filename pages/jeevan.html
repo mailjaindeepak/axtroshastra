@@ -9,13 +9,13 @@
 <link rel="canonical" href="https://www.axtroshastra.com/en/life-blueprint">
 <link rel="alternate" hreflang="en" href="https://www.axtroshastra.com/en/life-blueprint">
 <link rel="alternate" hreflang="hi" href="https://www.axtroshastra.com/hi/life-blueprint">
-<meta property="og:title" content="Life Blueprint Report ₹1100">
+<meta property="og:title" content="Life Blueprint Report ₹999">
 <meta property="og:description" content="Personality, career direction, strengths and upcoming life phases — from your birth chart, in 2 minutes.">
 <meta property="og:image" content="https://www.axtroshastra.com/static/og.png">
 <meta property="og:url" content="https://www.axtroshastra.com/en/life-blueprint">
 <meta property="og:type" content="website">
 
-<meta name="description" content="Personality, strengths, career direction and upcoming life phases from your birth chart — calculated using classical Vedic rules. Report ₹1100, in 2 minutes.">
+<meta name="description" content="Personality, strengths, career direction and upcoming life phases from your birth chart — calculated using classical Vedic rules. Report ₹999, in 2 minutes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
@@ -634,7 +634,7 @@ fbq('track', 'PageView');
         <div style="font-size:12px;color:#bbb;margin-top:5px;line-height:1.4">We will deliver your PDF report on this number</div>
       </div>
       <button class="btn" type="submit">Get Free Birth Chart</button>
-      <p class="btn-note">Chart is free · Full report ₹1100 · No card needed now</p>
+      <p class="btn-note">Chart is free · Full report ₹999 · No card needed now</p>
     </form>
   </div>
 </header>
@@ -1162,7 +1162,7 @@ async function renderTeaser(t){
       '<div class="ps-prev-title">What your Chart says about you</div>' +
       '<div style="margin-bottom:14px">' + whoTraits.join('') + '</div>' +
       '<div class="ps-prev-dw" style="background:rgba(201,163,78,.06);border-radius:10px;padding:12px 14px;margin-bottom:16px"><h4 style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:5px;color:var(--pgold)">'+userSvg+' Personality deep-dive</h4><div class="ps-prev-dw-lines-visible">Your core nature, temperament, and the lens through which you approach every decision. How others perceive you vs. who you really are inside.</div></div>' +
-      '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' Unlock — <s>₹2100</s> ₹1100</div>' +
+      '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' Unlock — <s>₹1999</s> ₹999</div>' +
     '</div>';
     // Favorable areas callout
     var favAreas = [];
@@ -1241,7 +1241,7 @@ async function renderTeaser(t){
         '<div class="ps-prev-title">'+ac.title+'</div>' +
         (curiosityText ? '<div class="ps-prev-curiosity">'+curiosityText+'</div>' : '') +
         basisHtml +
-        '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' Unlock exact dates, dos & don\'ts & remedies — <s>₹2100</s> ₹1100</div>' +
+        '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' Unlock exact dates, dos & don\'ts & remedies — <s>₹1999</s> ₹999</div>' +
       '</div>';
     });
     prevHtml += '<div class="ps-prev-also"><div class="ps-prev-also-head">Your report also covers:</div>' +
@@ -1256,7 +1256,7 @@ async function renderTeaser(t){
       '</div></div>' +
     '<div class="ps-prev-cta-block">' +
       '<div class="ps-prev-cta-em">Each section with your dates. Each with action items.</div>' +
-      '<button class="ps-cta" type="button" onclick="startPayment()">Unlock — <s>₹2100</s> ₹1100</button>' +
+      '<button class="ps-cta" type="button" onclick="startPayment()">Unlock — <s>₹1999</s> ₹999</button>' +
     '</div>';
     prevEl.innerHTML = prevHtml;
   }
@@ -1278,7 +1278,7 @@ async function renderTeaser(t){
       '<div class="ps-locked-sub">'+mc.locked.sub+'</div>' +
       lqHtml +
       '<div style="text-align:center;margin-top:22px">' +
-        '<button class="ps-cta" id="unlockBtn" type="button" onclick="startPayment()">Unlock — <s>₹2100</s> ₹1100</button>' +
+        '<button class="ps-cta" id="unlockBtn" type="button" onclick="startPayment()">Unlock — <s>₹1999</s> ₹999</button>' +
       '</div>' +
       '<div class="ps-proof">' +
         '<div class="ps-proof-h">'+mc.proof.heading+'</div>' +
@@ -1329,7 +1329,7 @@ async function startPayment(){
   if(order.error === 'invalid_pass'){ alert('This free-pass link has already been used or is invalid.'); return; }
   try{ localStorage.setItem('axtro_rid', REPORT_ID); }catch(e){}
   if(window.fbq) fbq('track','InitiateCheckout');
-  if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:1100});
+  if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:999});
   var rzp = new Razorpay({
     key: order.key_id, order_id: order.razorpay_order_id,
     amount: order.amount, currency: order.currency,
@@ -1357,15 +1357,15 @@ async function awaitReport(){
     var d = await r.json();
     if(d.paid){
       if(!window.FREE_UNLOCK){
-        if(window.fbq) fbq('track','Purchase',{value:1100,currency:'INR'},{eventID:REPORT_ID});
-        if(window.gtag) gtag('event','purchase',{transaction_id:REPORT_ID,currency:'INR',value:1100});
+        if(window.fbq) fbq('track','Purchase',{value:999,currency:'INR'},{eventID:REPORT_ID});
+        if(window.gtag) gtag('event','purchase',{transaction_id:REPORT_ID,currency:'INR',value:999});
       }
       setTimeout(function(){ location.href = '/report/' + REPORT_ID; }, 500);
       return;
     }
     await new Promise(function(res){ setTimeout(res, 2000); });
   }
-  if(btn){ btn.innerHTML = 'Pay to unlock <span style="opacity:.7;font-weight:600">&mdash; <s>₹2100</s> ₹1100</span>'; btn.disabled = false; }
+  if(btn){ btn.innerHTML = 'Pay to unlock <span style="opacity:.7;font-weight:600">&mdash; <s>₹1999</s> ₹999</span>'; btn.disabled = false; }
   alert('Payment is processing — refresh the page in a minute. Your report will be ready.');
 }
 
@@ -1407,7 +1407,7 @@ var sticky = document.getElementById('stickyBar');
 window.addEventListener('scroll', function(){
   sticky.hidden = window.scrollY < (hero.offsetHeight - 120);
 }, {passive:true});
-// On mobile the on-screen keyboard shoves the fixed ₹1100 bar over the form.
+// On mobile the on-screen keyboard shoves the fixed ₹999 bar over the form.
 // Hide the bar while any form field is focused (keyboard likely open); restore on blur.
 // This is independent of the scroll-based .hidden toggle above.
 (function(){
