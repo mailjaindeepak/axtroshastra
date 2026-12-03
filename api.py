@@ -3491,7 +3491,7 @@ def _render_account(user: dict, reports: list) -> str:
             date = _html.escape((r.get("created_at") or "")[:10])
             sub = f'<div class="rp-sub">{subject}</div>' if subject else ""
             date_row = f'<span class="rp-date">{date}</span>' if date else ""
-            href = f'/en/numerology/report/{r["id"]}' if product == "numerology_mulank" else f'/report/{r["id"]}'   # Numerology has its own report page
+            href = f'/en/numerology/report/{r["id"]}' if product in ("numerology_mulank", "numerology_blueprint") else f'/report/{r["id"]}'   # Numerology has its own report page
             cards += (
                 f'<a class="rp-card" href="{href}">'
                 f'<div class="rp-band"><span class="rp-icon">{icon}</span></div>'

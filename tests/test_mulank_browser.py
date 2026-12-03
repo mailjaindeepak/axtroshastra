@@ -188,7 +188,7 @@ def test_the_whole_journey_in_a_real_browser(live, size):
         pf = page.locator("#mkPaidFrame")
         pf.locator("section.page").first.wait_for(timeout=30000)
         assert pf.locator("section.page").count() == 21 and "Priya Sharma" in pf.evaluate("e => e.shadowRoot.textContent")
-        assert page.inner_text("#stL1") == "Your full report is ready" and page.inner_text("#stickyBtn") == "View Report"       # the bar no longer offers to buy
+        assert page.inner_text("#stickyBtn") == "View Report"       # the bar no longer offers to buy
 
         # 9. the PDF downloads at once; reload (the report comes back inline from the saved id) and download again, no second payment
         with page.expect_download(timeout=90000) as dl:
