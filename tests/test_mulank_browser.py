@@ -132,7 +132,7 @@ def test_the_whole_journey_in_a_real_browser(live, size):
         page.wait_for_selector("#mkFrame .tz-cover", state="visible", timeout=20000)
         assert page.url == url0 and "/preview/" not in page.url and not opened and page.locator("iframe").count() == 0
         assert not page.is_visible("#mkModal") and not page.evaluate("document.body.classList.contains('mk-lock')")      # nothing covers the page; the page still scrolls
-        assert page.locator("#mkFrame .tz-card").count() == 2 and page.locator("#mkFrame .tz-lock").count() == 1
+        assert page.locator("#mkFrame .tz-card").count() == 5 and page.locator("#mkFrame .tz-lock").count() == 1
         order = page.evaluate("""() => { const q = s => document.querySelector(s); const pos = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
             return {hero_trust_result_proof: pos(q('.hero'), q('.trust')) && pos(q('.trust'), q('#mkResult')) && pos(q('#mkResult'), q('section.proof')) && pos(q('section.proof'), q('section.faq'))}; }""")
         assert order["hero_trust_result_proof"]                                    # the preview sits under the hero, and the rest of the page is still there below it
@@ -166,7 +166,7 @@ def test_the_whole_journey_in_a_real_browser(live, size):
         page.evaluate("window.scrollTo(0, 0)")
         page.click("#mkView")
         page.wait_for_function("Math.abs(document.getElementById('mkResult').getBoundingClientRect().top) < 140", timeout=10000)
-        assert page.url == url0 and page.locator("#mkFrame .tz-card").count() == 2 and not page.is_visible("#mkModal")
+        assert page.url == url0 and page.locator("#mkFrame .tz-card").count() == 5 and not page.is_visible("#mkModal")
 
         # 7. a failed payment, then a dismissed checkout: still locked, clear message, retry possible
         outcome["mode"] = "fail"
@@ -231,7 +231,7 @@ def test_a_failed_document_request_can_be_retried_with_view_my_preview(live):
         fail["on"] = False
         page.click("#mkView")                                                            # "View my preview" tries again
         page.wait_for_selector("#mkFrame .tz-cover", timeout=20000)
-        assert page.locator("#mkFrame .tz-card").count() == 2 and not page.is_visible("#mkMsg.on")
+        assert page.locator("#mkFrame .tz-card").count() == 5 and not page.is_visible("#mkMsg.on")
         browser.close()
 
 
