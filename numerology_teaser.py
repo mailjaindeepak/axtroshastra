@@ -1,13 +1,13 @@
-"""The free preview as shown inside the /en/numerology modal: the same structure as the Career Intelligence preview (dark cover, stats strip,
-compact cream cards, a dashed 'your answers are ready' card that carries the unlock button), filled only with Numerology content that the
-calculation engine and the approved preview already produce. Nothing here is invented: no reviews, ratings, report counts or deadlines.
+"""The free preview as shown inside the /en/numerology landing page: dark cover, stats strip,
+compact cream cards, a dashed 'your answers are ready' card with the unlock button — filled
+with Complete Numerology Blueprint content (Mulank, Bhagyank, Namank and Lo Shu Grid).
 
-The five approved preview pages (numerology_preview.py) are unchanged and still make the preview PDF; this is the on-screen presentation.
-render() returns {css, html}; the landing page draws it inside a shadow root, so its styles cannot leak into the page or the other way round.
-The unlock button is present only when the customer's complete report is approved and drafted (the server decides, as for the PDF)."""
+render() returns {css, html}; the landing page draws it inside a shadow root.
+The unlock button is present only when the customer's complete report is eligible
+(always true for Blueprint). E must come from compute_numerology_blueprint()."""
 import calendar
+from datetime import date
 
-import mulank_content
 import mulank_pricing
 import numerology
 import numerology_preview as P
@@ -41,6 +41,7 @@ CSS = """
 .tz-label{font:700 9.5px 'Inter',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);margin-bottom:12px}
 .tz-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tz-tile{background:linear-gradient(155deg,#FBF4E7,#F6E9CB);border:1px solid #EBDFC4;border-radius:12px;padding:10px 8px 9px;text-align:center}
+.tz-tile.full{grid-column:1/-1}
 .tz-tile .k{font:700 9px 'Inter',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .tz-tile .n{font:600 40px/1.1 'Fraunces',Georgia,serif;color:var(--gold2);margin-top:2px}
 .tz-tile .p{font:500 12px 'Inter',sans-serif;color:var(--body)}
@@ -50,15 +51,17 @@ CSS = """
 .tz-tab td:first-child{font-weight:700;color:var(--ink);width:34%}
 .tz-note{background:#F7EEDA;border:1px solid #EBDFC4;border-radius:10px;padding:10px 12px;margin-top:10px;font:400 12px/1.5 'Inter',sans-serif;color:var(--body)}
 .tz-note b{display:block;font:700 9px 'Inter',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:3px}
-.tz-pair{font:500 15px/1.5 'Fraunces',Georgia,serif;color:var(--ink);text-align:center;margin-bottom:10px}
-.tz-trait{display:flex;gap:10px;padding:7px 0;border-top:1px dashed #E3D7BA;font:400 12.5px/1.45 'Inter',sans-serif;color:var(--body)}
-.tz-trait .l{flex:0 0 30%;font:700 8.5px 'Inter',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);padding-top:3px}
-.tz-nine{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.tz-nc{background:#F7F1E4;border:1px solid #EFE7D6;border-radius:9px;padding:6px 8px;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
-.tz-nc b{font:600 17px 'Fraunces',Georgia,serif;color:var(--ink)}.tz-nc span{font:400 11.5px 'Inter',sans-serif;color:var(--body)}
-.tz-nc i{flex-basis:100%;font:700 8px 'Inter',sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);min-height:10px}
-.tz-nc.on{background:linear-gradient(155deg,#FBF4E7,#F6E9CB);border-color:var(--gold2)}
 .tz-small{font:400 11px/1.45 'Inter',sans-serif;color:var(--muted);margin-top:8px}
+.tz-lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
+.tz-lc{background:linear-gradient(155deg,#FBF4E7,#F6E9CB);border:1px solid #EBDFC4;border-radius:8px;padding:8px 4px;text-align:center}
+.tz-lc b{font:600 20px 'Fraunces',Georgia,serif;color:var(--gold2)}
+.tz-lc.empty{background:#F4F0E8;border-color:#E5DDD0}.tz-lc.empty b{color:#C5BBA8}
+.tz-lc.multi{background:linear-gradient(155deg,#F6EDDA,#F0E2C0);border-color:var(--gold2)}
+.tz-lx{display:block;font:600 10px 'Inter',sans-serif;color:var(--gold)}
+.tz-ltag{display:block;font:700 7.5px 'Inter',sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-top:2px}
+.tz-lsum{margin-top:8px}
+.tz-lr{display:flex;justify-content:space-between;padding:4px 0;font:500 12px 'Inter',sans-serif;color:var(--body);border-top:1px dashed #E3D7BA}
+.tz-ll{font-weight:700;color:var(--ink)}
 .tz-lock{background:var(--cream);border:2px dashed #D9C9A3;border-radius:16px;padding:18px 16px 16px;margin-top:10px}
 .tz-lock h3{font:600 17px 'Fraunces',Georgia,serif;color:var(--ink)}
 .tz-lock .sub{font:400 11px 'Inter',sans-serif;color:var(--muted);margin:2px 0 8px}
@@ -83,69 +86,98 @@ CSS = """
 LOCK = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>')
 
-QUESTIONS = ("What does your Mulank say about how you go about things?",
-             "What does your Bhagyank say about the direction you are headed?",
-             "How do your two numbers work together?",
-             "What do this year and next year ask of you?",
-             "Which numbers, colours and days are linked with you?")
+QUESTIONS = ("What do your Mulank, Bhagyank and Namank reveal about you?",
+             "What does your Lo Shu Grid say about your strengths and gaps?",
+             "What is your personality archetype?",
+             "What do this year and the next 9 years ask of you?",
+             "What is your personal growth blueprint?")
 
-ANSWERS = (("How might you come across to others?", "Personality, strengths and growth areas from your two numbers."),
-           ("How do you work best?", "Career and working style, with ideas to think over."),
-           ("How do you connect with people?", "Relationships and bonds: closeness, communication and a pattern to watch."),
-           ("What do this year and next year ask of you?", "Your personal years, each with a reflection prompt."),
-           ("Which numbers, colours and days are linked with you?", "Lucky references from numerology writing, shown for curiosity only."))
+ANSWERS = (("What does your complete personality look like?", "Portrait, strengths and blind spots from all three core numbers."),
+           ("How do you work, earn and grow?", "Career direction, wealth patterns and professional strengths from your numbers."),
+           ("What do your relationships reveal?", "How you connect, what you need and the patterns that repeat."),
+           ("What does your 9-year timeline look like?", "Where you are in the cycle and when the turning points arrive."),
+           ("What is your personal growth blueprint?", "A tailored action plan for working with your numbers, not against them."))
 
-CHIPS = ("Strengths", "Working style", "Next two years", "Lucky references")
+CHIPS = ("Name decoded", "12-month guide", "Lo Shu deep dive", "Quick reference")
 
 
-def _nine(E) -> str:
-    mn, bn = E["mulank"]["number"], E["bhagyank"]["number"]
-    out = ""
-    for n in range(1, 10):
-        tags = [t for t, v in (("Mulank", mn), ("Bhagyank", bn)) if n == v]
-        out += f'<div class="tz-nc{" on" if tags else ""}"><b>{n}</b><span>{numerology.PLANETS[n]}</span><i>{" + ".join(tags)}</i></div>'
-    return f'<div class="tz-nine">{out}</div>'
+def _lo_shu(E) -> str:
+    ls = E["lo_shu"]
+    mn, bn, nn = E["mulank"]["number"], E["bhagyank"]["number"], E["namank"]["number"]
+    layout = numerology.LO_SHU_LAYOUT
+    cells = ""
+    for r in range(3):
+        for c in range(3):
+            d = layout[r][c]
+            count = ls["counts"][d]
+            tags = []
+            if d == mn:
+                tags.append("M")
+            if d == bn:
+                tags.append("B")
+            if d == nn:
+                tags.append("N")
+            tag_html = f'<i class="tz-ltag">{"+".join(tags)}</i>' if tags else ""
+            if count == 0:
+                cls = "tz-lc empty"
+            elif count > 1:
+                cls = "tz-lc multi"
+            else:
+                cls = "tz-lc"
+            count_html = f'<span class="tz-lx">×{count}</span>' if count > 1 else ""
+            cells += f'<div class="{cls}"><b>{d}</b>{count_html}{tag_html}</div>'
+
+    present = ", ".join(str(d) for d in ls["present"])
+    missing = ", ".join(str(d) for d in ls["missing"]) or "None"
+    n_active = len(ls["active_planes"])
+
+    return (f'<div class="tz-lgrid">{cells}</div>'
+            f'<div class="tz-lsum">'
+            f'<div class="tz-lr"><span class="tz-ll">Present</span><span>{present}</span></div>'
+            f'<div class="tz-lr"><span class="tz-ll">Missing</span><span>{missing}</span></div>'
+            f'<div class="tz-lr"><span class="tz-ll">Active planes</span><span>{n_active} of 6</span></div>'
+            f'</div>')
 
 
 def render(E: dict, name: str, eligible: bool, today=None) -> dict:
-    """{css, html} for the preview modal. E is numerology.compute_mulank(...); eligibility is decided by the caller from the content registry."""
-    M, B = E["mulank"], E["bhagyank"]
-    today = today or mulank_content._today()
+    """{css, html} for the inline preview. E is from numerology.compute_numerology_blueprint()."""
+    M, B, N = E["mulank"], E["bhagyank"], E["namank"]
+    today = today or date.today()
     note11 = f"<br>{P.W_3A}" if P.passes_master(E) else ""
-    same = f' {P.W_4H.format(m=M["number"], X=M["planet"])}' if M["number"] == B["number"] else ""
     prepared = f"{today.day} {calendar.month_name[today.month]} {today.year}"
-    cover = (f'<div class="tz-cap">Your preview, worked out from your date of birth.</div>'
-             f'<section class="tz-cover"><div class="tz-brand">AXTROSHASTRA</div><h2>Numerology Report</h2>'
+    cover = (f'<div class="tz-cap">Your preview, worked out from your name and date of birth.</div>'
+             f'<section class="tz-cover"><div class="tz-brand">AXTROSHASTRA</div><h2>Complete Numerology Blueprint</h2>'
              f'<div class="tz-name">{esc(name)}</div><div class="tz-born">Born {P.dob_text(E)}</div>'
              f'<div class="tz-prep">Preview prepared {prepared}</div>'
              f'<ul class="tz-q">{"".join(f"<li>{q}</li>" for q in QUESTIONS)}</ul></section>'
              f'<div class="tz-stats"><div class="tz-stat"><b>{M["number"]}</b><span>Mulank</span></div>'
              f'<div class="tz-stat"><b>{B["number"]}</b><span>Bhagyank</span></div>'
-             '<div class="tz-stat"><b>15 pages</b><span>Complete report</span></div></div>')
+             f'<div class="tz-stat"><b>{N["number"]}</b><span>Namank</span></div></div>')
     core = (f'<section class="tz-card"><div class="tz-label">Your core numbers</div>'
             f'<div class="tz-tiles"><div class="tz-tile"><div class="k">Mulank</div><div class="n">{M["number"]}</div><div class="p">Ruling planet: {M["planet"]}</div></div>'
-            f'<div class="tz-tile"><div class="k">Bhagyank</div><div class="n">{B["number"]}</div><div class="p">Ruling planet: {B["planet"]}</div></div></div>'
+            f'<div class="tz-tile"><div class="k">Bhagyank</div><div class="n">{B["number"]}</div><div class="p">Ruling planet: {B["planet"]}</div></div>'
+            f'<div class="tz-tile full"><div class="k">Namank</div><div class="n">{N["number"]}</div><div class="p">Ruling planet: {N["planet"]}</div></div></div>'
             f'<table class="tz-tab"><tr><th>Number</th><th>The working</th></tr>'
-            f'<tr><td>Mulank</td><td>{P.mulank_working_html(E)}</td></tr><tr><td>Bhagyank</td><td>{P.bhagyank_working_html(E)}</td></tr></table>'
-            f'<div class="tz-note"><b>How to read these</b>{P.W_3B} Yours: Mulank {M["number"]} (how), Bhagyank {B["number"]} (direction).{note11}</div></section>')
-    together = (f'<section class="tz-card"><div class="tz-label">Your numbers together</div>'
-                f'<div class="tz-pair">Mulank {M["number"]} with Bhagyank {B["number"]}</div>'
-                f'<div class="tz-trait"><div class="l">Mulank</div><div>How you go about things. Worked from your birth day. Ruled by {M["planet"]}.</div></div>'
-                f'<div class="tz-trait"><div class="l">Bhagyank</div><div>Where you are headed. Worked from the whole date. Ruled by {B["planet"]}.</div></div>'
-                f'<div class="tz-small" style="margin-top:10px;color:var(--body);font-size:12.5px">{P.W_4C.format(m=M["number"], b=B["number"])} Neither is ranked.{same}</div>'
-                f'{_nine(E)}<div class="tz-small">Your two numbers are marked. {P.W_PLANETS}</div>'
-                f'<div class="tz-note"><b>A prompt to carry with you</b>{P.Q_REFLECT}</div></section>')
+            f'<tr><td>Mulank</td><td>{P.mulank_working_html(E)}</td></tr>'
+            f'<tr><td>Bhagyank</td><td>{P.bhagyank_working_html(E)}</td></tr>'
+            f'<tr><td>Namank</td><td>{P.namank_working_html(E)}</td></tr></table>'
+            f'<div class="tz-note"><b>How to read these</b>Mulank (from your birth day) shows how you go about things. '
+            f'Bhagyank (from the full date) sets your direction. Namank (from your name) shapes how the world perceives you.{note11}</div></section>')
+    lo_shu = (f'<section class="tz-card"><div class="tz-label">Your Lo Shu Grid</div>'
+              f'{_lo_shu(E)}'
+              f'<div class="tz-note"><b>What do the gaps mean?</b>Missing numbers point to growth areas. '
+              f'Repeated numbers amplify specific traits. Your complete report maps all six planes and interprets every gap and cluster.</div></section>')
     answers = "".join(f'<div class="tz-ans"><div class="tz-ic">{LOCK}</div><div><b>{a}</b><span>{d}</span></div></div>' for a, d in ANSWERS)
     if eligible:
         price, listp = mulank_pricing.MULANK_PRICE_PAISE, mulank_pricing.MULANK_LIST_PRICE_PAISE
         was = f'<div class="tz-was"><s>{P.inr(listp)}</s> {P.inr(price)}</div>' if mulank_pricing.show_list_price() else ""
         action = (f'{was}<button type="button" class="tz-cta" data-action="checkout">{P.CTA1.replace(chr(160), " ")}</button>'
-                  '<div class="tz-fine">Personalised using your exact date of birth</div><div class="tz-secure"><span>Secure payment</span></div>')
-        sub = "Locked. Unlock with your complete Numerology Report"
+                  '<div class="tz-fine">Personalised using your exact name and date of birth</div><div class="tz-secure"><span>Secure payment</span></div>')
+        sub = "Locked. Unlock with your complete 21-page Numerology Blueprint"
     else:
         action = '<div class="tz-na">The complete report is not available for your numbers yet. Your free preview stays on this page.</div>'
-        sub = "Locked. Part of the complete Numerology Report"
+        sub = "Locked. Part of the complete 21-page Numerology Blueprint"
     locked = (f'<section class="tz-lock"><h3>Your 5 answers are ready</h3><div class="sub">{sub}</div>{answers}'
               f'<div class="tz-chips">{"".join(f"<div class=tz-chip>{c}</div>" for c in CHIPS)}</div>{action}'
               '<div class="tz-disc">Numerology is a belief system, not a science. These readings follow contemporary numerology writing and are offered for reflection only.</div></section>')
-    return {"css": CSS, "html": f'<div class="tz">{cover}{core}{together}{locked}</div>'}
+    return {"css": CSS, "html": f'<div class="tz">{cover}{core}{lo_shu}{locked}</div>'}

@@ -557,9 +557,9 @@ def test_fragment_preview_has_the_career_structure_filled_with_numerology_conten
     h = d["html"]
     assert set(d) == {"css", "html"} and "<script" not in h and "razorpay" not in (d["css"] + h).lower()
     cover = h.split('class="tz-cover"')[1].split("</section>")[0]
-    assert "Numerology Report" in cover and "Priya Sharma" in cover and "Born 29 July 1990" in cover                 # dark cover with the customer's own details
+    assert "Complete Numerology Blueprint" in cover and "Priya Sharma" in cover and "Born 29 July 1990" in cover       # dark cover with the customer's own details
     assert h.count('class="tz-stat"') == 3 and h.count('class="tz-card"') == 2 and h.count('class="tz-ans"') == 5 and h.count("class=tz-chip") == 4
-    assert "Mulank 2 with Bhagyank 1" in h and "Moon" in h and "Sun" in h and "2 + 9 = 11" in h                        # computed from the date of birth, by the engine
+    assert "Namank" in h and "Lo Shu" in h and "Moon" in h and "Sun" in h and "2 + 9 = 11" in h                         # computed from the name and date of birth, by the engine
     assert not re.search(r"\u2605|reviews|NASA|IIT|countdown|Launch offer|14,200|4\.8", h)                              # nothing invented or borrowed from Career
     assert re.search(r'<button[^>]*class="tz-cta"[^>]*data-action="checkout"', h) and "\u20b9299" in h and "\u20b9499" not in h
     assert len(_cards(std.text)) == 6 and 'id="vwBar"' in std.text and "checkout.razorpay.com" in std.text              # the six preview pages and the PDF are unchanged

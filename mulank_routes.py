@@ -387,7 +387,8 @@ def _teaser_for(rec: dict, eligible: bool) -> dict:
     import numerology_teaser
     p = rec["payload"]
     y, m, d = (int(x) for x in p["dob"].split("-"))
-    return numerology_teaser.render(numerology.compute_mulank(d, m, y), numerology_preview.clean_name(p.get("name") or ""), bool(eligible))
+    name = numerology_preview.clean_name(p.get("name") or "")
+    return numerology_teaser.render(numerology.compute_numerology_blueprint(d, m, y, name), name, bool(eligible))
 
 def _preview_for(rec: dict, rid: str, absolute_cta: bool = False):
     p = rec["payload"]
