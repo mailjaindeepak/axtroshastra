@@ -113,7 +113,7 @@ STRENGTHS = {
 
 CAREER_INSIGHTS = {
     1: "You perform best in roles where you can set direction, make decisions independently and see your ideas take shape without waiting for consensus.",
-    2: "You excel in roles that need diplomacy, collaboration and an eye for detail — think mediation, partnerships, counselling or creative teamwork.",
+    2: "You excel in roles that need diplomacy, collaboration and an eye for detail — think mediation, partnerships, advisory work or creative teamwork.",
     3: "Your ideal work lets you create, communicate or perform — writing, design, media, teaching or anything where self-expression is the product.",
     4: "You are built for work that rewards precision, follow-through and long-term planning — engineering, finance, operations or skilled trades.",
     5: "You thrive in fast-moving roles that demand quick thinking and adaptability — sales, travel, media, consulting or entrepreneurship.",

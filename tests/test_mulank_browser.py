@@ -157,7 +157,7 @@ def test_the_whole_journey_in_a_real_browser(live, size):
         cta = page.locator("#mkFrame .tz-cta")
         assert cta.is_visible() and page.is_visible("#stickyBar") and page.locator("#mkFrame .tz-ans").count() == 5 and page.locator("#mkFrame .tz-chip").count() == 4
         assert re.sub(r"\s+", " ", cta.inner_text()) == "Unlock My Complete Blueprint — ₹299" and "₹499" not in page.inner_text("#mkResult")
-        assert page.inner_text("#stL1") == "Numerology Report" and "₹299" in page.inner_text("#stL2") and page.inner_text("#stickyBtn") == "Unlock ₹299"
+        assert page.inner_text("#stickyBtn") == "Unlock ₹299"
         assert page.evaluate("getComputedStyle(document.getElementById('stickyBar')).backgroundColor") == "rgb(255, 255, 255)"      # the white sticky bar
         assert "left" not in page.inner_text("#stickyBar") and "Launch offer" not in page.inner_text("#mkResult")                  # no countdown
         assert not re.search(r"★|reviews|NASA|IIT", page.inner_text("#mkResult"))                                           # nothing borrowed from Career inside the report

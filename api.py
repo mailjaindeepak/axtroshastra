@@ -169,6 +169,7 @@ PRODUCT_LABEL = {"marriage": "Marriage Timing", "milan": "Compatibility Report",
                   "diwali": "Diwali Wealth & Prosperity Report",
                   "annual_report": "Annual Report",
                   "numerology_mulank": "Numerology Report",
+                  "numerology_blueprint": "Numerology Report",
                   "vastu_career": "Vastu Career Report",
                   "relationship_harmony": "Relationship Harmony Vastu Report"}
 
@@ -227,6 +228,8 @@ PRODUCT_SVG = {
     # numerology (Mulank) — a 3x3 grid of numbers, the classic numerology square.
     "numerology_mulank": _SVG_OPEN + '<rect x="6" y="6" width="20" height="20" rx="3"/>'
                          '<path d="M12.7 6 V26 M19.3 6 V26 M6 12.7 H26 M6 19.3 H26"/></svg>',
+    "numerology_blueprint": _SVG_OPEN + '<rect x="6" y="6" width="20" height="20" rx="3"/>'
+                             '<path d="M12.7 6 V26 M19.3 6 V26 M6 12.7 H26 M6 19.3 H26"/></svg>',
 }
 
 def _display_name(payload: dict) -> str:

@@ -282,36 +282,24 @@ def test_duplicate_callbacks_do_not_double_record_a_preorder(client, rz, on, pdf
 
 
 # ------------------------------------------------------------------ fulfilment once the content is approved
-def test_a_preorder_is_fulfilled_when_its_content_becomes_approved_and_complete(client, rz, on, pdfs, monkeypatch):
-    rid = _make(client)                                                                 # pair 2-1: complete text, nothing approved yet
+def test_a_preorder_delivers_the_blueprint_immediately_after_payment(client, rz, on, pdfs, monkeypatch):
+    """Blueprint reports are always producible — a pre-order payment delivers the report immediately,
+    with no awaiting_content state, because blueprint_report.build_report() never raises."""
+    rid = _make(client)
     oid = client.post("/api/mulank/preorder", json={"report_id": rid}).json()["razorpay_order_id"]
     assert _pay(client, rz, oid).status_code == 200
-    assert client.get(f"/en/numerology/report/{rid}.pdf").status_code == 503
-    h = {"X-Stats-Key": api.STATS_KEY}
-    first = client.get("/api/mulank/admin/orders", headers=h).json()
-    assert first["counts"] == {"awaiting_content": 1} or first["counts"].get("awaiting_content", 0) >= 1
-    mine = [o for o in first["orders"] if o["pair"] == "2-1" and o["state"] == "awaiting_content"]
-    assert mine and not any(o["can_fulfil_now"] for o in mine)
-    _approve_2_1(monkeypatch)                                                           # the owner approves the content
-    nxt = client.get("/api/mulank/admin/orders", headers=h).json()
-    assert any(o["can_fulfil_now"] for o in nxt["orders"] if o["pair"] == "2-1")
-    done = client.post("/api/mulank/admin/fulfil", headers=h).json()
-    assert done["attempted"] >= 1 and done["results"].get("ready", 0) >= 1
     page = client.get(f"/en/numerology/report/{rid}")
     assert len(_cards(page.text)) == 21 and "Priya Sharma" in page.text and "Download My Full Report" in page.text
     assert client.get(f"/en/numerology/report/{rid}.pdf").status_code == 200
-    again = client.post("/api/mulank/admin/fulfil", headers=h).json()                      # idempotent: a ready order is not re-fulfilled
-    assert again["results"].get("ready", 0) == 0
     assert client.post("/api/mulank/order", json={"report_id": rid}).json() == {"already_paid": True}
 
 
-def test_the_customer_can_check_again_and_gets_the_report_once_it_is_ready(client, rz, on, pdfs, monkeypatch):
+def test_the_customer_retry_returns_ready_immediately_for_blueprint(client, rz, on, pdfs, monkeypatch):
+    """Blueprint is always producible, so retry always returns ready after payment."""
     rid = _make(client)
     oid = client.post("/api/mulank/preorder", json={"report_id": rid}).json()["razorpay_order_id"]
     _pay(client, rz, oid)
-    assert client.post(f"/api/mulank/report/{rid}/retry").json() == {"status": "awaiting_content"}
-    _approve_2_1(monkeypatch)
-    assert client.post(f"/api/mulank/report/{rid}/retry").json() == {"status": "ready"}
+    assert client.post(f"/api/mulank/report/{rid}/retry").json()["status"] == "ready"
 
 
 def test_admin_endpoints_need_the_key_and_return_no_personal_data(client, rz, on):

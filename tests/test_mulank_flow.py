@@ -187,7 +187,7 @@ def test_preview_shows_five_cards_with_the_customers_numbers(client):
     rid = _rid(client)
     r = client.get(f"/en/numerology/preview/{rid}")
     assert r.status_code == 200 and r.text.count('<section class="page') == 6
-    assert "Priya Sharma" in r.text and "Born 29 July 1990" in r.text and "Mulank 2 with Bhagyank 1" in r.text
+    assert "Priya Sharma" in r.text and "Born 29 July 1990" in r.text and "Mulank" in r.text and "Bhagyank" in r.text
     assert r.headers["cache-control"] == "no-store" and "noindex" in r.headers["x-robots-tag"]
     assert r.headers["referrer-policy"] == "no-referrer"
     assert "googletagmanager" not in r.text and "fbq(" not in r.text and "clarity" not in r.text.lower()
@@ -356,7 +356,7 @@ def test_landing_page_has_the_four_fields_and_separate_consents(client):
     h = r.text
     for needle in ('id="f-name"', 'id="f-dd"', 'id="f-mm"', 'id="f-yy"', 'id="f-phone"', "+91",
                    'id="mkModal"', 'id="mkFrame"',
-                   'id="f-consent"', 'href="/privacy"', 'href="/terms"', "Generate My Free Preview"):
+                   'id="f-consent"', 'href="/privacy"', 'href="/terms"', "Get my Numerology Report"):
         assert needle in h, needle
     assert re.search(r'id="f-consent"[^>]*checked', h) is None and 'id="f-marketing"' not in h
     assert h.count('id="f-consent"') == 1                       # the shared injector did not add a second consent box

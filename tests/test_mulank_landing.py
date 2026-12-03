@@ -45,7 +45,7 @@ def test_nothing_purchasable_shows_no_price_and_no_paid_section(client, monkeypa
     monkeypatch.setattr(mc, "REGISTRY", {})                       # nothing is approved, so nothing can be bought
     h = client.get("/en/numerology").text
     t = _text(h)
-    assert "Generate My Free Preview" in t and "See My Free Preview" not in t
+    assert "Get my Numerology Report" in t and "See My Free Preview" not in t
     assert 'class="offer"' not in h and "₹" not in t and 'class="mk-banner"' not in h
     assert "Free to view. Nothing is charged on this page." in t and "nothing to buy" not in t        # the landing sells nothing, so it says nothing about a purchase
     assert "<!--MK_" not in h

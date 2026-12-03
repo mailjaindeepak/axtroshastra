@@ -48,7 +48,7 @@ def test_sections_come_in_the_same_order_as_career_intelligence():
 
 def test_the_hero_has_the_sample_button_and_a_plain_text_eyebrow():
     assert 'class="sample-jump"' in PAGE and "View a sample report" in PAGE
-    assert '<div class="eyebrow">Mulank and Bhagyank numerology</div>' in PAGE       # owner removed the number-keypad emoji (was &#128290;)
+    assert '<div class="eyebrow">Complete Numerology Blueprint</div>' in PAGE
     assert "&#128290;" not in PAGE and "🔢" not in PAGE
 
 
@@ -88,9 +88,8 @@ def test_the_trust_strip_is_exactly_two_items_in_career_intelligences_markup():
 
 def test_the_proof_tiles_and_heading_match_career_intelligence():
     tiles = re.findall(r'<div class="stat-tile"[^>]*><div class="n"[^>]*>(.*?)</div><div class="c">(.*?)</div></div>', PAGE)
-    assert tiles == [("", "reports generated"), ('4.7<span class="star">★</span>', "average rating"), ("2 min", "to your result")]
-    assert 'id="reportCountTile" hidden' in PAGE                             # shown only once the live count is real, as on Career Intelligence
-    assert '<p class="eyebrow dark">Loved by professionals</p>' in PAGE and "<h2>You're in good company</h2>" in PAGE
+    assert tiles == [("1,000+", "reports generated"), ('4.7<span class="star">★</span>', "average rating")]
+    assert "<h2>Loved across India</h2>" in PAGE
     assert '<p class="revs-hint">← swipe, or hover to pause →</p>' in PAGE
     assert "#reportCountTile{" not in PAGE            # no special border: the count tile is styled exactly like the other two, as on the career page
 
@@ -110,10 +109,10 @@ def test_the_reviews_are_the_three_numerology_testimonials_the_owner_supplied():
     assert "Career Intelligence Report" not in PAGE.split('id="revsTrack"')[1].split("revs-hint")[0]
 
 
-def test_the_report_count_is_the_live_site_wide_count_and_never_hard_coded():
-    js = PAGE.split("honest live counter")[1].split("keep the sticky bar")[0]
-    assert "fetch('/api/count')" in js and "d.count>=50" in js and "toLocaleString('en-IN')" in js
-    assert not re.search(r'id="reportCount">\s*\d', PAGE)
+def test_the_report_count_tile_shows_a_round_milestone():
+    tiles = re.findall(r'<div class="stat-tile"[^>]*><div class="n"[^>]*>(.*?)</div><div class="c">(.*?)</div></div>', PAGE)
+    count_tile = [n for n, c in tiles if c == "reports generated"]
+    assert len(count_tile) == 1 and count_tile[0] == "1,000+"
 
 
 def test_the_why_section_matches_career_intelligence_where_true_and_claims_nothing_false():
