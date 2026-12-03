@@ -8,6 +8,7 @@ The unlock button is present only when the customer's complete report is eligibl
 import calendar
 from datetime import date
 
+import blueprint_bank as BB
 import mulank_pricing
 import numerology
 import numerology_preview as P
@@ -52,6 +53,27 @@ CSS = """
 .tz-note{background:#F7EEDA;border:1px solid #EBDFC4;border-radius:10px;padding:10px 12px;margin-top:10px;font:400 12px/1.5 'Inter',sans-serif;color:var(--body)}
 .tz-note b{display:block;font:700 9px 'Inter',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:3px}
 .tz-small{font:400 11px/1.45 'Inter',sans-serif;color:var(--muted);margin-top:8px}
+.tz-arch{padding-top:12px;border-top:1px dashed #E3D7BA}.tz-arch:first-of-type{padding-top:0;border-top:0}
+.tz-arch-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tz-arch-num{font:700 9px 'Inter',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);white-space:nowrap}
+.tz-arch-name{font:600 16px 'Fraunces',Georgia,serif;color:var(--ink)}
+.tz-arch-tag{font:italic 400 12px/1.4 'Inter',sans-serif;color:var(--muted);margin:2px 0 6px}
+.tz-arch-txt{font:400 12.5px/1.55 'Inter',sans-serif;color:var(--body)}
+.tz-nlet{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.tz-nw{display:flex;gap:2px}
+.tz-nl{width:28px;text-align:center;padding:4px 0}
+.tz-nl span{display:block;font:600 14px 'Inter',sans-serif;color:var(--ink)}
+.tz-nl b{display:block;font:600 13px 'Fraunces',Georgia,serif;color:var(--gold2)}
+.tz-ntot{text-align:center;margin-top:8px;padding-top:8px;border-top:1px dashed #E3D7BA;font:500 13px/1.5 'Inter',sans-serif;color:var(--body)}
+.tz-ntot b{font-weight:700;color:var(--ink)}
+.tz-yr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tz-yr-num{font:600 36px/1 'Fraunces',Georgia,serif;color:var(--gold2)}
+.tz-yr-meta{flex:1;min-width:140px}
+.tz-yr-theme{display:block;font:600 15px/1.3 'Fraunces',Georgia,serif;color:var(--ink)}
+.tz-yr-y{display:block;font:700 9px 'Inter',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-top:1px}
+.tz-yr-txt{font:400 12.5px/1.55 'Inter',sans-serif;color:var(--body);margin-top:10px}
+.tz-yr-focus{background:#F7EEDA;border:1px solid #EBDFC4;border-radius:10px;padding:10px 12px;margin-top:10px;font:400 12.5px/1.5 'Inter',sans-serif;color:var(--body)}
+.tz-yr-focus b{font-weight:700;color:var(--ink)}
 .tz-lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
 .tz-lc{background:linear-gradient(155deg,#FBF4E7,#F6E9CB);border:1px solid #EBDFC4;border-radius:8px;padding:8px 4px;text-align:center}
 .tz-lc b{font:600 20px 'Fraunces',Georgia,serif;color:var(--gold2)}
@@ -99,6 +121,55 @@ ANSWERS = (("What does your complete personality look like?", "Portrait, strengt
            ("What is your personal growth blueprint?", "A tailored action plan for working with your numbers, not against them."))
 
 CHIPS = ("Name decoded", "12-month guide", "Lo Shu deep dive", "Quick reference")
+
+
+def _personality(E) -> str:
+    M, B = E["mulank"], E["bhagyank"]
+    ma, ba = BB.archetype(M["number"]), BB.archetype(B["number"])
+    return (f'<section class="tz-card"><div class="tz-label">Your personality</div>'
+            f'<div class="tz-arch"><div class="tz-arch-hd"><span class="tz-arch-num">Mulank {M["number"]}</span>'
+            f'<span class="tz-arch-name">{esc(ma["name"])}</span></div>'
+            f'<div class="tz-arch-tag">{esc(ma["tagline"])}</div>'
+            f'<div class="tz-arch-txt">{esc(ma["preview"])}</div></div>'
+            f'<div class="tz-arch"><div class="tz-arch-hd"><span class="tz-arch-num">Bhagyank {B["number"]}</span>'
+            f'<span class="tz-arch-name">{esc(ba["name"])}</span></div>'
+            f'<div class="tz-arch-tag">{esc(ba["tagline"])}</div>'
+            f'<div class="tz-arch-txt">{esc(ba["preview"])}</div></div></section>')
+
+
+def _name_decoded(E, name: str) -> str:
+    lv = E["namank"]["letter_values"]
+    parts = name.split()
+    words_html = ""
+    idx = 0
+    for word in parts:
+        cells = ""
+        for ch in word:
+            if idx < len(lv):
+                letter, val = lv[idx]
+                cells += f'<div class="tz-nl"><span>{esc(letter.upper())}</span><b>{val}</b></div>'
+                idx += 1
+        words_html += f'<div class="tz-nw">{cells}</div>'
+    compound = E["namank"]["compound"]
+    final = E["namank"]["number"]
+    planet = E["namank"]["planet"]
+    working = " → ".join(str(s) for s in E["namank"]["working"])
+    return (f'<section class="tz-card"><div class="tz-label">Your name decoded</div>'
+            f'<div class="tz-nlet">{words_html}</div>'
+            f'<div class="tz-ntot">{esc(name)} = {compound} → <b>{final}</b> ({planet})</div></section>')
+
+
+def _personal_year(E) -> str:
+    py = E["personal_year"]["current"]
+    yr_num = py["number"]
+    yr = py["year"]
+    theme = BB.year_theme(yr_num)
+    return (f'<section class="tz-card"><div class="tz-label">Your year ahead</div>'
+            f'<div class="tz-yr"><span class="tz-yr-num">{yr_num}</span>'
+            f'<div class="tz-yr-meta"><span class="tz-yr-theme">{esc(theme["theme"])}</span>'
+            f'<span class="tz-yr-y">Personal year {yr}</span></div></div>'
+            f'<div class="tz-yr-txt">{esc(theme["text"])}</div>'
+            f'<div class="tz-yr-focus"><b>Focus:</b> {esc(theme["focus"])}</div></section>')
 
 
 def _lo_shu(E) -> str:
@@ -163,10 +234,13 @@ def render(E: dict, name: str, eligible: bool, today=None) -> dict:
             f'<tr><td>Namank</td><td>{P.namank_working_html(E)}</td></tr></table>'
             f'<div class="tz-note"><b>How to read these</b>Mulank (from your birth day) shows how you go about things. '
             f'Bhagyank (from the full date) sets your direction. Namank (from your name) shapes how the world perceives you.{note11}</div></section>')
+    personality = _personality(E)
+    name_decoded = _name_decoded(E, name)
     lo_shu = (f'<section class="tz-card"><div class="tz-label">Your Lo Shu Grid</div>'
               f'{_lo_shu(E)}'
               f'<div class="tz-note"><b>What do the gaps mean?</b>Missing numbers point to growth areas. '
               f'Repeated numbers amplify specific traits. Your complete report maps all six planes and interprets every gap and cluster.</div></section>')
+    personal_year = _personal_year(E)
     answers = "".join(f'<div class="tz-ans"><div class="tz-ic">{LOCK}</div><div><b>{a}</b><span>{d}</span></div></div>' for a, d in ANSWERS)
     if eligible:
         price, listp = mulank_pricing.MULANK_PRICE_PAISE, mulank_pricing.MULANK_LIST_PRICE_PAISE
@@ -180,4 +254,4 @@ def render(E: dict, name: str, eligible: bool, today=None) -> dict:
     locked = (f'<section class="tz-lock"><h3>Your 5 answers are ready</h3><div class="sub">{sub}</div>{answers}'
               f'<div class="tz-chips">{"".join(f"<div class=tz-chip>{c}</div>" for c in CHIPS)}</div>{action}'
               '<div class="tz-disc">Numerology is a belief system, not a science. These readings follow contemporary numerology writing and are offered for reflection only.</div></section>')
-    return {"css": CSS, "html": f'<div class="tz">{cover}{core}{lo_shu}{locked}</div>'}
+    return {"css": CSS, "html": f'<div class="tz">{cover}{core}{personality}{name_decoded}{lo_shu}{personal_year}{locked}</div>'}
