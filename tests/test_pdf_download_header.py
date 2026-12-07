@@ -23,7 +23,7 @@ def test_pdf_download_header_survives_devanagari_name(client, pay_webhook):
 
 
 def test_pdf_dotext_route_also_survives_devanagari_name(client, pay_webhook):
-    # The .pdf route is what Twilio fetches for the WhatsApp attachment.
+    # The .pdf route is the dot-extension download address.
     rid = _new_report(client, name="विक्रम कुमार", variant="/hi/marriage")
     pay_webhook(client, rid, "pay_pdf_2", "+919812345678")
     r = client.get(f"/report/{rid}.pdf")

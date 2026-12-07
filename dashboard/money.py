@@ -1,15 +1,14 @@
 """dashboard/money.py — wallet runway/sustain-date logic + low-balance alerting.
 
-One place that turns the config wallets (plus the LIVE Twilio balance) into the
+One place that turns the config wallets into the
 enriched view the dashboard renders AND the ops watcher alerts on:
 
-  * runway_days  — for Twilio, live balance ÷ est burn (capped); else the config
-                   estimate. None when the balance is unknown.
+  * runway_days  — the config estimate. None when the balance is unknown.
   * sustain_date — the calendar date the balance runs out ("~14 Feb 2027"),
                    computed from an injected `today` (never a hardcoded date).
   * state        — "crit" (<= CRITICAL_DAYS), "warn" (<= WARN_DAYS), else the
                    wallet's own state.
-  * auto/live    — Twilio auto-updates its balance; the rest are manual top-ups.
+  * auto         — wallets flagged auto update themselves; the rest are manual top-ups.
 
 `check_low_balances(send_alert, ...)` is what the ops watcher calls on its 3×/day
 schedule. It NEVER raises, skips wallets whose balance is unknown, and only sends
@@ -19,7 +18,6 @@ import re
 from datetime import date, datetime, timedelta
 
 from . import config as _cfg
-from . import providers
 
 _MAX_RUNWAY_DAYS = 3650   # cap absurd "balance ÷ tiny burn" results at ~10 years
 
@@ -52,30 +50,12 @@ def _amount(text):
         return None
 
 
-def _twilio_runway_days(wallet, twilio):
-    """Twilio: live balance ÷ est monthly burn (capped); else config estimate."""
-    if twilio and twilio.get("live"):
-        bal = _amount(twilio.get("balance"))
-        burn_mo = wallet.get("est_monthly_burn_usd")
-        if bal is not None and burn_mo:
-            per_day = float(burn_mo) / 30.0
-            if per_day > 0:
-                return max(0, min(int(bal / per_day), _MAX_RUNWAY_DAYS))
-    return wallet.get("runway_days")
-
-
-def wallet_states(today=None, twilio="auto"):
-    """Enriched wallet dicts for the dashboard + alerts. `twilio="auto"` fetches
-    the live balance (cached ~10 min, never raises); pass a dict or None to
-    override (used by tests)."""
-    if twilio == "auto":
-        twilio = providers.twilio_balance()
+def wallet_states(today=None):
+    """Enriched wallet dicts for the dashboard + alerts."""
     out = []
     for w in _cfg.CONFIG.get("wallets", []):
-        is_twilio = (w.get("name") == "Twilio")
-        live = bool(is_twilio and twilio and twilio.get("live"))
-        balance = twilio.get("balance") if live else w.get("balance")
-        runway = _twilio_runway_days(w, twilio) if is_twilio else w.get("runway_days")
+        balance = w.get("balance")
+        runway = w.get("runway_days")
         unknown = runway is None
         # State is driven by the runway thresholds (not a stale manual flag): a
         # balance with months of runway must read healthy, not "top up soon".
@@ -93,8 +73,7 @@ def wallet_states(today=None, twilio="auto"):
             "runway_days": runway,
             "sustain_date": sustain_date(runway, today),
             "state": state,
-            "live": live,
-            "auto": bool(w.get("auto")),   # Twilio auto-updates; others manual
+            "auto": bool(w.get("auto")),   # auto-updating vs manual
             "unknown": unknown,
             "note": w.get("note", ""),
             "console": w.get("console", ""),
@@ -102,17 +81,17 @@ def wallet_states(today=None, twilio="auto"):
     return out
 
 
-def check_low_balances(send_alert, today=None, twilio="auto"):
+def check_low_balances(send_alert, today=None):
     """Ops-watcher hook: alert when any wallet's runway is low.
 
     Sends exactly ONE alert per run — "critical" if any wallet is at/below
     CRITICAL_DAYS, else "warning" if any is at/below WARN_DAYS. Wallets whose
-    balance is unknown (e.g. Twilio unreachable) are skipped, never alerted on.
+    balance is unknown (e.g. not recorded) are skipped, never alerted on.
     `send_alert(subject, body, severity)` is injected (ops.alerts.send_alert) so
     this module never imports ops. Never raises.
     """
     try:
-        states = wallet_states(today=today, twilio=twilio)
+        states = wallet_states(today=today)
     except Exception:
         return {"checked": 0, "alerted": None}
 

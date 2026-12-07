@@ -43,16 +43,11 @@ CONFIG = {
     # ---- Money & Feasibility: wallet balances -------------------------------
     # These balances are REAL, read from the provider consoles on 08 Aug 2026
     # (manual until each usage API is wired) — hence dated. runway_days are
-    # grounded estimates from current burn. Twilio's balance is LIVE via the
-    # Twilio Balance API when reachable; its runway is live balance ÷ est burn.
-    #   auto=True  -> balance updates itself (Twilio); no human refresh needed.
+    # grounded estimates from current burn.
+    #   auto=True  -> balance updates itself; no human refresh needed.
     #   auto absent/False -> MANUAL: a human tops up in the console AND refreshes
     #                        the saved balance here afterwards.
     "wallets": [
-        {"name": "Twilio", "balance": "$19.98", "state": "ok", "auto": True,
-         "note": "real 08 Aug · balance LIVE via Twilio Balance API when reachable",
-         "runway_days": 900, "est_monthly_burn_usd": 0.02,
-         "console": "https://console.twilio.com/us1/billing"},
         {"name": "Message Central", "balance": "₹1,000", "state": "ok",
          "note": "real 08 Aug · spend <₹5 so far (~₹0.30/OTP · ~20 OTP/mo)",
          "runway_days": 150,
@@ -148,17 +143,15 @@ CONFIG = {
 
     # ---- Money & Feasibility: spend & revenue summary -----------------------
     # SPEND is an ESTIMATE (manual until provider invoices are wired) and is kept
-    # small + consistent with the wallet notes above (Claude ~$1.94≈₹163, MC <₹5,
-    # Twilio not yet billed). REVENUE + report COUNT are NOT read from here — the
+    # small + consistent with the wallet notes above (Claude ~$1.94≈₹163, MC <₹5). REVENUE + report COUNT are NOT read from here — the
     # dashboard pulls them LIVE from /api/admin/overview so Money always agrees
     # with Overview. `margin_pct` is likewise computed live (revenue vs spend).
     "spend_revenue": {
-        "services_spend_inr": 168,   # estimated monthly total (Claude+MC+Twilio)
+        "services_spend_inr": 168,   # estimated monthly total (Claude+MC)
         # Current grounded per-provider estimate only — NO fabricated 6-month
         # history. Each is a single "~est/mo" figure; the trend builds once
         # provider invoices are wired.
         "by_service": [
-            {"name": "Twilio", "note": "WhatsApp sends (not yet billed)", "this_month": 0},
             {"name": "Message Central", "note": "login OTPs", "this_month": 5},
             {"name": "Claude", "note": "report narratives", "this_month": 163},
         ],

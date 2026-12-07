@@ -43,5 +43,5 @@ Razorpay's documented test payments: card `4111 1111 1111 1111` with any future 
 - `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` (live) and `RAZORPAY_WEBHOOK_SECRET` set as Elastic Beanstalk environment variables, plus `PUBLIC_BASE_URL=https://www.axtroshastra.com`.
 - Live webhook added in the Razorpay Dashboard: `https://www.axtroshastra.com/api/mulank/webhook`, event `payment.captured`, same secret.
 - Run `python tools/check_razorpay.py` with test keys first; then a Test Mode purchase on the deployed site before switching to live keys.
-- Optional WhatsApp delivery needs `TWILIO_*` and the approved text template.
+- WhatsApp delivery is not configured (Twilio is not used any more).
 - Deploy only through the guarded workflow, after the owner approves.

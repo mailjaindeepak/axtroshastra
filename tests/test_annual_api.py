@@ -2,7 +2,7 @@
 
 kundli (work types, steering, genders, time quality) -> teaser -> /api/order (49900 by
 product, stored) -> /api/verify -> delivery (_deliver_annual_task: text -> PDF -> WhatsApp
-to the popup number only) -> /report/{id} chrome. Razorpay, Chrome (pdfgen), Twilio and
+to the popup number only) -> /report/{id} chrome. Razorpay, Chrome (pdfgen) and
 the LLM are stubbed: no network. Phones 99880003xx are unique across the suite (CLAUDE.md s12).
 Tests needing annual_report.render_annual skip if that module is missing.
 """
@@ -13,12 +13,12 @@ import re
 import time
 
 import pytest
-import twilio.rest
 
 import api
 import db_v2
 import narrative
 import pdfgen
+import whatsapp_sender
 
 SECRET = "rzp_key_secret_annual"
 FAKE_PDF = b"%PDF-1.4 annual-test" + b"0" * 2048
@@ -241,39 +241,23 @@ def test_delivery_fast_sends_no_nudge(client, wired, monkeypatch):
     assert [e[0] for e in wired if e[1] == rid].count("text") == 1
 
 
-_TW = {"TWILIO_SID": "AC_t", "TWILIO_TOKEN": "t", "TWILIO_FROM": "whatsapp:+14155238886",
-       "PUBLIC_BASE_URL": "https://axtroshastra.example",
-       "TWILIO_CONTENT_SID": "HXmedia0000000000000000000000000",
-       "TWILIO_CONTENT_SID_TEXT": "HXtext00000000000000000000000000"}
-
-
-@pytest.mark.parametrize("fetchable,phone", [(True, "9988000324"), (False, "9988000325")])
-def test_real_twilio_templates_media_and_text_fallback(client, monkeypatch, fetchable, phone):
-    """The real send functions through the real paid path: media template when the PDF is
-    fetchable, text template otherwise. Every message goes to the popup number only."""
+@pytest.mark.parametrize("cached,phone", [(True, "9988000324"), (False, "9988000325")])
+def test_real_send_functions_call_the_whatsapp_sender(client, monkeypatch, cached, phone):
+    """The real send functions through the real paid path hand every message to
+    whatsapp_sender.send_whatsapp, popup number only; pdf_url only when a PDF is cached."""
     calls = []
-
-    class _Client:
-        def __init__(self, *a, **k):
-            self.messages = type("M", (), {"create": staticmethod(
-                lambda **kw: calls.append(kw) or type("Msg", (), {"sid": "SM"})())})()
-    for k, v in _TW.items():
-        monkeypatch.setattr(api, k, v)
-    monkeypatch.setattr(twilio.rest, "Client", _Client)
+    monkeypatch.setattr(whatsapp_sender, "send_whatsapp",
+                        lambda to, **kw: calls.append((to, kw)) or False)
+    monkeypatch.setattr(api, "PUBLIC_BASE_URL", "https://axtroshastra.example")
     monkeypatch.setattr(api, "RZP_SECRET", SECRET)
     monkeypatch.setattr(api, "rzp_client", lambda: _StubRzp())
     monkeypatch.setattr(pdfgen, "get_or_generate", lambda rid, html: FAKE_PDF)
-    monkeypatch.setattr(pdfgen, "get_cached", lambda rid: FAKE_PDF)
-    monkeypatch.setattr(api, "_pdf_is_fetchable", lambda rid: fetchable)
-    rid = _kundli(client, name="Twilio Real " + str(fetchable))["report_id"]
-    _pay(client, rid, phone, "tw" + str(fetchable))
-    assert calls, "no WhatsApp sent"
-    assert all(c["to"] == "whatsapp:+91" + phone for c in calls), calls
-    last = calls[-1]
-    want = _TW["TWILIO_CONTENT_SID"] if fetchable else _TW["TWILIO_CONTENT_SID_TEXT"]
-    assert last["content_sid"] == want
-    if fetchable:
-        assert json.loads(last["content_variables"])["3"] == rid
+    monkeypatch.setattr(pdfgen, "get_cached", lambda rid: FAKE_PDF if cached else None)
+    rid = _kundli(client, name="Sender Real " + str(cached))["report_id"]
+    _pay(client, rid, phone, "wa" + str(cached))
+    assert calls, "no WhatsApp handed to the sender"
+    assert all(to == "+91" + phone for to, _ in calls), calls
+    assert (calls[-1][1]["pdf_url"] == f"https://axtroshastra.example/report/{rid}.pdf") == cached
 
 
 # ------------------------------------------------------------------ (6) report chrome

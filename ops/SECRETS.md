@@ -19,13 +19,9 @@ Set these once: **GitHub → repo → Settings → Secrets and variables → Act
 | `SMTP_USER` | SMTP login / username | `alerts@axtroshastra.com` |
 | `SMTP_PASSWORD` | SMTP password / app-password | *(app password)* |
 | `SMTP_FROM` | The "From" address on alert emails (defaults to `SMTP_USER` if unset) | `alerts@axtroshastra.com` |
-| `TWILIO_ACCOUNT_SID` | Twilio account SID (WhatsApp — best-effort; email is the reliable channel) | `AC…` |
-| `TWILIO_AUTH_TOKEN` | Twilio auth token | *(token)* |
-| `TWILIO_WHATSAPP_FROM` | Twilio WhatsApp sender | `whatsapp:+14155238886` |
 
-Email is the **reliable** alert channel; WhatsApp is **best-effort**. If the
-Twilio secrets are missing or wrong, alerts still go out by email and nothing
-raises (see `ops/alerts.py`).
+Email is the only alert channel that sends. The WhatsApp alert step is a placeholder
+that does nothing, and nothing raises (see `ops/alerts.py`).
 
 ## Additionally required for the guarded deploy + auto-rollback (`ci.yml` deploy job)
 

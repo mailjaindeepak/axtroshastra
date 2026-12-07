@@ -37,9 +37,6 @@ jobs:
       SMTP_USER:            ${{ secrets.SMTP_USER }}
       SMTP_PASSWORD:        ${{ secrets.SMTP_PASSWORD }}
       SMTP_FROM:            ${{ secrets.SMTP_FROM }}
-      TWILIO_ACCOUNT_SID:   ${{ secrets.TWILIO_ACCOUNT_SID }}
-      TWILIO_AUTH_TOKEN:    ${{ secrets.TWILIO_AUTH_TOKEN }}
-      TWILIO_WHATSAPP_FROM: ${{ secrets.TWILIO_WHATSAPP_FROM }}
       # Auto-rollback (disarmed by default)
       OPS_ROLLBACK_ARMED:   ${{ secrets.OPS_ROLLBACK_ARMED }}
       OPS_LAST_GOOD:        ${{ secrets.OPS_LAST_GOOD }}
@@ -56,8 +53,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Install Python dependencies
-        run: pip install --quiet twilio
 
       # ================================================================
       # PHASE A — Deep health checks (watcher)

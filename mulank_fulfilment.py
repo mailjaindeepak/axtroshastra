@@ -2,7 +2,7 @@
 
 Entitlement is the report's paid status (set only by the verified payment flow). Everything here is
 idempotent and safe to repeat: the PDF cache is keyed by the report id, a retry never charges anyone,
-and the customer's WhatsApp number gets one message with the report link the first time the report is ready (only when Twilio and the approved text template are configured). State lives in report_data.meta.fulfilment and holds no personal data.
+and the customer's WhatsApp number gets one message with the report link the first time the report is ready (only when a WhatsApp sender is configured). State lives in report_data.meta.fulfilment and holds no personal data.
 """
 import json
 import logging
@@ -15,6 +15,7 @@ import mulank_preorder
 import mulank_tracking
 import numerology_report
 import reports_v2
+import whatsapp_sender
 
 logger = logging.getLogger("axtroshastra")
 READY, PENDING, FAILED = "ready", "pending", "failed"
@@ -66,29 +67,22 @@ def render(rec: dict, today=None):
     return numerology_report.build_report(d, m, y, p.get("name") or "", today=freeze)
 
 
-def _send_wa(phone: str, name: str, link: str) -> None:
-    """One WhatsApp message through the approved TEXT template ({{1}} name, {{2}} report link). The shared media template points at another
-    product's PDF path, so it is deliberately not used here: the PDF is one tap away on the report page."""
-    import api
-    from twilio.rest import Client
-    to = phone if phone.startswith("+") else "+91" + phone[-10:]
-    Client(api.TWILIO_SID, api.TWILIO_TOKEN).messages.create(
-        from_=api.TWILIO_FROM, to=f"whatsapp:{to}", content_sid=api.TWILIO_CONTENT_SID_TEXT,
-        content_variables=json.dumps({"1": name, "2": link}))
-
-
 def _ready(conn, rid: str, rec: dict, prepared: str) -> dict:
     """Record READY, then (once, and only when delivery is configured) tell the customer on WhatsApp. A failed send never affects the report."""
     state = _record(conn, rid, READY, prepared_on=prepared)
     if state.get("wa") or mp.is_demo_unlock(rec.get("payload")):      # a demo unlock never messages the number on the report
         return state
     import api
-    if not (api.TWILIO_SID and api.TWILIO_TOKEN and api.TWILIO_FROM and api.TWILIO_CONTENT_SID_TEXT and api.PUBLIC_BASE_URL and rec.get("user_phone")):
+    if not (api.PUBLIC_BASE_URL and rec.get("user_phone")):
         return state
+    name = (rec["payload"].get("name") or "").strip() or "there"
+    link = f"{api.PUBLIC_BASE_URL}/en/numerology/report/{rid}"
     try:
-        _send_wa(rec["user_phone"], (rec["payload"].get("name") or "").strip() or "there", f"{api.PUBLIC_BASE_URL}/en/numerology/report/{rid}")
+        sent = whatsapp_sender.send_whatsapp(rec["user_phone"], text=f"Namaste {name}! Your report is ready: {link}", rid=rid)
     except Exception as e:
         logger.error("[mulank] whatsapp delivery failed: %s", e.__class__.__name__)
+        return state
+    if not sent:                                                      # no sender configured: quiet skip
         return state
     return _record(conn, rid, READY, wa=_now())
 

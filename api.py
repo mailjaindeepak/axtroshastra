@@ -44,7 +44,8 @@ from geocoding import resolve_detailed             # (#1) with resolved/source p
 import payments, delivery, extensions
 import pdfgen                # browser-quality PDF: pre-generated at payment, cached
 import users                 # account layer: create/link a user at payment time
-import auth                  # OTP login + session layer (Twilio Verify)
+import auth                  # OTP login + session layer
+import whatsapp_sender
 import narrative             # optional LLM prose layer (Claude/OpenAI), off by default
 import tracking              # server-side Purchase -> Meta CAPI + GA4 MP, env-gated OFF
 import gazetteer             # (#6) payments, (#7) delivery, endpoints
@@ -154,13 +155,6 @@ def _log_db_target():
 
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")   # e.g. https://axtroshastra.com
 
-# ---- Twilio WhatsApp delivery (all optional; no-op until env vars set) ----
-TWILIO_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
-TWILIO_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
-TWILIO_FROM = os.getenv("TWILIO_WHATSAPP_FROM", "")     # 'whatsapp:+14155238886' (sandbox) or your sender
-TWILIO_CONTENT_SID = os.getenv("TWILIO_CONTENT_SID", "")  # approved MEDIA template (PDF attached)
-TWILIO_CONTENT_SID_TEXT = os.getenv("TWILIO_CONTENT_SID_TEXT", "")  # approved TEXT template — fallback when the PDF isn't ready
-
 PRODUCT_LABEL = {"marriage": "Marriage Timing", "milan": "Compatibility Report",
                   "blueprint": "Life Blueprint", "vidyarthi": "Career & Academic Timing",
                   "vyapar": "Business Growth Report", "career_growth": "Career Report",
@@ -245,110 +239,34 @@ def _display_name(payload: dict) -> str:
     return "ji"
 
 
-def _pdf_is_fetchable(rid: str) -> bool:
-    """Is the report PDF actually downloadable from the PUBLIC url right now?
-
-    Twilio fetches the media URL ITSELF when sending a media template. A PDF
-    cached on this server instance does NOT prove the public url serves it (a
-    cold/other instance, or a renderer hiccup, makes the fetch fail) — and when
-    it fails, the WhatsApp media message fails asynchronously with Twilio 63019
-    ("media failed to download") and the customer receives NOTHING. So probe the
-    same public .pdf url the approved media template builds before betting the
-    whole message on the attachment. Never raises → False on any doubt."""
-    if not PUBLIC_BASE_URL:
-        return False
-    url = f"{PUBLIC_BASE_URL}/report/{rid}.pdf"
-    try:
-        import urllib.request
-        req = urllib.request.Request(url, method="HEAD")
-        with urllib.request.urlopen(req, timeout=8) as r:
-            ctype = (r.headers.get("Content-Type") or "").lower()
-            return getattr(r, "status", 200) == 200 and "pdf" in ctype
-    except Exception as e:
-        logger.warning("[twilio] PDF not publicly fetchable for %s (%s) — "
-                       "sending the link template instead", rid, e)
-        return False
-
-
 def _mark_sent(rid: str):
     """Auto-record 'sent' in dash_delivery so the dashboard doesn't show 'pending'
-    for reports that Twilio actually accepted."""
+    for reports a WhatsApp sender actually accepted."""
     try:
         from dashboard.store import set_status
-        set_status(db, rid, "sent", "auto: Twilio accepted")
+        set_status(db, rid, "sent", "auto: WhatsApp accepted")
     except Exception:
         pass
 
 
-def send_whatsapp_report(phone: str, rid: str, name: str, product: str = "marriage"):
-    """Fire-and-forget WhatsApp delivery after payment. Never raises.
+def send_whatsapp_report(phone: str, rid: str, name: str, product: str = "marriage") -> bool:
+    """Fire-and-forget WhatsApp delivery after payment. Never raises; returns True only if sent.
 
-    One message, three things (owner spec): the report PDF attached (when the
-    pre-generated file exists — see _pregenerate_pdf_task), account-created
-    confirmation, and the login URL. Falls back to the report link when the
-    PDF isn't ready so account info always reaches the user."""
-    if not (TWILIO_SID and TWILIO_TOKEN and TWILIO_FROM and phone and PUBLIC_BASE_URL):
-        return
+    Hands the report link (and the PDF url when a PDF is cached) to whatsapp_sender.
+    A False result means no sender is configured: a quiet skip, nothing is marked sent."""
+    if not (phone and PUBLIC_BASE_URL):
+        return False
     try:
-        from twilio.rest import Client
         to = phone if phone.startswith("+") else "+91" + phone[-10:]
-        client = Client(TWILIO_SID, TWILIO_TOKEN)
-        link = f"{PUBLIC_BASE_URL}/report/{rid}"
-        login = f"{PUBLIC_BASE_URL}/login"
-        label = PRODUCT_LABEL.get(product, "Marriage Timing")
-        # Attach the pre-generated PDF when it exists. Twilio fetches media by
-        # URL; /report/{rid}/pdf serves the cached file (report is paid here).
-        media = [f"{PUBLIC_BASE_URL}/report/{rid}/pdf"] if pdfgen.get_cached(rid) else None
-        # A cached PDF is NOT enough to attach it: Twilio downloads the media url
-        # itself, and a cache that isn't publicly downloadable makes the media
-        # template fail asynchronously (63019) with the customer getting NOTHING.
-        # Only attach when the public .pdf url actually serves the file; otherwise
-        # fall through to the reliable link template. The PDF stays on-site either
-        # way. (media is falsy already when no PDF was generated → skip the probe.)
-        media_ok = bool(media) and _pdf_is_fetchable(rid)
-        if TWILIO_CONTENT_SID and media_ok:          # production: approved MEDIA template
-            # Approved media template (document header):
-            #   {{1}} customer name
-            #   {{2}} login URL
-            #   {{3}} report id ONLY — the template's media url is
-            #         https://www.axtroshastra.com/report/{{3}}.pdf (the trailing
-            #         .pdf is required: Twilio rejects a media url with no file
-            #         extension, and Meta rejects a variable at the very end).
-            #         So pass ONLY the rid here, never a path.
-            #   NOTE: TWILIO_CONTENT_SID must point at this .pdf-shaped template.
-            client.messages.create(
-                from_=TWILIO_FROM, to=f"whatsapp:{to}",
-                content_sid=TWILIO_CONTENT_SID,
-                content_variables=json.dumps(
-                    {"1": name, "2": login, "3": rid}))
-        elif TWILIO_CONTENT_SID_TEXT:                # approved TEXT template (report link)
-            # No media-download risk → delivery is guaranteed; the PDF stays
-            # available on-site. This is the default whenever the PDF can't be
-            # verified as publicly downloadable (the 63019 fix).
-            client.messages.create(
-                from_=TWILIO_FROM, to=f"whatsapp:{to}",
-                content_sid=TWILIO_CONTENT_SID_TEXT,
-                content_variables=json.dumps({"1": name, "2": link}))
-        elif TWILIO_CONTENT_SID:                      # only the media template is configured
-            # Last resort: nothing else to fall back to. Attach only if verified
-            # fetchable, else send the media template without betting on the PDF.
-            client.messages.create(
-                from_=TWILIO_FROM, to=f"whatsapp:{to}",
-                content_sid=TWILIO_CONTENT_SID,
-                content_variables=json.dumps(
-                    {"1": name, "2": login, "3": rid}))
-        else:                                        # sandbox / 24h session freeform
-            kwargs = {"media_url": media} if media_ok else {}
-            body = (f"Namaste {name}! 🙏 Aapki Axtroshastra {label} Report "
-                    + ("attached hai (PDF) 📄" if media_ok else f"ready hai:\n{link}")
-                    + f"\n\n✅ Aapka account ban gaya hai is number par."
-                    + f"\nLogin anytime → {login}"
-                    + "\n\nKoi bhi sawaal ho — bas reply kijiye.")
-            client.messages.create(from_=TWILIO_FROM, to=f"whatsapp:{to}",
-                                   body=body, **kwargs)
-        _mark_sent(rid)
+        pdf_url = f"{PUBLIC_BASE_URL}/report/{rid}.pdf" if pdfgen.get_cached(rid) else None
+        text = (f"Namaste {name}! Your Axtroshastra {PRODUCT_LABEL.get(product, 'Marriage Timing')} "
+                f"report is ready: {PUBLIC_BASE_URL}/report/{rid}\nLogin anytime: {PUBLIC_BASE_URL}/login")
+        if whatsapp_sender.send_whatsapp(to, text=text, pdf_url=pdf_url, rid=rid):
+            _mark_sent(rid)
+            return True
     except Exception as e:                            # delivery must never break the webhook
-        logger.error("[twilio] send failed for %s: %s", rid, e)
+        logger.error("[whatsapp] send failed for %s: %s", rid, e)
+    return False
 
 
 def _full_report_html(payload: dict) -> str:
@@ -2144,28 +2062,23 @@ DIWALI_STILL_COMING_S = 120.0   # O-10 (4): "still on its way" WhatsApp if not r
 
 
 def send_whatsapp_text(phone: str, rid: str, name: str) -> None:
-    """The approved TEXT template ({{1}} name, {{2}} report link) on its own: Diwali's
-    instant 'being prepared' message and its 2-minute 'still on its way' nudge (O-10).
-    Skipped when Twilio or the text template isn't configured. Never raises; does not
-    mark the report sent (only the final report message does)."""
-    if not (TWILIO_SID and TWILIO_TOKEN and TWILIO_FROM and TWILIO_CONTENT_SID_TEXT
-            and phone and PUBLIC_BASE_URL):
+    """Diwali/annual instant 'being prepared' message and its 2-minute 'still on its way' nudge (O-10):
+    a text with the report link, through whatsapp_sender. Never raises; does not mark the
+    report sent (only the final report message does)."""
+    if not (phone and PUBLIC_BASE_URL):
         return
     try:
-        from twilio.rest import Client
         to = phone if phone.startswith("+") else "+91" + phone[-10:]
-        Client(TWILIO_SID, TWILIO_TOKEN).messages.create(
-            from_=TWILIO_FROM, to=f"whatsapp:{to}", content_sid=TWILIO_CONTENT_SID_TEXT,
-            content_variables=json.dumps({"1": name, "2": f"{PUBLIC_BASE_URL}/report/{rid}"}))
+        whatsapp_sender.send_whatsapp(
+            to, text=f"Namaste {name}! Your report is on its way: {PUBLIC_BASE_URL}/report/{rid}", rid=rid)
     except Exception as e:
-        logger.error("[twilio] text send failed for %s: %s", rid, e)
+        logger.error("[whatsapp] text send failed for %s: %s", rid, e)
 
 
 def _deliver_diwali_task(rid: str, wa_phone: str, name: str) -> None:
-    """Diwali only (bugs.md #1, O-10): an instant WhatsApp text (text template, report
-    link) right after payment; then AI text, then drop any stale PDF and build it from
-    the final text, THEN the report WhatsApp (media template when the PDF is publicly
-    fetchable, else the text template — send_whatsapp_report picks). If that isn't done
+    """Diwali only (bugs.md #1, O-10): an instant WhatsApp text (report link) right
+    after payment; then AI text, then drop any stale PDF and build it from the final
+    text, THEN the report WhatsApp (send_whatsapp_report). If that isn't done
     within DIWALI_STILL_COMING_S, a 'still on its way' text with the link goes out.
     Sequential on purpose; each step never raises, so a failed step can't block the next."""
     timer = None
@@ -2187,10 +2100,9 @@ def _deliver_diwali_task(rid: str, wa_phone: str, name: str) -> None:
 
 
 def _deliver_annual_task(rid: str, wa_phone: str, name: str) -> None:
-    """Annual Report: same order as Diwali. Instant WhatsApp text (text template, report
-    link) -> text step (deterministic, no AI) -> drop stale PDF -> build it -> report
-    WhatsApp (media template when the PDF is fetchable, else the text-only template;
-    send_whatsapp_report picks). wa_phone is the POPUP number only (§1). Each step never
+    """Annual Report: same order as Diwali. Instant WhatsApp text (report link) -> text
+    step (deterministic, no AI) -> drop stale PDF -> build it -> report WhatsApp
+    (send_whatsapp_report). wa_phone is the POPUP number only (§1). Each step never
     raises; if not done within DIWALI_STILL_COMING_S a 'still on its way' text goes out."""
     timer = None
     if wa_phone:
@@ -2678,9 +2590,8 @@ def reconcile_admin(key: str = ""):
 def pdf_health(key: str = ""):
     """Diagnostic: is the PDF-maker (headless Chrome) working ON THIS INSTANCE?
 
-    The report PDF is what Twilio downloads for the WhatsApp attachment; when it
-    can't be produced/served, delivery falls back to the link (see
-    send_whatsapp_report) and Twilio logs error 63019. This renders a tiny test
+    The report PDF is what the report page and email serve; when it
+    can't be produced/served the download fails. This renders a tiny test
     page and reports the resolved browser binary, timing and any error, so the
     live PDF pipeline's health is visible from a URL — no SSH needed. A
     load-balanced env serves a RANDOM instance per call, so hit it a few times to
@@ -3069,8 +2980,7 @@ def _add_diwali_actions(html: str, bar: str = _DIWALI_ACTIONS) -> str:
 @app.get("/report/{rid}.pdf", include_in_schema=False)
 def report_pdf_dotext(rid: str):
     """Same file as /report/{rid}/pdf, reachable at a dot-extension address.
-    WhatsApp template media fields must end in a recognised file extension
-    (Twilio rejects a bare path segment like '/pdf' at submission time), so
+    WhatsApp media fields must end in a recognised file extension, so
     the approved delivery template points here instead of the folder-style
     route. Must be registered before /report/{rid} below — that route's
     plain {rid} converter matches any slash-free string including
@@ -3421,8 +3331,10 @@ def resend_whatsapp(rid: str, key: str = ""):
     if not phone:
         return {"ok": False, "error": "no_phone_on_report"}
     _pregenerate_pdf_task(rid)                     # sync: admin call, fine to wait
-    send_whatsapp_report(phone, rid, _display_name(rec["payload"]),
-                         rec["payload"].get("product", "marriage"))
+    if not send_whatsapp_report(phone, rid, _display_name(rec["payload"]),
+                                rec["payload"].get("product", "marriage")):
+        return {"ok": False, "error": "no_whatsapp_sender_configured",
+                "pdf_cached": bool(pdfgen.get_cached(rid))}
     return {"ok": True, "pdf_cached": bool(pdfgen.get_cached(rid))}
 
 
@@ -3636,7 +3548,7 @@ def _current_user(request: Request):
 
 @app.post("/api/auth/request-otp")
 def auth_request_otp(body: OtpRequestIn, request: Request):
-    """Send a login OTP to the given mobile (WhatsApp via Twilio Verify by default).
+    """Send a login OTP to the given mobile (Message Central by default).
     Always returns ok for a plausible number so we don't leak who has an account;
     a real delivery failure is the only thing that flips ok to False."""
     if not captcha_ok(body.captcha_token):

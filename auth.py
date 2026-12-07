@@ -14,14 +14,12 @@ OTP delivery is provider-pluggable via `OTP_PROVIDER` (auto-detected when unset)
 
   * ``messagecentral`` — Message Central Verify Now (SMS). Selected automatically
     when MESSAGECENTRAL_CUSTOMER_ID is set. Message Central owns code generation,
-    delivery and expiry; unlike Twilio it keys a verification by a `verificationId`
+    delivery and expiry; it keys a verification by a `verificationId`
     returned from *send* that must be replayed to *validate*, so we stash that id in
     `login_otps` (column ``mc_verification_id``) between the two requests.
-  * ``twilio`` — Twilio Verify (channel configurable, default WhatsApp), reusing the
-    Twilio credentials already wired for report delivery.
   * ``dev`` — self-managed 6-digit code stored in `login_otps` and logged to the
     console, so the whole flow is testable locally without any provider. Used when
-    neither provider is configured; never used once a provider is set.
+    no provider is configured; never used once a provider is set.
 
 All provider HTTP is stdlib ``urllib`` (no SDK), so nothing needs adding to the
 offline wheelhouse in ``packages/``.
@@ -61,27 +59,14 @@ OTP_TTL_MINUTES = 10
 OTP_MAX_ATTEMPTS = 5
 
 
-def _twilio_verify_sid() -> str:
-    return os.getenv("TWILIO_VERIFY_SERVICE_SID", "")
-
-
-def _verify_channel() -> str:
-    # 'whatsapp' (default, launch-today) | 'sms' (needs DLT) | 'call' | 'email'
-    return os.getenv("TWILIO_VERIFY_CHANNEL", "whatsapp").strip().lower() or "whatsapp"
-
-
 def _otp_provider() -> str:
     """Which OTP backend to use. Honour an explicit OTP_PROVIDER, else auto-detect:
-    Message Central if its customerId is set, then Twilio Verify, else the dev
-    fallback."""
+    Message Central if its customerId is set, else the dev fallback. Only the two
+    known providers are honoured explicitly."""
     p = os.getenv("OTP_PROVIDER", "").strip().lower()
-    if p:
+    if p in ("messagecentral", "dev"):
         return p
-    if _mc_customer_id():
-        return "messagecentral"
-    if _twilio_verify_sid():
-        return "twilio"
-    return "dev"
+    return "messagecentral" if _mc_customer_id() else "dev"
 
 
 # --- Message Central (Verify Now) config, all read at call time -------------- #
@@ -143,19 +128,10 @@ def _hash_code(mobile: str, code: str) -> str:
     return hashlib.sha256(f"{mobile}:{code}".encode()).hexdigest()
 
 
-def _twilio_client():
-    sid = os.getenv("TWILIO_ACCOUNT_SID", "")
-    tok = os.getenv("TWILIO_AUTH_TOKEN", "")
-    if not (sid and tok):
-        return None
-    from twilio.rest import Client
-    return Client(sid, tok)
-
-
 def send_otp(db, mobile: str) -> dict:
     """Send an OTP to `mobile`. Returns {'ok': bool, 'channel': str, 'dev_code': str?}.
     Never raises to the caller for a delivery failure — returns ok=False instead.
-    Dispatches to the configured provider (Message Central / Twilio / dev)."""
+    Dispatches to the configured provider (Message Central / dev)."""
     mobile = _norm(mobile)
     if not mobile or len(mobile) < 8:
         return {"ok": False, "error": "invalid_mobile"}
@@ -163,8 +139,6 @@ def send_otp(db, mobile: str) -> dict:
     provider = _otp_provider()
     if provider == "messagecentral":
         return _mc_send_otp(db, mobile)
-    if provider == "twilio":
-        return _twilio_send_otp(mobile)
     return _dev_send_otp(db, mobile)
 
 
@@ -179,8 +153,6 @@ def check_otp(db, mobile: str, code: str) -> bool:
     provider = _otp_provider()
     if provider == "messagecentral":
         return _mc_check_otp(db, mobile, code)
-    if provider == "twilio":
-        return _twilio_check_otp(mobile, code)
     return _dev_check_otp(db, mobile, code)
 
 
@@ -206,12 +178,6 @@ def provider_health() -> dict:
         out["ok"] = bool(token)
         if not token:
             out["error"] = "token_unavailable"  # creds missing or rejected (see logs)
-        return out
-    if provider == "twilio":
-        out["channel"] = _verify_channel()
-        out["ok"] = bool(_twilio_verify_sid() and _twilio_client() is not None)
-        if not out["ok"]:
-            out["error"] = "twilio_not_configured"
         return out
     out["ok"] = True
     out["note"] = "dev fallback — OTP codes are logged to the console, not sent"
@@ -385,42 +351,6 @@ def _mc_check_otp(db, mobile: str, code: str) -> bool:
     except Exception:
         pass
     return ok
-
-
-# --------------------------------------------------------------------------- #
-# provider: Twilio Verify
-# --------------------------------------------------------------------------- #
-def _twilio_send_otp(mobile: str) -> dict:
-    """Twilio Verify owns code generation, storage and expiry."""
-    sid = _twilio_verify_sid()
-    if not sid:
-        return {"ok": False, "error": "twilio_not_configured"}
-    try:
-        client = _twilio_client()
-        if client is None:
-            return {"ok": False, "error": "twilio_not_configured"}
-        client.verify.v2.services(sid).verifications.create(
-            to=mobile, channel=_verify_channel())
-        return {"ok": True, "channel": _verify_channel()}
-    except Exception as e:
-        logger.error("[auth] Twilio Verify send failed for %s: %s", mobile, e)
-        return {"ok": False, "error": "send_failed"}
-
-
-def _twilio_check_otp(mobile: str, code: str) -> bool:
-    sid = _twilio_verify_sid()
-    if not sid:
-        return False
-    try:
-        client = _twilio_client()
-        if client is None:
-            return False
-        res = client.verify.v2.services(sid).verification_checks.create(
-            to=mobile, code=code)
-        return getattr(res, "status", "") == "approved"
-    except Exception as e:
-        logger.error("[auth] Twilio Verify check failed for %s: %s", mobile, e)
-        return False
 
 
 # --------------------------------------------------------------------------- #

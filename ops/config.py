@@ -1,6 +1,6 @@
 """Central config for the ops framework — everything comes from environment
 variables so the kit is portable and carries no secrets. Reuses the app's
-existing SMTP_* / TWILIO_* names so ONE set of credentials serves both the app
+existing SMTP_* names so ONE set of credentials serves both the app
 and these bots (Deepak sets them once as GitHub secrets)."""
 import os
 
@@ -26,11 +26,6 @@ SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 SMTP_FROM = os.getenv("SMTP_FROM") or SMTP_USER
 SMTP_STARTTLS = os.getenv("SMTP_STARTTLS", "1") == "1"
 
-# --- WhatsApp (Twilio; BEST-EFFORT — email is primary. See alerts.py note) ---
-TWILIO_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
-TWILIO_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
-TWILIO_WHATSAPP_FROM = os.getenv("TWILIO_WHATSAPP_FROM", "")
-
 # --- Elastic Beanstalk (Method B rollback: redeploy last-good version) ---
 EB_ENV = os.getenv("OPS_EB_ENV", "") or "AxtroShastraProd"
 AWS_REGION = os.getenv("AWS_REGION") or os.getenv("OPS_AWS_REGION", "ap-south-1")
@@ -49,4 +44,4 @@ OPS_LAST_GOOD = os.getenv("OPS_LAST_GOOD", "")
 
 
 def alerts_configured():
-    return bool((ALERT_EMAILS and SMTP_HOST) or (ALERT_WHATSAPP and TWILIO_SID))
+    return bool(ALERT_EMAILS and SMTP_HOST)

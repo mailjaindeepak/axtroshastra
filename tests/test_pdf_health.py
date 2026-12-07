@@ -1,9 +1,8 @@
 """GET /api/pdf_health — a from-a-URL check of the headless-Chrome PDF-maker on
 whichever instance serves the request.
 
-The report PDF is what Twilio downloads for the WhatsApp attachment; when the
-PDF-maker is missing or broken on a prod instance, the attachment fetch fails
-(Twilio 63019) and delivery falls back to the link. This endpoint makes that
+The report PDF is what the report page and the email serve; when the
+PDF-maker is missing or broken on a prod instance, the download fails. This endpoint makes that
 failure *visible* without SSH. Chrome is mocked so the test is deterministic on
 CI (which has no browser).
 """

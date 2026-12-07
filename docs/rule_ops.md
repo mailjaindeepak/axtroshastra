@@ -108,16 +108,12 @@ in GitHub repo Settings > Secrets and variables > Actions.
 | `SMTP_FROM` | alerts.py | Sender address (default: SMTP_USER) |
 | `OPS_ALERT_EMAILS` | alerts.py | Comma-separated recipient emails |
 | `OPS_ALERT_WHATSAPP` | alerts.py | Comma-separated E.164 numbers |
-| `TWILIO_ACCOUNT_SID` | alerts.py | Twilio SID for WhatsApp alerts |
-| `TWILIO_AUTH_TOKEN` | alerts.py | Twilio auth token |
-| `TWILIO_WHATSAPP_FROM` | alerts.py | Twilio sender number |
 
 ### 2C. When to Update Secrets
 
 - Rotating AWS IAM keys: update both `AWS_ACCESS_KEY_ID` and
   `AWS_SECRET_ACCESS_KEY` at the same time.
 - Changing EB environment name: update `OPS_EB_ENV`.
-- After Twilio token rotation: update `TWILIO_AUTH_TOKEN`.
 - After SMTP password change: update `SMTP_PASSWORD`.
 
 ---
@@ -168,7 +164,7 @@ You cannot skip them — verify them explicitly.
 | `mechanic.current_version()` | Needs real AWS creds + EB env | Verify `OPS_EB_ENV` resolves correctly in config: `python -c "import os; os.environ['OPS_EB_ENV']=''; from ops import config; assert config.EB_ENV == 'AxtroShastraProd'"` |
 | `eb deploy` | Needs real EB environment | Verify EB CLI is installed and env name is valid |
 | Robot smoke on live site | Needs the site running | Run robot tests against local server as a proxy: `OPS_TARGET_URL=http://127.0.0.1:8000 ADMIN_KEY=test npx playwright test` (limited — no real Razorpay) |
-| Alert delivery (email/WhatsApp) | Needs real SMTP/Twilio | Verify `alerts_configured()` returns True with the secrets set: `from ops.config import alerts_configured` |
+| Alert delivery (email/WhatsApp) | Needs real SMTP | Verify `alerts_configured()` returns True with the secrets set: `from ops.config import alerts_configured` |
 | Concurrency guard | Needs GitHub Actions | Nothing to verify locally — just don't trigger two deploys |
 
 ---

@@ -1,4 +1,4 @@
-"""OTP login + session layer. Twilio Verify is not configured in the test env, so
+"""OTP login + session layer. No OTP provider is configured in the test env, so
 `auth` uses its dev-code fallback (code stored in login_otps, surfaced via
 DEMO_MODE). We exercise: request -> verify -> session cookie -> /api/me -> the
 /account dashboard -> logout, plus the guards (wrong code, expiry, gating)."""

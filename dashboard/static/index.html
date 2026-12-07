@@ -488,7 +488,7 @@ footer{margin-top:44px;font-size:12px;color:var(--mut);border-top:1px solid var(
 <h2>Report delivery log</h2>
 <p class="pageintro">Every PAID report and whether it actually reached the customer&rsquo;s WhatsApp &mdash; on the number they typed in the popup. For any that failed, a ready-to-forward message with the report links.</p>
 <div class="cards trio" id="dl-cards"></div>
-<div class="abovelink"><h3 class="serif">Paid reports &mdash; delivery status</h3><a class="xlink" href="https://console.twilio.com/us1/monitor/logs/messaging" target="_blank">&#8599; cross-check on Twilio · Messaging logs</a></div>
+<div class="abovelink"><h3 class="serif">Paid reports &mdash; delivery status</h3></div>
 <div class="twrap"><table>
 <thead><tr><th>Time</th><th>Paid via (Razorpay #)</th><th>Sent to (popup #)</th><th>Report ID</th><th>Status</th><th>Action</th></tr></thead>
 <tbody id="dl-log"><tr><td colspan="6">Loading&hellip;</td></tr></tbody>
@@ -562,7 +562,6 @@ footer{margin-top:44px;font-size:12px;color:var(--mut);border-top:1px solid var(
       <div style="display:flex;flex-direction:column;gap:12px">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <select id="topup-service" class="wbtn" style="padding:8px 10px;flex:1;min-width:140px">
-            <option value="Twilio">Twilio</option>
             <option value="Message Central">Message Central</option>
             <option value="Claude / LLM">Claude / LLM</option>
             <option value="AWS credit">AWS credit</option>
@@ -625,7 +624,7 @@ footer{margin-top:44px;font-size:12px;color:var(--mut);border-top:1px solid var(
 // fallback: when present it is appended, otherwise every request relies on the
 // same-origin cookie (credentials:'same-origin').
 var KEY = new URLSearchParams(location.search).get("key") || "";
-var STATE = { config: null, overview: null, invest: null, fwd: "", fwdHead: "", twilio: null };
+var STATE = { config: null, overview: null, invest: null, fwd: "", fwdHead: "" };
 
 // append key= only when we actually have one (cookie auth carries no key)
 function withKey(path, extra){
@@ -718,7 +717,7 @@ function chip(label, state){
 function emptyRow(cols, txt){
   return '<tr><td colspan="'+cols+'" style="color:var(--mut)">'+esc(txt)+'</td></tr>';
 }
-// server-computed wallet states (runway + sustain date + live Twilio overlay)
+// server-computed wallet states (runway + sustain date)
 function walletStates(){ return (STATE.config && STATE.config.wallet_states) || []; }
 function lowestWallet(){
   // only accounts with a KNOWN runway can be "lowest" (skip unknown balances)
@@ -853,7 +852,7 @@ function loadDeliveries(){
     var delivered = rows.filter(function(r){ return r.status==="delivered"||r.status==="read"||r.status==="sent"; }).length;
     var pending = rows.filter(function(r){ return r.status==="pending"||r.status==="failed"; }).length;
     document.getElementById("dl-cards").innerHTML =
-      cardSrc("Delivered", "Twilio", "", delivered, "of "+rows.length+" real", delivered, "ok") +
+      cardSrc("Delivered", "delivery log", "", delivered, "of "+rows.length+" real", delivered, "ok") +
       cardSrc("Awaiting send", "need manual send", "", pending, "customers paid, no report", pending?"action":"none", pending?"crit":"ok") +
       cardSrc("Delivery target", "always popup #", "", "user_phone", "never the Razorpay number", "rule", "warn") +
       (teamCount ? cardSrc("Team excluded", "hidden here", "", teamCount, "team/pass deliveries filtered out", "", "ok") : "");
@@ -1213,7 +1212,6 @@ function renderStaticTabs(){
 }
 // plain, non-technical purpose per service (jargon-free)
 var ACCOUNT_PURPOSE = {
-  "Twilio": "Pays for sending each report to WhatsApp.",
   "Message Central": "Pays for login codes texted to users (OTPs).",
   "Claude / LLM": "Pays for the AI that writes each report.",
   "AWS credit": "Pays for the servers that run the site (free promo credit)."
@@ -1255,8 +1253,7 @@ function renderMoney(c){
     var unk = w.unknown;
     var purpose = ACCOUNT_PURPOSE[w.name] || esc(w.note || "");
     // source chip: live (auto) / real / not available
-    var srcChip = w.live ? '<span class="badge b-ok">live</span>'
-                         : unk ? '<span class="badge b-warn">not available</span>'
+    var srcChip = unk ? '<span class="badge b-warn">not available</span>'
                                : '<span class="badge b-ok">real</span>';
     // auto vs manual chip
     var kindChip = w.auto ? '<span class="badge b-ok">auto</span>'
@@ -1270,7 +1267,7 @@ function renderMoney(c){
       meter = '<div class="meter"><i style="--fill:var(--'+esc(w.state)+');width:'+fill+'%"></i></div>';
       lasts = '<div class="src1"><b>lasts to '+esc(w.sustain_date||"—")+'</b> · ~'+esc(w.runway_days)+' days at today\'s use.</div>';
     }
-    // auto (Twilio) = console link; manual = in-dashboard top-up modal + console link
+    // auto = console link; manual = in-dashboard top-up modal + console link
     var link = "";
     if(w.auto && w.console){
       link = '<a class="xlink" href="'+esc(w.console)+'" target="_blank">Console &#8599;</a>';

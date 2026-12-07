@@ -79,10 +79,7 @@ product. A new product follows it by default:
   were fixed to block submission with a clear inline message instead. Any new form
   field with a "we don't actually know this" state should follow that pattern, not
   invent a silent default.
-- **WhatsApp delivery needs two templates, not one**: the real PDF-media template,
-  plus a text-only fallback for when the PDF isn't ready yet at send time
-  (`TWILIO_CONTENT_SID` / `TWILIO_CONTENT_SID_TEXT`). A new product's delivery step
-  should wire both, not just the happy-path media one.
+- **Twilio is not used any more.**
 - If a product genuinely needs a different shape (e.g. no preview, or a multi-step
   form), that's fine — but it's a deliberate exception the developer calls out
   up front, not a silent deviation.
