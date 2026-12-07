@@ -40,9 +40,8 @@ def test_pdf_route_is_gated(client):
 
 
 def test_pdf_dotext_route_matches_folder_route(client):
-    # WhatsApp's approved media template points at /report/{rid}.pdf (Twilio
-    # rejects a bare extensionless path segment like '/pdf' at template
-    # submission time). This dot-extension address must be gated the same
+    # WhatsApp's approved media template points at /report/{rid}.pdf (a media
+    # url needs a file extension). This dot-extension address must be gated the same
     # way and return byte-identical content to /report/{rid}/pdf — a past
     # regression silently dropped this route while both test suites stayed
     # green, since nothing exercised this exact URL.

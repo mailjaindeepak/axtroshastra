@@ -91,7 +91,7 @@ routine failures only alert, they never redeploy on their own. Do not set it to
 
 ### Step 0 — confirm the secrets are in place
 Check `ops/SECRETS.md` and confirm all the required GitHub secrets exist
-(especially `SMTP_*`, `TWILIO_*`, `OPS_ALERT_EMAILS`, `OPS_ALERT_WHATSAPP`, and
+(especially `SMTP_*`, `OPS_ALERT_EMAILS`, `OPS_ALERT_WHATSAPP`, and
 the AWS keycard for the deploy guard).
 
 ### Step 1 — prove the happy path

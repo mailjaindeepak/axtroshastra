@@ -645,8 +645,7 @@ def install(app, ctx):
     def admin_config(request: Request, key: str = ""):
         _gate(request, key)
         # Placeholder values for tabs with no live source yet (see config.py),
-        # PLUS server-computed wallet states (runway + sustain date, live Twilio
-        # overlaid) and today's date — so the UI never has to compute dates.
+        # PLUS server-computed wallet states (runway + sustain date) and today's date — so the UI never has to compute dates.
         today = datetime.utcnow().date().isoformat()
         cfg = dict(CONFIG)
         cfg["wallet_states"] = money.wallet_states(today=today)
@@ -666,14 +665,6 @@ def install(app, ctx):
         llm["recent"] = llm_recent
         cfg["llm"] = llm
         return JSONResponse({"config": cfg, "site_base": SITE_BASE})
-
-    @app.get("/api/admin/twilio_balance")
-    def admin_twilio_balance(request: Request, key: str = ""):
-        """Live Twilio account balance (cached ~10 min, never raises). On
-        failure/missing creds returns {"live": False, ...} and the UI falls back
-        to the config value."""
-        _gate(request, key)
-        return providers.twilio_balance()
 
     @app.get("/api/admin/payments")
     def admin_payments(request: Request, key: str = ""):

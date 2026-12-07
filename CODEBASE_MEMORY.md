@@ -34,8 +34,8 @@ Three products, all built on one deterministic astronomy engine:
 - **Determinism is a core value.** The astrology is pure calculation (Swiss Ephemeris + classical tables); LLMs are explicitly excluded from the engine. Content maps are hand-authored data.
 - **Birth-time uncertainty is modeled** via time_quality tiers: `T0` exact, `T1` approx ±45m, `T2` time-band, `T3` unknown. Lower confidence falls back to **Chandra lagna** (Moon sign) instead of ascendant, widens window padding, and caps grades at "Moderate".
 - **Storage:** SQLite (`DB_PATH`, default `./data/reports.db`, mount a volume). Two tables: `reports` and `passes`. Thread-locked writes.
-- **Deploy:** `Procfile` runs `uvicorn api:app`; Railway/Render style. Secrets (Razorpay keys, webhook secret, Twilio, STATS_KEY, PUBLIC_BASE_URL) via env vars only.
-- **Dependencies** (`requirements.txt`): fastapi, uvicorn, pyswisseph 2.10, pydantic 2, razorpay 1.4, twilio.
+- **Deploy:** `Procfile` runs `uvicorn api:app`; Railway/Render style. Secrets (Razorpay keys, webhook secret, STATS_KEY, PUBLIC_BASE_URL) via env vars only.
+- **Dependencies** (`requirements.txt`): fastapi, uvicorn, pyswisseph 2.10, pydantic 2, razorpay 1.4.
 
 ## Notable code smells / TODOs spotted
 - `api.py` has a duplicated `PAGES_DIR = ...` line and defines `STATS_KEY` **after** the `make_pass` route that uses it (works because it's read at call time, but fragile ordering).

@@ -16,6 +16,7 @@ import mulank_fulfilment as mf
 import mulank_payment as mp
 import mulank_recovery as mrec
 import mulank_routes
+import whatsapp_sender
 import numerology
 import numerology_report as R
 import payments_v2
@@ -603,17 +604,16 @@ def test_failed_payment_leaves_it_locked_and_a_retry_then_succeeds_once(client, 
     assert _verify(client, rz, oid).json()["ok"] is True and _paid(rid)
     assert _verify(client, rz, oid).status_code == 200 and _payment_rows(rid)[1] == 1     # a repeated confirmation never charges or fulfils twice
 
-def test_whatsapp_link_is_sent_once_after_the_report_is_ready_and_only_when_configured(client, rz, eligible, pdfs, fulfilled, monkeypatch):
+def test_whatsapp_link_is_sent_once_after_the_report_is_ready_and_only_when_a_sender_accepts(client, rz, eligible, pdfs, fulfilled, monkeypatch):
     sent = []
-    monkeypatch.setattr(mf, "_send_wa", lambda phone, name, link: sent.append((phone, name, link)))
+    monkeypatch.setattr(whatsapp_sender, "send_whatsapp", lambda phone, *, text=None, pdf_url=None, rid=None: sent.append((phone, text)) or True)
+    monkeypatch.setattr(api, "PUBLIC_BASE_URL", "")
     rid, oid = _make(client)
-    assert _verify(client, rz, oid).json()["ok"] is True and not sent                      # not configured: nothing is sent
+    assert _verify(client, rz, oid).json()["ok"] is True and not sent                      # no public base url: nothing is sent
     rid2, oid2 = _make(client, name="Asha Rao")
-    for k, v in (("TWILIO_SID", "AC1"), ("TWILIO_TOKEN", "t"), ("TWILIO_FROM", "whatsapp:+10000000000"), ("TWILIO_CONTENT_SID_TEXT", "HXtext"),
-                 ("PUBLIC_BASE_URL", "https://www.axtroshastra.com")):
-        monkeypatch.setattr(api, k, v, raising=False)
+    monkeypatch.setattr(api, "PUBLIC_BASE_URL", "https://www.axtroshastra.com")
     assert _verify(client, rz, oid2).json()["ok"] is True
-    assert len(sent) == 1 and sent[0][1] == "Asha Rao" and sent[0][2] == f"https://www.axtroshastra.com/en/numerology/report/{rid2}"
+    assert len(sent) == 1 and "Asha Rao" in sent[0][1] and sent[0][1].endswith(f"https://www.axtroshastra.com/en/numerology/report/{rid2}")
     mf.run_fulfilment(rid2); mf.run_fulfilment(rid2); client.get(f"/en/numerology/report/{rid2}.pdf")
     assert len(sent) == 1                                                                   # once, however often fulfilment runs
     assert _state(rid2).get("wa") and "+91" not in str(_state(rid2))                         # the state records that it was sent, not the number

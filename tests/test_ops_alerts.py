@@ -1,39 +1,14 @@
 """ops.alerts — the notification layer must NEVER raise, must gate cleanly when
-unconfigured, and must fan out to email + WhatsApp when configured.
+unconfigured, and send by email only (the WhatsApp step is a quiet no-op).
 
 (Flat filename on purpose: a tests/ops/ subdir would shadow the `ops` source
 package on pytest's import path.)"""
-import sys
-import types
-
 import ops.config as config
 import ops.alerts as alerts
 
 
-def _install_fake_twilio(calls):
-    """Install a fake twilio.rest module so tests don't need the real package.
-    Returns a list that collects every messages.create(**kw) call."""
-
-    class _Msgs:
-        def create(self, **kw):
-            calls.append(kw)
-
-    class _Client:
-        def __init__(self, *a, **k):
-            self.messages = _Msgs()
-
-    mod = types.ModuleType("twilio")
-    rest = types.ModuleType("twilio.rest")
-    rest.Client = _Client
-    mod.rest = rest
-    sys.modules["twilio"] = mod
-    sys.modules["twilio.rest"] = rest
-    return _Client
-
-
 def test_send_alert_noop_when_unconfigured(monkeypatch):
-    for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "TWILIO_SID",
-              "TWILIO_TOKEN", "TWILIO_WHATSAPP_FROM"):
+    for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"):
         monkeypatch.setattr(config, k, "")
     monkeypatch.setattr(config, "ALERT_EMAILS", [])
     monkeypatch.setattr(config, "ALERT_WHATSAPP", [])
@@ -68,51 +43,23 @@ def test_email_alert_sends_when_configured(monkeypatch):
     assert "Axtroshastra ops" in sent["subject"]
 
 
-def test_whatsapp_alert_best_effort(monkeypatch):
-    monkeypatch.setattr(config, "TWILIO_SID", "AC_test")
-    monkeypatch.setattr(config, "TWILIO_TOKEN", "tok")
-    monkeypatch.setattr(config, "TWILIO_WHATSAPP_FROM", "whatsapp:+15550000000")
+def test_whatsapp_alert_is_a_quiet_noop(monkeypatch, caplog):
     monkeypatch.setattr(config, "ALERT_WHATSAPP", ["+919999999999"])
     monkeypatch.setattr(config, "SMTP_HOST", "")
-
-    calls = []
-    _install_fake_twilio(calls)
-    res = alerts.send_alert("Robot customer failed", "unlock step 404", "warning")
-    assert res == {"email": False, "whatsapp": True}
-    assert calls and calls[0]["to"] == "whatsapp:+919999999999"
+    with caplog.at_level("DEBUG"):
+        res = alerts.send_alert("Robot customer failed", "unlock step 404", "warning")
+    assert res == {"email": False, "whatsapp": False}
+    assert not [r for r in caplog.records if r.levelname in ("ERROR", "WARNING", "CRITICAL")]
 
 
-def test_whatsapp_bare_number_gets_prefix(monkeypatch):
-    """When TWILIO_WHATSAPP_FROM is a bare phone number (no 'whatsapp:' prefix),
-    the sender must still get the prefix before calling Twilio — otherwise
-    Twilio rejects the from_ and the message silently fails."""
-    monkeypatch.setattr(config, "TWILIO_SID", "AC_test")
-    monkeypatch.setattr(config, "TWILIO_TOKEN", "tok")
-    monkeypatch.setattr(config, "TWILIO_WHATSAPP_FROM", "+15550000000")  # bare!
-    monkeypatch.setattr(config, "ALERT_WHATSAPP", ["+919999999999"])
+def test_alerts_configured_is_email_only(monkeypatch):
+    monkeypatch.setattr(config, "ALERT_EMAILS", [])
     monkeypatch.setattr(config, "SMTP_HOST", "")
-
-    calls = []
-    _install_fake_twilio(calls)
-    res = alerts.send_alert("Test alert", "bare number test", "warning")
-    assert res["whatsapp"] is True
-    assert calls[0]["from_"] == "whatsapp:+15550000000"
-    assert calls[0]["to"] == "whatsapp:+919999999999"
-
-
-def test_whatsapp_prefixed_number_not_doubled(monkeypatch):
-    """When TWILIO_WHATSAPP_FROM already has 'whatsapp:', it must NOT be doubled
-    to 'whatsapp:whatsapp:...'."""
-    monkeypatch.setattr(config, "TWILIO_SID", "AC_test")
-    monkeypatch.setattr(config, "TWILIO_TOKEN", "tok")
-    monkeypatch.setattr(config, "TWILIO_WHATSAPP_FROM", "whatsapp:+15550000000")
     monkeypatch.setattr(config, "ALERT_WHATSAPP", ["+919999999999"])
-    monkeypatch.setattr(config, "SMTP_HOST", "")
-
-    calls = []
-    _install_fake_twilio(calls)
-    alerts.send_alert("Test", "prefix test", "info")
-    assert calls[0]["from_"] == "whatsapp:+15550000000"
+    assert config.alerts_configured() is False
+    monkeypatch.setattr(config, "ALERT_EMAILS", ["dev@example.com"])
+    monkeypatch.setattr(config, "SMTP_HOST", "smtp.example.com")
+    assert config.alerts_configured() is True
 
 
 def test_send_alert_never_raises_on_broken_smtp(monkeypatch):

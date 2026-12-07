@@ -233,7 +233,7 @@ UNIT 3: CI + Deploy Guard (ci.yml — one workflow, one button)
 | File | Runs on | Purpose |
 |------|---------|---------|
 | `ops/config.py` | GitHub | All settings from env vars |
-| `ops/alerts.py` | GitHub | Email (SMTP) + WhatsApp (Twilio) |
+| `ops/alerts.py` | GitHub | Email (SMTP) + WhatsApp (placeholder, sends nothing) |
 | `ops/watcher.py` | GitHub | Health checks over HTTP |
 | `ops/mechanic.py` | GitHub | Remediate or rollback |
 | `ops/history.py` | GitHub | Append-only event log |
@@ -244,4 +244,4 @@ UNIT 3: CI + Deploy Guard (ci.yml — one workflow, one button)
 
 1. **Never raises** — every function catches its own errors and returns a value
 2. **Always alerts** — every action (success or failure) notifies humans
-3. **No new dependencies** — stdlib only (urllib, smtplib, subprocess) + optional twilio
+3. **No new dependencies** — stdlib only (urllib, smtplib, subprocess)

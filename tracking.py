@@ -20,7 +20,7 @@ DEDUPLICATION (so a sale is counted ONCE when both the browser and server fire)
     * GA4  : transaction_id = report id. The browser gtag already sends
              transaction_id: REPORT_ID; GA4 auto-dedups purchase on it.
 
-ACTIVATION (owner's step — set these on Elastic Beanstalk, like the Twilio keys)
+ACTIVATION (owner's step — set these on Elastic Beanstalk)
     META_CAPI_TOKEN    Meta Events Manager -> Pixel -> Settings -> Conversions
                        API -> Generate access token
     GA4_API_SECRET     GA4 Admin -> Data Streams -> (stream) -> Measurement

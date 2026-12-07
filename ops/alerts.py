@@ -4,9 +4,7 @@ Two channels:
   * EMAIL (SMTP) — the RELIABLE channel. A monitoring system must not depend on
     the thing it monitors, and it must not depend on WhatsApp (the very channel
     that has broken before). So email is primary.
-  * WHATSAPP (Twilio) — BEST-EFFORT. Free-form WhatsApp only delivers inside a
-    24h session window (or via an approved template), and our WhatsApp sender
-    has had outages, so treat WhatsApp alerts as a bonus, never the guarantee.
+  * WHATSAPP — placeholder. No sender is configured, so it never sends.
 
 Runs OUTSIDE the app (GitHub Actions), sends directly, and NEVER raises — it
 returns a per-channel result dict so the caller can log what got through.
@@ -44,26 +42,8 @@ def _email(subject, body):
 
 
 def _whatsapp(text):
-    if not (config.TWILIO_SID and config.TWILIO_TOKEN and config.TWILIO_WHATSAPP_FROM and config.ALERT_WHATSAPP):
-        return False
-    sent = False
-    try:
-        from twilio.rest import Client
-        client = Client(config.TWILIO_SID, config.TWILIO_TOKEN)
-        sender = config.TWILIO_WHATSAPP_FROM
-        if not sender.startswith("whatsapp:"):
-            sender = f"whatsapp:{sender}"
-        for to in config.ALERT_WHATSAPP:
-            num = to if to.startswith("+") else "+" + to
-            try:
-                client.messages.create(from_=sender,
-                                        to=f"whatsapp:{num}", body=text)
-                sent = True
-            except Exception as e:
-                log.error("whatsapp alert to %s failed: %s", num, e)
-    except Exception as e:
-        log.error("whatsapp alert init failed: %s", e)
-    return sent
+    """No WhatsApp sender is configured, so this does nothing (quietly, no error)."""
+    return False
 
 
 def send_alert(subject: str, body: str, severity: str = "warning") -> dict:

@@ -43,9 +43,6 @@ jobs:
       SMTP_USER:             ${{ secrets.SMTP_USER }}
       SMTP_PASSWORD:         ${{ secrets.SMTP_PASSWORD }}
       SMTP_FROM:             ${{ secrets.SMTP_FROM }}
-      TWILIO_ACCOUNT_SID:    ${{ secrets.TWILIO_ACCOUNT_SID }}
-      TWILIO_AUTH_TOKEN:     ${{ secrets.TWILIO_AUTH_TOKEN }}
-      TWILIO_WHATSAPP_FROM:  ${{ secrets.TWILIO_WHATSAPP_FROM }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -54,7 +51,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: pip install --quiet awsebcli awscli twilio
+      - run: pip install --quiet awsebcli awscli
 
       # 1) The version that is live RIGHT NOW is our PRE-DEPLOY rollback target.
       #    Captured BEFORE we deploy so that, if the new version turns out bad,

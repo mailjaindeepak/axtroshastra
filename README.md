@@ -65,7 +65,7 @@ pytest -q
 ## Configuration
 
 All configuration is via environment variables — see [`.env.example`](.env.example)
-for the full list. Secrets (Razorpay keys, webhook secret, Twilio, `STATS_KEY`) must
+for the full list. Secrets (Razorpay keys, webhook secret, `STATS_KEY`) must
 **only** be set via env, never committed.
 
 ## Deployment

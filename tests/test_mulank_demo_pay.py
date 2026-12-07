@@ -26,6 +26,7 @@ import payments
 import pdfgen
 import reports_v2
 import tracking
+import whatsapp_sender
 
 SECRET = "rzp_key_secret_demo_pay_test"
 _seq = itertools.count(1)
@@ -178,11 +179,9 @@ def mulank_tracking_run(rid):
 
 def test_a_demo_unlock_never_messages_the_number_on_the_report_but_a_real_payment_does(client, rz, eligible, monkeypatch):
     sent = []
-    monkeypatch.setattr(mulank_fulfilment, "_send_wa", lambda phone, name, link: sent.append((phone, link)))
+    monkeypatch.setattr(whatsapp_sender, "send_whatsapp", lambda phone, *, text=None, pdf_url=None, rid=None: sent.append((phone, text)) or True)
     monkeypatch.setattr(pdfgen, "get_cached", lambda rid: b"%PDF-1.4 cached")     # skip rendering: this test is about the message
-    for name, val in (("TWILIO_SID", "sid"), ("TWILIO_TOKEN", "tok"), ("TWILIO_FROM", "whatsapp:+10000000000"), ("TWILIO_CONTENT_SID_TEXT", "HX1"),
-                      ("PUBLIC_BASE_URL", "https://example.test")):
-        monkeypatch.setattr(api, name, val)
+    monkeypatch.setattr(api, "PUBLIC_BASE_URL", "https://example.test")
     demo, _ = _lead(client)
     client.post(f"/api/_demo_pay/{demo}")                                         # the real fulfilment runs after the response
     assert mulank_fulfilment.get_state(_rec(demo)["payload"]).get("status") == "ready" and sent == []

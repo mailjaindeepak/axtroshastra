@@ -292,23 +292,6 @@ def test_otp_log_update_with_attempts():
     assert match[0]["attempts"] == 5
 
 
-# 13. Twilio live balance endpoint (gated, never raises) ----------------------
-def test_twilio_balance_requires_key(client):
-    assert client.get("/api/admin/twilio_balance").status_code == 403
-
-
-def test_twilio_balance_degrades_without_creds(client, monkeypatch):
-    # no TWILIO creds in the test env -> live:False, note, never a 500
-    monkeypatch.delenv("TWILIO_ACCOUNT_SID", raising=False)
-    monkeypatch.delenv("TWILIO_AUTH_TOKEN", raising=False)
-    import dashboard.providers as _p
-    _p._twilio_cache["data"] = None  # bypass any cache from a prior call
-    r = client.get(f"/api/admin/twilio_balance?key={KEY}")
-    assert r.status_code == 200
-    body = r.json()
-    assert body["live"] is False
-    assert "note" in body
-
 
 # 14. Cookie login flow: secret path + signed session cookie ------------------
 def _fresh_client():
@@ -407,10 +390,7 @@ def test_config_wallet_states_carry_sustain_dates(client):
         if not w["unknown"]:
             assert w["sustain_date"], f"{w['name']} should have a sustain date"
             assert w["sustain_date"].startswith("~")
-    # Twilio is the auto-updating one; the rest are manual top-ups
-    twilio = next(w for w in states if w["name"] == "Twilio")
-    assert twilio["auto"] is True
-    assert any(w["auto"] is False for w in states if w["name"] != "Twilio")
+    assert any(w["auto"] is False for w in states)             # manual top-up wallets
 
 
 def test_overview_revenue_7d_uses_real_db_revenue(client):
@@ -447,7 +427,7 @@ def test_low_wallet_triggers_critical_alert(monkeypatch):
     })
     res = money.check_low_balances(
         lambda subject, body, severity: calls.append((subject, body, severity)),
-        today="2026-08-08", twilio=None)
+        today="2026-08-08")
     assert res["alerted"] == "critical"
     assert len(calls) == 1
     subject, body, severity = calls[0]
@@ -464,7 +444,7 @@ def test_healthy_wallets_do_not_alert(monkeypatch):
                      "runway_days": 900, "console": ""}]
     })
     res = money.check_low_balances(lambda *a: calls.append(a),
-                                   today="2026-08-08", twilio=None)
+                                   today="2026-08-08")
     assert res["alerted"] is None and calls == []
 
 
@@ -512,7 +492,7 @@ def test_ledger_add_and_list(client):
 
 def test_ledger_rejects_invalid_entry_type(client):
     r = client.post(f"/api/admin/ledger?key={KEY}",
-                    json={"service": "Twilio", "entry": "refund", "amount": "$5"})
+                    json={"service": "Claude / LLM", "entry": "refund", "amount": "$5"})
     assert r.status_code == 422
 
 
@@ -567,11 +547,11 @@ def test_customer_empty_query_includes_pay_phone_only(client):
 # 21. Ledger entries appear in the config endpoint response ----------------------
 def test_ledger_entries_appear_in_config(client):
     client.post(f"/api/admin/ledger?key={KEY}",
-                json={"service": "Twilio", "entry": "deposit",
+                json={"service": "Claude / LLM", "entry": "deposit",
                       "amount": "$20", "date": "2026-08-09"})
     cfg = client.get(f"/api/admin/config?key={KEY}").json()["config"]
     ledger = cfg.get("spend_revenue", {}).get("ledger", [])
-    assert any(e["service"] == "Twilio" and e["amount"] == "$20" for e in ledger)
+    assert any(e["service"] == "Claude / LLM" and e["amount"] == "$20" for e in ledger)
 
 
 # 22. LLM log: write, read, stats, config merge --------------------------------
