@@ -32,7 +32,12 @@ def _rzp():
     if not (key and secret):
         return None
     import razorpay
-    return razorpay.Client(auth=(key, secret))
+    client = razorpay.Client(auth=(key, secret))
+    from dbcompat import env_seconds
+    timeout = env_seconds("RZP_TIMEOUT_S", 10)
+    orig = client.session.request
+    client.session.request = lambda *a, **k: orig(*a, **{"timeout": timeout, **k})
+    return client
 
 
 def configured() -> bool:
