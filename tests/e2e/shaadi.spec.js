@@ -66,9 +66,9 @@ test('City autosuggest: opens directly under the input, above the helper, no loc
 });
 
 test('Language: /en/marriage by default; toggle links to the Hindi page and back', async ({ page }) => {
-  // English landing by default, with EN marked active in the URL toggle.
+  // English landing by default, with ENG marked active in the URL toggle.
   await expect(page.locator('h1')).toContainText(/married/i);
-  await expect(page.locator('#axlang a.on')).toHaveText('EN');
+  await expect(page.locator('#axlang a.on')).toHaveText('ENG');
   // The हिंदी control is a link to the Devanagari page (not a client-side text swap).
   const hiLink = page.locator('#axlang a', { hasText: 'हिंदी' });
   await expect(hiLink).toHaveAttribute('href', '/hi/marriage');
