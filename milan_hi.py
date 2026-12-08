@@ -580,7 +580,7 @@ def _flip_lang_toggle(html: str) -> str:
     if not m or '/en/compatibility' not in m.group(0):
         return html
     new = ('<div id="axlang" data-axlang="hi">'
-           '<a href="/en/compatibility" hreflang="en">EN</a>'
+           '<a href="/en/compatibility" hreflang="en">ENG</a>'
            '<a class="on" href="/hi/compatibility" aria-current="page">हिंदी</a></div>')
     return html[:m.start()] + new + html[m.end():]
 
