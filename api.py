@@ -1228,15 +1228,50 @@ def _inject_taboola(html: str) -> str:
 def _inject_tracking(html: str) -> str:
     """All analytics for a served page: GA4 + Meta + Clarity, then Google Ads
     conversion bridge, then OAIQ, then X pixel, then LinkedIn, then our
-    first-party beacon, then Taboola.
+    first-party beacon, then Taboola, then tawk.to live chat.
 
     Order matters — the Google Ads bridge wraps gtag (must exist first); LinkedIn
     goes in after the Meta block so its funnel bridge is parsed after window.fbq
     exists; X wraps gtag too, so it also needs gtag defined first; the
     beacon goes in LAST of the wrapping scripts so it wraps the gtag defined by
     _inject_ga_meta_clarity (or hardcoded in the page). Taboola is standalone
-    (no wrapping) so it goes after the beacon."""
-    return _inject_taboola(_inject_beacon(_inject_linkedin(_inject_x_pixel(_inject_oaiq(_inject_gads_conversion(_inject_ga_meta_clarity(html)))))))
+    (no wrapping) so it goes after the beacon. tawk.to is a body-end widget,
+    independent of the analytics chain."""
+    return _inject_tawk(_inject_taboola(_inject_beacon(_inject_linkedin(_inject_x_pixel(_inject_oaiq(_inject_gads_conversion(_inject_ga_meta_clarity(html))))))))
+
+
+_TAWK_SCRIPT = (
+    '<!--Start of Tawk.to Script-->\n'
+    '<script type="text/javascript">\n'
+    'var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();\n'
+    '(function(){\n'
+    'var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];\n'
+    's1.async=true;\n'
+    "s1.src='https://embed.tawk.to/6b17fb2338747341d01be30c/1k9aqq1lp';\n"
+    "s1.charset='UTF-8';\n"
+    "s1.setAttribute('crossorigin','*');\n"
+    's0.parentNode.insertBefore(s1,s0);\n'
+    '})();\n'
+    '</script>\n'
+    '<!--End of Tawk.to Script-->\n'
+)
+
+
+def _inject_tawk(html: str) -> str:
+    """Add tawk.to live chat widget before </body>. Idempotent: skips pages
+    that already have the tawk.to snippet. Never raises."""
+    try:
+        if not html or "tawk.to" in html:
+            return html
+        import re
+        new_html, n = re.subn(
+            r"(</body>)", _TAWK_SCRIPT + r"\1",
+            html, count=1, flags=re.IGNORECASE,
+        )
+        return new_html if n else html
+    except Exception as e:
+        logger.error("[tawk] injection failed: %s", e)
+        return html
 
 
 _FOOTER_DISCLAIMER_EN = (
