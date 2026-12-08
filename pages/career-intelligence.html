@@ -887,7 +887,7 @@ fbq('track', 'PageView');
     </div>
     <div class="ps-modal-foot">
       <a class="ps-modal-dl" href="/static/career-intel-sample.pdf?v=7" target="_blank" rel="noopener">Download full sample (PDF)</a>
-      <button type="button" class="ps-modal-buy" id="sampleModalBuy">Get my report &mdash; <s style="opacity:.7;font-weight:600">₹999</s> ₹299</button>
+      <button type="button" class="ps-modal-buy" id="sampleModalBuy">Get my report &mdash; <s style="opacity:.7;font-weight:600">₹999</s> ₹499</button>
     </div>
   </div>
 </div>
@@ -1491,7 +1491,7 @@ async function startPayment(){
   if(order.error === 'invalid_pass'){ alert('This free-pass link has already been used or is invalid.'); return; }
   try{ localStorage.setItem('axtro_rid', REPORT_ID); }catch(e){}
   if(window.fbq) fbq('track','InitiateCheckout');
-  if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:299});
+  if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:499});
   var rzp = new Razorpay({
     key: order.key_id, order_id: order.razorpay_order_id,
     amount: order.amount, currency: order.currency,
@@ -1519,8 +1519,8 @@ async function awaitReport(){
     var d = await r.json();
     if(d.paid){
       if(!window.FREE_UNLOCK){
-        if(window.fbq) fbq('track','Purchase',{value:299,currency:'INR'},{eventID:REPORT_ID});
-        if(window.gtag) gtag('event','purchase',{transaction_id:REPORT_ID,currency:'INR',value:299});
+        if(window.fbq) fbq('track','Purchase',{value:499,currency:'INR'},{eventID:REPORT_ID});
+        if(window.gtag) gtag('event','purchase',{transaction_id:REPORT_ID,currency:'INR',value:499});
         if(window.oaiq) oaiq('measure','order_created',{type:'contents'});
       }
       setTimeout(function(){ location.href = '/report/' + REPORT_ID; }, 500);
@@ -1528,7 +1528,7 @@ async function awaitReport(){
     }
     await new Promise(function(res){ setTimeout(res, 2000); });
   }
-  btn.innerHTML = 'Unlock My Full Career Report <span style="opacity:.75;font-weight:600">&mdash; <s>₹999</s> ₹299</span>'; btn.disabled = false;
+  btn.innerHTML = 'Unlock My Full Career Report <span style="opacity:.75;font-weight:600">&mdash; <s>₹999</s> ₹499</span>'; btn.disabled = false;
   alert('Payment is processing — please refresh the page in a minute. Your report will be ready.');
 }
 

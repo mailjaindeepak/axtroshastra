@@ -390,7 +390,7 @@ DEMO_MODE = demo_guard.enforce(os.getenv("DEMO_MODE") == "1")   # forced OFF whe
 STATS_KEY = os.getenv("STATS_KEY", "")    # gates /api/stats and /api/make_pass admin routes
 PRICE_PAISE = 49900                       # ₹499 — server-side only, never trust client
 MILAN_PRICE_PAISE = 24900                 # ₹249 — milan landing price (/milan and /match funnels)
-CAREER_INTEL_PRICE_PAISE = 29900          # ₹299 — Career Intelligence report
+CAREER_INTEL_PRICE_PAISE = 49900          # ₹499 — Career Intelligence report
 CAREER_INTEL_V2_PRICE_PAISE = 49900       # ₹499 — Career Intelligence v2
 VYAPAR_PRICE_PAISE = 19900                # ₹199 — Business Growth (vyapar)
 _MILAN_VARIANTS = ("/milan", "/match", "/en/compatibility", "/hi/compatibility")

@@ -114,12 +114,11 @@ def test_career_intelligence_best_environment_matches_report_map(client):
     assert teaser["best_environment"] == NEED_BY_DIM[teaser["top_dimension"]]
 
 
-def test_career_intelligence_price_is_299(client):
-    """Server-side price for this product is ₹299 (29900 paise), regardless of
-    the client — distinct from the base ₹499 products' price point."""
+def test_career_intelligence_price_is_499(client):
+    """Server-side price for this product is ₹499 (49900 paise)."""
     rec = {"payload": {"product": "career_intelligence",
                        "meta": {"variant": "/en/career-intelligence"}}}
-    assert api._order_amount_paise(rec) == 29900
+    assert api._order_amount_paise(rec) == 49900
 
 
 def test_career_intelligence_varies_by_birth_data(client):
