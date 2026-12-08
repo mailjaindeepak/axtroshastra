@@ -12,6 +12,8 @@ import os
 import re
 from datetime import datetime, timedelta, timezone
 
+from dashboard import store as _dash   # ONE definition of robot/test names + email normalising (CLAUDE.md section 13)
+
 # ---- tunables --------------------------------------------------------------
 INTERVAL_MIN = 15   # window width AND clock grid (job runs on this grid)
 DELAY_MIN = 15      # wait after checkout start before reminding
@@ -100,31 +102,48 @@ def _scope_sql():
     return "(" + " OR ".join(parts) + ")", params
 
 
-def find_abandoned(conn, start, end, limit=50):
-    """One dict per REPORT with a 'created' payment in [start, end) that was never
-    paid, never reminded, has a phone, and is an in-scope funnel. Never touches
-    reports.report_data. Phone = users.country_code + mobile (same as
-    db/reports_v2.py user_phone). Name = report_subjects role 'self', else None.
-    Not filtered here: team numbers (use is_team_or_test_number) or unmapped links."""
+def find_abandoned(conn, start, end, limit=500):
+    """One dict per PERSON (their latest abandoned report) with a 'created' payment in
+    [start, end) who never paid, was never reminded, has a phone, and is an in-scope funnel.
+    Never touches reports.report_data. Phone = the REPORT OWNER's number (reports.user_id, i.e.
+    the number attached at the latest order, never a payment row's older user). Name = the
+    'self' report_subjects name, else None. Excluded here: any person with a captured payment
+    on ANY report, any person already in winback_sent, a report with newer payment activity
+    (still checking out), blocked/deleted users, and robot/test names (dashboard.store).
+    Not filtered here: team numbers/emails (run_once) or unmapped links."""
     scope, sparams = _scope_sql()
+    robot = " OR ".join(["rs.name LIKE %s"] * len(_dash._ROBOT_NAME_PATTERNS))
     sql = (
-        "SELECT r.id, r.product, r.variant, r.lang, MAX(u.country_code), MAX(u.mobile), "
+        "SELECT r.id, r.product, r.variant, r.lang, MAX(u.country_code), MAX(u.mobile), MAX(u.email), "
         "MIN(s.name), "
         "(SELECT c.amount_paise FROM payments c WHERE c.report_id=r.id AND c.status='created' "
         " ORDER BY c.created_at DESC, c.id DESC LIMIT 1), MAX(p.created_at) "
-        "FROM payments p JOIN reports r ON r.id=p.report_id JOIN users u ON u.id=p.user_id "
+        "FROM payments p JOIN reports r ON r.id=p.report_id JOIN users u ON u.id=r.user_id "
         "LEFT JOIN report_subjects s ON s.report_id=r.id AND s.role='self' "
         "WHERE p.status='created' AND p.created_at >= %s AND p.created_at < %s "
         "AND r.status<>'paid' AND u.status='active' AND u.mobile<>'' AND " + scope + " "
-        "AND NOT EXISTS (SELECT 1 FROM payments x WHERE x.report_id=p.report_id AND x.status='captured') "
-        "AND NOT EXISTS (SELECT 1 FROM winback_sent w WHERE w.report_id=p.report_id) "
+        "AND NOT EXISTS (SELECT 1 FROM payments n WHERE n.report_id=r.id AND n.created_at >= %s) "
+        "AND NOT EXISTS (SELECT 1 FROM payments x WHERE x.user_id=u.id AND x.status='captured') "
+        "AND NOT EXISTS (SELECT 1 FROM winback_sent w JOIN reports r2 ON r2.id=w.report_id "
+        "                WHERE r2.user_id=u.id) "
+        "AND NOT EXISTS (SELECT 1 FROM report_subjects rs WHERE rs.report_id=r.id AND (" + robot + ")) "
         "GROUP BY r.id ORDER BY MAX(p.created_at), r.id LIMIT %s")
+    params = (start, end, *sparams, end, *_dash._ROBOT_NAME_PATTERNS, int(limit))
     with conn.cursor() as cur:
-        cur.execute(sql, (start, end, *sparams, int(limit)))
+        cur.execute(sql, params)
         rows = cur.fetchall()
-    return [{"report_id": r[0], "product": r[1], "variant": r[2], "lang": r[3],
-             "phone": f"{r[4] or ''}{r[5] or ''}", "first_name": ((r[6] or "").split() or [None])[0],
-             "amount_paise": r[7], "created_at": r[8]} for r in rows]
+    out = {}
+    for r in rows:                       # one message per PERSON: keep their latest report
+        d = {"report_id": r[0], "product": r[1], "variant": r[2], "lang": r[3],
+             "phone": f"{r[4] or ''}{r[5] or ''}", "email": r[6],
+             "first_name": ((r[7] or "").split() or [None])[0],
+             "amount_paise": r[8], "created_at": r[9]}
+        if d["phone"] not in out or d["created_at"] >= out[d["phone"]]["created_at"]:
+            out[d["phone"]] = d
+    res = sorted(out.values(), key=lambda d: (d["created_at"], d["report_id"]))
+    for d in res:
+        d["_capped"] = len(rows) >= int(limit)
+    return res
 
 
 # ---- claim / record (table: db/winback_sent.sql) ---------------------------
@@ -145,22 +164,29 @@ def mark(conn, report_id, status, note=None):
 
 
 # ---- one window, end to end ------------------------------------------------
-def run_once(conn, send, base_url, *, template, now=None, team_phones=(), limit=50) -> dict:
-    """Handle ONE window: for each abandoned report, claim it (the primary key stops a double
-    send), send the approved template, record the outcome. Commits. Never raises for a
-    single bad send. send(phone, template, [first_name, link], rid=) -> bool (False = quiet skip).
-    Team/test numbers and funnels with no page are skipped WITHOUT claiming."""
+def run_once(conn, send, base_url, *, template, now=None, team_phones=(), team_emails=(),
+             limit=500) -> dict:
+    """Handle ONE window: for each abandoned person, claim their report (the primary key stops a
+    double send), send the approved template, record the outcome. Commits. Never raises for a single
+    bad send. send(phone, template, [first_name, link], rid=) -> bool (False = quiet skip).
+    Team/test numbers, team emails and funnels with no page are skipped WITHOUT claiming.
+    n["capped"] is True when the finder hit `limit` (more people may exist than were handled).
+    ponytail: the limit is per window and a window is never revisited; 500 per 15 min is far above
+    real volume (~7 abandoned checkouts a day), so this only flags, it does not loop."""
     start, end = window(now)
-    n = {"found": 0, "sent": 0, "skipped": 0, "failed": 0}
+    n = {"found": 0, "sent": 0, "skipped": 0, "failed": 0, "capped": False}
+    team_emails = {_dash.norm_email(e) for e in team_emails}
     for c in find_abandoned(conn, start, end, limit):
         n["found"] += 1
+        n["capped"] = n["capped"] or c.get("_capped", False)
         link = build_link(base_url, c["product"], c["variant"], c["lang"], c["report_id"])
-        if not link or is_team_or_test_number(c["phone"], team_phones):
+        if (not link or is_team_or_test_number(c["phone"], team_phones)
+                or (c.get("email") and _dash.norm_email(c["email"]) in team_emails)):
             n["skipped"] += 1
             continue
         if not claim(conn, c["report_id"]):
             continue                              # someone else (or an earlier run) has it
-        conn.commit()
+        conn.commit()                             # the claim must be durable BEFORE we send
         try:
             ok = send(c["phone"], template, [c["first_name"] or "ji", link], rid=c["report_id"])
             mark(conn, c["report_id"], "sent" if ok else "skipped", None if ok else "sender declined")

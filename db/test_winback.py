@@ -167,7 +167,7 @@ def test_run_once_sends_once_then_never_again(wb):
     def send(phone, template, params, rid=None):
         calls.append((phone, template, params, rid)); return True
     n = winback.run_once(wb, send, "https://x.com", template="tpl", now=NOW)
-    assert n == {"found": 1, "sent": 1, "skipped": 0, "failed": 0}
+    assert n == {"found": 1, "sent": 1, "skipped": 0, "failed": 0, "capped": False}
     assert calls == [("+919300000001", "tpl", ["Asha", f"https://x.com/en/life-blueprint?rid={rid}"], rid)]
     assert _status(wb, rid) == "sent"
     again = winback.run_once(wb, send, "https://x.com", template="tpl", now=NOW)   # same window, rerun
@@ -193,6 +193,141 @@ def test_run_once_sender_declines_or_crashes_is_recorded(wb):
     n = winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
     assert n["skipped"] == 1 and n["failed"] == 1 and n["sent"] == 0
     assert _status(wb, a) == "skipped" and _status(wb, b) == "failed"
+
+
+
+# ---- audit round 1 fixes: each test below failed (or its mutation survived) before the fix ----
+def _usr(conn, mobile, email=None, status=None):
+    uid = db_v2.create_or_get_user(conn, "+91", mobile, email=email)
+    if status:
+        with conn.cursor() as c:
+            c.execute("UPDATE users SET status=%s WHERE id=%s", (status, uid))
+    return uid
+
+
+def _rep(conn, uid, *, name="Asha Rao", created=INSIDE, pay_status="created", pay_user=None, rstatus="preview"):
+    """report owned by uid + one payment row (stamped at `created`) under pay_user (default uid)."""
+    rid = db_v2.create_report(conn, uid, "blueprint", None, variant="/en/life-blueprint", status=rstatus)
+    if name:
+        db_v2.add_subject(conn, rid, "self", name=name)
+    kw = {"razorpay_payment_id": "pay_" + rid[-12:]} if pay_status == "captured" else {}
+    db_v2.record_payment(conn, rid, pay_user or uid, 99900, razorpay_order_id="o_" + rid[-8:],
+                         status=pay_status, **kw)
+    with conn.cursor() as c:
+        c.execute("UPDATE payments SET created_at=%s WHERE report_id=%s", (created, rid))
+    conn.commit()
+    return rid
+
+
+def _sink():
+    sent = []
+    return sent, (lambda phone, template, params, rid=None: sent.append((phone, rid)) or True)
+
+
+def test_person_who_paid_on_another_report_is_not_reminded(wb):
+    u = _usr(wb, "9400000001")
+    _rep(wb, u)                                           # abandoned
+    _rep(wb, u, pay_status="captured", rstatus="paid")    # but paid on another report
+    assert _ids(wb) == []
+
+
+def test_one_person_two_abandoned_reports_gets_one_message_for_the_latest(wb):
+    u = _usr(wb, "9400000002")
+    _rep(wb, u, created=D(2026, 12, 8, 9, 35))
+    later = _rep(wb, u, created=D(2026, 12, 8, 9, 41))
+    sent, send = _sink()
+    n = winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
+    assert sent == [("+919400000002", later)] and n["sent"] == 1
+
+
+def test_robot_and_test_names_excluded_but_not_lookalikes(wb):
+    for i, nm in enumerate(["Smoke Robot", "Test Customer", "Robot Z"]):
+        _rep(wb, _usr(wb, f"94000001{i}0"), name=nm)
+    ok = _rep(wb, _usr(wb, "9400000150"), name="Testa Rao")     # 'Testa' is not 'Test '
+    assert _ids(wb) == [ok]
+
+
+def test_team_email_is_skipped_and_not_claimed(wb):
+    rid = _rep(wb, _usr(wb, "9400000003", email="Boss@Example.com"))
+    sent, send = _sink()
+    n = winback.run_once(wb, send, "https://x.com", template="t", now=NOW, team_emails={" boss@example.com"})
+    assert sent == [] and n["skipped"] == 1 and _status(wb, rid) is None
+
+
+def test_message_goes_to_the_report_owner_not_the_payment_rows_old_user(wb):
+    old, owner = _usr(wb, "9400000004"), _usr(wb, "9400000005")
+    _rep(wb, owner, pay_user=old)                         # number was corrected after the first order
+    (row,) = winback.find_abandoned(wb, START, END)
+    assert row["phone"] == "+919400000005"
+
+
+def test_blocked_and_deleted_users_excluded(wb):
+    _rep(wb, _usr(wb, "9400000006", status="blocked"))
+    _rep(wb, _usr(wb, "9400000007", status="deleted"))
+    assert _ids(wb) == []
+
+
+def test_failed_and_refunded_payments_are_not_abandoned_checkouts(wb):
+    _rep(wb, _usr(wb, "9400000008"), pay_status="failed")
+    _rep(wb, _usr(wb, "9400000009"), pay_status="refunded")
+    assert _ids(wb) == []
+
+
+def test_report_with_newer_payment_activity_is_still_checking_out(wb):
+    u = _usr(wb, "9400000010")
+    rid = _rep(wb, u)                                     # created 09:40, inside the window
+    db_v2.record_payment(wb, rid, u, 99900, razorpay_order_id="o_again_" + rid[-6:], status="created")
+    with wb.cursor() as c:
+        c.execute("UPDATE payments SET created_at=%s WHERE razorpay_order_id=%s", (D(2026, 12, 8, 9, 50), "o_again_" + rid[-6:]))
+    wb.commit()
+    assert _ids(wb) == []
+
+
+def test_person_reminded_before_on_another_report_is_not_reminded_again(wb):
+    u = _usr(wb, "9400000011")
+    earlier = _rep(wb, u, created=D(2026, 12, 7, 9, 40))
+    assert winback.claim(wb, earlier); wb.commit()
+    _rep(wb, u)
+    assert _ids(wb) == []
+
+
+def test_run_once_flags_when_the_finder_hit_its_limit(wb):
+    for i in range(3):
+        _rep(wb, _usr(wb, f"94000002{i}0"))
+    sent, send = _sink()
+    assert winback.run_once(wb, send, "https://x.com", template="t", now=NOW, limit=2)["capped"] is True
+    assert winback.run_once(wb, send, "https://x.com", template="t", now=NOW)["capped"] is False
+
+
+def test_run_once_does_not_send_when_the_claim_is_lost(wb, monkeypatch):
+    rid = _rep(wb, _usr(wb, "9400000012"))
+    row = winback.find_abandoned(wb, START, END)[0]
+    assert winback.claim(wb, rid); wb.commit()            # someone else claimed it after we listed it
+    monkeypatch.setattr(winback, "find_abandoned", lambda *a, **k: [row])
+    sent, send = _sink()
+    n = winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
+    assert sent == [] and n["sent"] == 0
+
+
+def test_claim_is_committed_before_the_send(wb):
+    rid = _rep(wb, _usr(wb, "9400000013"))
+    seen = []
+    def send(phone, template, params, rid=None):
+        other = db_v2.get_conn(wb.db)                     # a second connection sees only COMMITTED rows
+        try:
+            with other.cursor() as c:
+                c.execute("SELECT status FROM winback_sent WHERE report_id=%s", (rid,))
+                seen.append(c.fetchone())
+        finally:
+            other.close()
+        return True
+    winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
+    assert seen == [("claimed",)]
+
+
+def test_team_match_uses_last_10_digits_not_9():
+    assert not winback.is_team_or_test_number("+918000000001", team_phones={"9000000001"})
+    assert winback.is_team_or_test_number("+919000000001", team_phones={"9000000001"})
 
 
 def test_claim_once_and_mark(wb):

@@ -2622,14 +2622,14 @@ _winback_started = False
 
 def _winback_run_once():
     from dashboard import store as _store
-    team_phones = _store.team_sets(db)[0]     # raises if unreadable => this run is skipped (never risk messaging the team)
+    team_phones, team_emails = _store.team_sets(db)   # raises if unreadable => this run is skipped (never risk messaging the team)
     conn = db_v2.get_conn()
     try:
         n = winback.run_once(conn, whatsapp_sender.send_template, PUBLIC_BASE_URL,
-                             template=WINBACK_TEMPLATE, team_phones=team_phones)
+                             template=WINBACK_TEMPLATE, team_phones=team_phones, team_emails=team_emails)
     finally:
         conn.close()
-    logger.info("[winback] %s", n)
+    (logger.warning if n.get("capped") else logger.info)("[winback] %s", n)
 
 
 def _winback_loop():
@@ -2746,7 +2746,7 @@ def get_report_api(rid: str):
         dob = str((meta.get("_birth") or {}).get("dob") or "")
         who = {"name": ((meta.get("name") or "").split() or [""])[0],          # free text: the page must show it as text
                "dob": dob if re.fullmatch(r"\d{4}-\d{2}-\d{2}", dob) else ""}  # a plain date or nothing
-        return {"paid": False, "teaser": payload["teaser"], "who": who}
+        return {"paid": False, "teaser": payload["teaser"], "who": who, "product": rec.get("product") or ""}
     account = None
     try:                                 # saved mobile + email, shown post-payment
         account = users.get_user_for_report(db, rid)

@@ -41,6 +41,7 @@ def test_unpaid_report_returns_only_first_name_and_dob_as_who(client):
     r = client.get(f"/api/report/{body['report_id']}").json()
     assert r["paid"] is False
     assert r["who"] == {"name": "Asha", "dob": "1995-08-15"}
+    assert r["product"] == "marriage"   # the page checks it so one product's link never restores on another's page
     flat = str(r)
     assert "9876543201" not in flat and "asha-who@example.com" not in flat   # no phone/email anywhere in the response
 
