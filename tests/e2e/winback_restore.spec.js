@@ -47,3 +47,14 @@ test('unknown rid (404) and bad rid leave the page unchanged', async ({ page }) 
     expect(await page.evaluate(() => window.REPORT_ID)).toBeNull();
   }
 });
+
+// A restored cover shows text a DIFFERENT person typed into the form earlier (the ?rid= link can
+// be forwarded), so it must be shown as text, never run as HTML.
+test('restored cover escapes a hostile name (no script runs, name shown as text)', async ({ page }) => {
+  const evil = '<svg/onload=window.__xss=1>Eve';
+  await mockApi(page, { json: { paid: false, teaser: TEASER, who: { name: evil, dob: '1995-08-15' } } }, []);
+  await page.goto('/en/life-blueprint?rid=' + RID);
+  await expect(page.locator('#teaser')).toHaveClass(/show/);
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+  await expect(page.locator('.ps-cv-name')).toHaveText(evil);
+});

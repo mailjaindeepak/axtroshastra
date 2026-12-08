@@ -2743,8 +2743,9 @@ def get_report_api(rid: str):
     if not rec["paid"]:
         # `who` = first name + DOB only, so a win-back link (?rid=) can redraw the preview cover. No phone/email/place.
         meta = payload.get("meta") or {}
-        who = {"name": ((meta.get("name") or "").split() or [""])[0],
-               "dob": (meta.get("_birth") or {}).get("dob") or ""}
+        dob = str((meta.get("_birth") or {}).get("dob") or "")
+        who = {"name": ((meta.get("name") or "").split() or [""])[0],          # free text: the page must show it as text
+               "dob": dob if re.fullmatch(r"\d{4}-\d{2}-\d{2}", dob) else ""}  # a plain date or nothing
         return {"paid": False, "teaser": payload["teaser"], "who": who}
     account = None
     try:                                 # saved mobile + email, shown post-payment
