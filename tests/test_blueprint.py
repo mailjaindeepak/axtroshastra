@@ -280,3 +280,55 @@ def test_blueprint_price_is_999(client, monkeypatch):
     order = client.post("/api/order", json={"report_id": rid, "phone": "9876520002"})
     assert order.status_code == 200, order.text
     assert order.json()["amount"] == 49900
+
+
+def test_teaser_has_career_reading(client):
+    r = client.post("/api/kundli", json=BLUEPRINT)
+    assert r.status_code == 200, r.text
+    t = r.json()["teaser"]
+    cr = t["career_reading"]
+    for key in ("direction", "archetype", "tag", "means", "why",
+                "do", "watch_items", "reflect", "balance",
+                "strengths", "challenges"):
+        assert key in cr, f"career_reading missing '{key}'"
+    assert cr["tag"] in ("thriving", "building", "watch")
+    assert isinstance(cr["archetype"], dict)
+    assert cr["archetype"]["name"]
+    assert isinstance(cr["do"], list) and len(cr["do"]) >= 1
+    assert isinstance(cr["watch_items"], list)
+    assert cr["why"]
+    assert cr["reflect"]
+
+
+def test_teaser_has_dasha_explained(client):
+    r = client.post("/api/kundli", json=BLUEPRINT)
+    assert r.status_code == 200, r.text
+    t = r.json()["teaser"]
+    assert isinstance(t["dasha_explained"], str)
+    assert len(t["dasha_explained"]) > 20
+    assert "Mahadasha" in t["dasha_explained"]
+
+
+def test_teaser_has_pattern_card(client):
+    r = client.post("/api/kundli", json=BLUEPRINT)
+    assert r.status_code == 200, r.text
+    pc = r.json()["teaser"]["pattern_card"]
+    for key in ("lagna_desc", "moon_desc", "lagna_sign", "moon_sign"):
+        assert key in pc, f"pattern_card missing '{key}'"
+    assert pc["lagna_sign"] and pc["moon_sign"]
+    assert pc["lagna_desc"] and pc["moon_desc"]
+
+
+def test_career_reading_varies_across_charts(client):
+    import products
+    readings = set()
+    test_cases = [
+        ("1988-04-12", "14:20", 19.076, 72.877),   # Mumbai
+        ("1998-12-05", "02:47", 22.719, 75.857),   # Indore
+        ("2000-06-15", "08:00", 28.613, 77.209),   # Delhi
+    ]
+    for dob, tob, lat, lon in test_cases:
+        p = products.compute_blueprint("Test", dob, tob, 5.5, lat, lon)
+        cr = p["teaser"]["career_reading"]
+        readings.add((cr["archetype"]["name"], cr["tag"]))
+    assert len(readings) >= 2, "career reading should vary across different charts"

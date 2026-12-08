@@ -1156,11 +1156,29 @@ async function renderTeaser(t){
     if(t.lagna_line) whoTraits.push('<div class="ps-prev-trait"><b>Rising Sign' + (t.lagna_en ? ' (' + _cap(t.lagna_en) + ')' : '') + ':</b> ' + _cap(t.lagna_line) + '</div>');
     if(t.moon_line) whoTraits.push('<div class="ps-prev-trait"><b>Moon Sign' + (t.moon_sign ? ' (' + _cap(t.moon_sign) + ')' : '') + ':</b> ' + _cap(t.moon_line) + '</div>');
     if(t.nak_nature) whoTraits.push('<div class="ps-prev-trait"><b>' + _cap(t.nakshatra) + ' Nakshatra:</b> ' + _cap(t.nak_nature) + '</div>');
+    var patternHtml = '';
+    if(t.pattern_card){
+      var pc = t.pattern_card;
+      patternHtml += '<div style="padding:14px 16px;background:rgba(201,163,78,.04);border:1px solid rgba(201,163,78,.12);border-radius:10px;margin-bottom:14px">';
+      patternHtml += '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pgold);margin-bottom:10px">Your Inner Pattern</div>';
+      patternHtml += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">';
+      patternHtml += '<div style="background:rgba(201,163,78,.06);border-radius:8px;padding:10px 12px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pmuted);margin-bottom:4px">Rising Sign · ' + _cap(pc.lagna_sign) + '</div><div style="font-size:13px;color:var(--phead);line-height:1.5">' + _cap(pc.lagna_desc) + '</div></div>';
+      patternHtml += '<div style="background:rgba(201,163,78,.06);border-radius:8px;padding:10px 12px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pmuted);margin-bottom:4px">Moon Sign · ' + _cap(pc.moon_sign) + '</div><div style="font-size:13px;color:var(--phead);line-height:1.5">' + _cap(pc.moon_desc) + '</div></div>';
+      patternHtml += '</div>';
+      patternHtml += '<div style="font-size:12.5px;color:var(--pmuted);line-height:1.5;font-style:italic">The world sees ' + _cap(pc.lagna_sign) + ' — ' + pc.lagna_desc.split('—')[0].trim().toLowerCase() + '. But inside, your Moon in ' + _cap(pc.moon_sign) + ' is ' + pc.moon_desc.split('—')[0].trim().toLowerCase() + '. This contrast shapes how you make decisions, what drains you, and where your real strength sits.</div>';
+      patternHtml += '</div>';
+    }
+    var dashaHtml = '';
+    if(t.dasha_explained){
+      dashaHtml += '<div style="padding:10px 14px;background:rgba(62,125,90,.06);border-radius:8px;border-left:3px solid var(--pgreen);margin-bottom:14px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pgreen);margin-bottom:4px">Current Phase</div><div style="font-size:13px;color:var(--pmuted);line-height:1.5">' + t.dasha_explained + '</div></div>';
+    }
     prevHtml += '<div class="ps-prev">' +
       '<img class="ps-deity-img" src="/static/deity-surya.jpg" alt="Surya Dev" loading="lazy">' +
       '<div class="ps-prev-eyebrow">Section 1</div>' +
       '<div class="ps-prev-title">What your Chart says about you</div>' +
       '<div style="margin-bottom:14px">' + whoTraits.join('') + '</div>' +
+      patternHtml +
+      dashaHtml +
       '<div class="ps-prev-dw" style="background:rgba(201,163,78,.06);border-radius:10px;padding:12px 14px;margin-bottom:16px"><h4 style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:5px;color:var(--pgold)">'+userSvg+' Personality deep-dive</h4><div class="ps-prev-dw-lines-visible">Your core nature, temperament, and the lens through which you approach every decision. How others perceive you vs. who you really are inside.</div></div>' +
       '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' Unlock — <s>₹1999</s> ₹999</div>' +
     '</div>';
@@ -1235,14 +1253,57 @@ async function renderTeaser(t){
       basisHtml += '<div class="ps-astro-explain">' + explainSentence + '</div>';
       basisHtml += '</div>';
       var deityImgHtml = DEITY_IMG[ac.key] ? '<img class="ps-deity-img" src="'+DEITY_IMG[ac.key]+'" alt="'+(DEITY_ALT[ac.key]||'')+'" loading="lazy">' : '';
-      prevHtml += '<div class="ps-prev">' +
-        deityImgHtml +
-        '<div class="ps-prev-eyebrow">Section '+ac.num+'</div>' +
-        '<div class="ps-prev-title">'+ac.title+'</div>' +
-        (curiosityText ? '<div class="ps-prev-curiosity">'+curiosityText+'</div>' : '') +
-        basisHtml +
-        '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' Unlock exact dates, dos & don\'ts & remedies — <s>₹1999</s> ₹999</div>' +
-      '</div>';
+
+      // Career section: show full free reading instead of locked content
+      if(ac.key === 'career' && t.career_reading){
+        var cr = t.career_reading;
+        var arch = cr.archetype || {};
+        var careerBody = '';
+        careerBody += '<div class="ps-prev-curiosity" style="font-size:14px;line-height:1.6;margin-bottom:14px">' + (cr.direction || '') + '</div>';
+        if(arch.name){
+          careerBody += '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(201,163,78,.06);border:1px solid rgba(201,163,78,.15);border-radius:10px;margin-bottom:14px">';
+          careerBody += '<span style="font-size:28px">' + (arch.emoji || '') + '</span>';
+          careerBody += '<div><div style="font-weight:700;font-size:14px;color:var(--phead)">' + arch.name + '</div>';
+          if(arch.tagline) careerBody += '<div style="font-size:12px;color:var(--pgold);font-weight:600">' + arch.tagline + '</div>';
+          if(arch.body) careerBody += '<div style="font-size:12.5px;color:var(--pmuted);margin-top:3px;line-height:1.5">' + arch.body + '</div>';
+          careerBody += '</div></div>';
+        }
+        if(cr.means) careerBody += '<div style="padding:10px 14px;background:rgba(201,163,78,.06);border-radius:8px;border-left:3px solid var(--pgold);font-size:13px;color:var(--pmuted);line-height:1.5;margin-bottom:14px">' + cr.means + '</div>';
+        careerBody += basisHtml;
+        var doItems = cr.do || [], watchItems = cr.watch_items || [];
+        if(doItems.length || watchItems.length){
+          careerBody += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">';
+          if(doItems.length){
+            careerBody += '<div style="background:rgba(62,125,90,.06);border-radius:10px;padding:12px 14px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pgreen);margin-bottom:8px">✓ Do</div><ul style="list-style:none;padding:0;margin:0;font-size:12.5px;color:var(--pmuted);line-height:1.5">';
+            doItems.forEach(function(d){ careerBody += '<li style="padding:4px 0">' + d + '</li>'; });
+            careerBody += '</ul></div>';
+          }
+          if(watchItems.length){
+            careerBody += '<div style="background:rgba(180,87,43,.06);border-radius:10px;padding:12px 14px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pterra);margin-bottom:8px">⚠ Watch</div><ul style="list-style:none;padding:0;margin:0;font-size:12.5px;color:var(--pmuted);line-height:1.5">';
+            watchItems.forEach(function(w){ careerBody += '<li style="padding:4px 0">' + w + '</li>'; });
+            careerBody += '</ul></div>';
+          }
+          careerBody += '</div>';
+        }
+        if(cr.reflect) careerBody += '<div style="padding:14px 16px;background:#FAF6ED;border:1px dashed rgba(201,163,78,.3);border-radius:10px;text-align:center;margin-bottom:14px"><div style="font-family:var(--disp);font-style:italic;font-size:14px;color:var(--phead);line-height:1.4;margin-bottom:4px">"' + cr.reflect + '"</div><div style="font-size:10px;color:var(--pmuted);text-transform:uppercase;letter-spacing:.1em;font-weight:600">A question from your chart</div></div>';
+        if(cr.balance) careerBody += '<div style="font-size:13px;color:var(--pmuted);line-height:1.5;padding:10px 14px;background:rgba(201,163,78,.04);border-radius:8px;margin-bottom:14px">' + cr.balance + '</div>';
+        prevHtml += '<div class="ps-prev">' +
+          deityImgHtml +
+          '<div class="ps-prev-eyebrow" style="color:var(--pgreen)">Section '+ac.num+' — Free Reading</div>' +
+          '<div class="ps-prev-title">'+ac.title+'</div>' +
+          careerBody +
+          '<div class="ps-prev-unlock" onclick="startPayment()" style="background:rgba(62,125,90,.08);border-color:var(--pgreen);color:var(--pgreen)">✓ Career section — yours free. <b>Get all 10 sections — <s>₹1999</s> ₹999</b></div>' +
+        '</div>';
+      } else {
+        prevHtml += '<div class="ps-prev">' +
+          deityImgHtml +
+          '<div class="ps-prev-eyebrow">Section '+ac.num+'</div>' +
+          '<div class="ps-prev-title">'+ac.title+'</div>' +
+          (curiosityText ? '<div class="ps-prev-curiosity">'+curiosityText+'</div>' : '') +
+          basisHtml +
+          '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' Unlock exact dates, dos & don\'ts & remedies — <s>₹1999</s> ₹999</div>' +
+        '</div>';
+      }
     });
     prevHtml += '<div class="ps-prev-also"><div class="ps-prev-also-head">Your report also covers:</div>' +
       '<div class="ps-prev-also-grid">' +

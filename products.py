@@ -745,6 +745,61 @@ def compute_blueprint(name, dob, tob, tz, lat, lon, time_quality="T0") -> dict:
     year_ahead["jup_sign"] = SIGNS[sign_of(jl)]
     year_ahead["sat_sign"] = SIGNS[sign_of(sl)]
 
+    # ---- career free reading for teaser (all data already computed) ----
+    from report_view import (BP_AREA_DO_WATCH, BP_REFLECT, BP_AREA_DOMAIN,
+                             BP_AREA_NOUN)
+    _career_d = area_detail["career"]
+    _career_tag = wheel["career"]
+    _ordinals = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 6: "6th",
+                 7: "7th", 8: "8th", 9: "9th", 10: "10th", 11: "11th", 12: "12th"}
+    _place_word = {"exalted": "strongly placed", "own": "very comfortably placed",
+                   "debilitated": "weakly placed"}.get(_career_d["dignity"],
+                   "placed in an average, neutral way")
+    _career_why = (f'Your {_ordinals[_career_d["house"]]} house of career is ruled '
+                   f'by {_career_d["lord"]}, and {_career_d["lord"]} is {_place_word} '
+                   f'in {SIGNS_EN[g[_career_d["lord"]].sign]}.')
+    _means_by_tag = {
+        "thriving": " is one of the stronger parts of your chart right now — a good window to act on it rather than wait.",
+        "building": " is moving steadily rather than dramatically right now — real progress here comes from consistent effort, not a single breakthrough.",
+        "watch": " calls for a bit more patience right now — it's worth moving carefully here rather than forcing a big decision.",
+    }
+    _career_do, _career_watch = BP_AREA_DO_WATCH.get("career", ([], []))
+    _career_reflect = BP_REFLECT.get("career", {}).get(_career_tag,
+                      "What would I do here if I already trusted myself?")
+    _n_help = len(_career_d.get("strengths_infl") or [])
+    _n_watch = len(_career_d.get("challenges_infl") or [])
+    if _n_help > _n_watch:
+        _career_balance = (f"More is working in your favour here than against you — "
+                           f"{_n_help} helpful influence{'s' if _n_help != 1 else ''} "
+                           f"versus {_n_watch} to watch.")
+    elif _n_watch > _n_help:
+        _career_balance = (f"This area has a few more things to watch ({_n_watch}) than "
+                           f"clear supports ({_n_help}) right now. That doesn't rule out "
+                           f"good results — it just means patience pays off more than rushing.")
+    else:
+        _career_balance = (f"This area is fairly balanced — {_n_help} helpful "
+                           f"influence{'s' if _n_help != 1 else ''} and {_n_watch} to watch.")
+
+    # dasha explanation in plain language
+    _dasha_explained = ""
+    if active_md:
+        _md_theme = MD_PHASE.get(active_md["lord"], "")
+        _dasha_explained = (f"You are in a {active_md['lord']} Mahadasha — {_md_theme}.")
+        if active_ad:
+            _dasha_explained += (f" Within that, the current sub-period is led by "
+                                 f"{active_ad['lord']}, running until "
+                                 f"{active_ad['end'].strftime('%b %Y')}.")
+
+    # pattern card: lagna × moon combination (template fallback)
+    _lagna_traits = LAGNA_PERSONA[ch["lagna_sign"]]
+    _moon_traits = LAGNA_PERSONA[moon.sign]
+    _pattern_card = {
+        "lagna_desc": _lagna_traits,
+        "moon_desc": _moon_traits,
+        "lagna_sign": SIGNS_EN[ch["lagna_sign"]],
+        "moon_sign": SIGNS_EN[moon.sign],
+    }
+
     return {
         "product": "blueprint",
         "meta": {"name": name, "generated": today.strftime("%Y-%m-%d"),
@@ -780,6 +835,21 @@ def compute_blueprint(name, dob, tob, tz, lat, lon, time_quality="T0") -> dict:
                        for area in ("career", "money", "marriage")
                        if (ad := area_detail.get(area)) is not None
                    },
+                   "career_reading": {
+                       "direction": career,
+                       "archetype": CAREER_ARCHETYPE[tl_house],
+                       "tag": _career_tag,
+                       "means": "Your career direction" + _means_by_tag[_career_tag],
+                       "why": _career_why,
+                       "do": list(_career_do),
+                       "watch_items": list(_career_watch),
+                       "reflect": _career_reflect,
+                       "balance": _career_balance,
+                       "strengths": [x["planet"] for x in _career_d.get("strengths_infl", [])],
+                       "challenges": [x["planet"] for x in _career_d.get("challenges_infl", [])],
+                   },
+                   "dasha_explained": _dasha_explained,
+                   "pattern_card": _pattern_card,
                    },
         "chart": {"lagna": SIGNS[ch["lagna_sign"]],
                   "planets": {p.name: {"sign": SIGNS[p.sign], "nakshatra": NAKSHATRAS[p.nak],
