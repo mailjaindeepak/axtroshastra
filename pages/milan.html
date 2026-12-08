@@ -534,6 +534,7 @@ fbq('track', 'PageView');
 </div>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script src="/static/ax-restore.js" defer></script>
 <script>
 var REPORT_ID = null;
 window.__axlang = 'en';   // English-only build
@@ -724,7 +725,8 @@ async function startPayment(){
   // The WhatsApp number is captured (required) on the main form and stored in
   // AX_CONTACT at preview time — no pre-payment popup. Guard defensively in case
   // AX_CONTACT is somehow empty, sending the user back to the WhatsApp field.
-  if(!AX_CONTACT || !AX_CONTACT.phone){
+  // __axRestored (?rid= win-back link): no phone in the browser; /api/order uses the number saved on the report.
+  if((!AX_CONTACT || !AX_CONTACT.phone) && !window.__axRestored){
     var wp = document.getElementById('wa-phone');
     if(wp){ wp.scrollIntoView(); try{ wp.focus(); }catch(e){} }
     return;
@@ -732,7 +734,7 @@ async function startPayment(){
   var res = await fetch('/api/order', {method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({report_id: REPORT_ID, pass: PASS || null,
-      phone: AX_CONTACT.phone, email: AX_CONTACT.email || null,
+      phone: AX_CONTACT ? AX_CONTACT.phone : null, email: AX_CONTACT ? (AX_CONTACT.email || null) : null,
       fbc: _getCookie('_fbc'), fbp: _getCookie('_fbp')})});
   if(!res.ok){ alert('Payment setup issue — please try again in a moment.'); return; }
   var order = await res.json();
@@ -747,7 +749,7 @@ async function startPayment(){
     amount: order.amount, currency: order.currency,
     name: 'Axtroshastra', description: 'Compatibility Report',
     theme: {color: '#C93B2E'},
-    prefill: {contact: AX_CONTACT.phone, email: AX_CONTACT.email || ''},
+    prefill: AX_CONTACT ? {contact: AX_CONTACT.phone, email: AX_CONTACT.email || ''} : {},
     handler: function(resp){
       fetch('/api/verify', {method:'POST',
         headers:{'Content-Type':'application/json'},

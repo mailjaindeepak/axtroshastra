@@ -9,6 +9,18 @@ logger = logging.getLogger(__name__)
 _noted = False
 
 
+def configured() -> bool:
+    """True once a real sender exists. The win-back job runs only when this is True, so no
+    customer is 'used up' (claimed) while nothing can actually be sent."""
+    return False
+
+
+def send_template(to_phone: str, template: str, params: list, *, rid: str | None = None) -> bool:
+    """Approved-template send (the AiSensy campaign + its ordered params). Same contract as
+    send_whatsapp: False is a quiet skip, never an error."""
+    return send_whatsapp(to_phone, rid=rid)
+
+
 def send_whatsapp(to_phone: str, *, text: str | None = None, pdf_url: str | None = None,
                   rid: str | None = None) -> bool:
     global _noted

@@ -833,6 +833,7 @@ function hideAnalyzing(){
 }
 </script>
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script src="/static/ax-restore.js" defer></script>
 <script>
 var REPORT_ID = null;
 var PASS = null; try{ PASS = new URLSearchParams(location.search).get('pass'); }catch(e){}
@@ -1066,11 +1067,14 @@ function tvStandout(wheel){
   return parts.join(' ') || 'Your chart shows a balanced spread across all areas.';
 }
 
+window.__renderTeaser = renderTeaser;   // used by /static/ax-restore.js (?rid= win-back link)
 async function renderTeaser(t){
-  var fullName = (document.getElementById('f-name').value || '').trim();
+  var rw = window.__axWho || {};   // ?rid= restore: first name + DOB from /api/report (form fields are empty then)
+  var rd = (rw.dob || '').split('-');
+  var fullName = (document.getElementById('f-name').value || rw.name || '').trim();
   var firstName = fullName.split(/\s+/)[0] || 'You';
   var months = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
-  var dd = document.getElementById('f-dd').value, mmv = document.getElementById('f-mm').value, yy = document.getElementById('f-yy').value;
+  var dd = document.getElementById('f-dd').value || rd[2], mmv = document.getElementById('f-mm').value || rd[1], yy = document.getElementById('f-yy').value || rd[0];
   var dobDisplay = (parseInt(dd,10)||'') + ' ' + (months[parseInt(mmv,10)]||'') + ' ' + (yy||'');
   var place = (document.getElementById('f-place').value || '').trim();
   var today = new Date();
@@ -1377,11 +1381,13 @@ function _getCookie(name){
 // Unlock -> POST /api/order -> Razorpay checkout -> poll -> report page.
 // Contact is set from the main form during submit above (AX_CONTACT); no popup.
 async function startPayment(){
-  if(!REPORT_ID || !AX_CONTACT){ document.getElementById('kundliForm').scrollIntoView(); return; }
+  // window.__axRestored = opened via a ?rid= win-back link: the phone is never sent to the browser, so we
+  // send none and /api/order uses the number already saved on the report (api.py create_order).
+  if(!REPORT_ID || (!AX_CONTACT && !window.__axRestored)){ document.getElementById('kundliForm').scrollIntoView(); return; }
   var res = await fetch('/api/order', {method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({report_id: REPORT_ID, pass: PASS || null,
-      phone: AX_CONTACT.phone, email: AX_CONTACT.email || null,
+      phone: AX_CONTACT ? AX_CONTACT.phone : null, email: AX_CONTACT ? (AX_CONTACT.email || null) : null,
       fbc: _getCookie('_fbc'), fbp: _getCookie('_fbp')})});
   if(!res.ok){ alert('Payment setup issue — please try again shortly.'); return; }
   var order = await res.json();
@@ -1396,7 +1402,7 @@ async function startPayment(){
     amount: order.amount, currency: order.currency,
     name: 'Axtroshastra', description: 'Life Blueprint Report',
     theme: {color: '#C93B2E'},
-    prefill: {contact: AX_CONTACT.phone, email: AX_CONTACT.email || ''},
+    prefill: AX_CONTACT ? {contact: AX_CONTACT.phone, email: AX_CONTACT.email || ''} : {},
     handler: function(resp){
       fetch('/api/verify', {method:'POST',
         headers:{'Content-Type':'application/json'},
