@@ -204,8 +204,8 @@ def test_homepage_has_the_new_card_and_both_reviews_and_nothing_else_changed():
     assert tagged == ["Mannat Kohli, 29", "Raghav Saxena, 33"]
     assert "We had a rough patch." in h and "Good report. It gives the reasoning behind every suggestion" in h
     # the h2 was reworded by the owner on 28 Nov 2026 (it no longer counts reports); the h1, the five existing cards (same order, before the new one) and the nine existing reviews
-    assert "<h1>Jyotish, <em>calculated.</em><br>No opinion. Just computation.</h1>" in h
-    assert "<h2>Pick your question. Get your report.</h2>" in h
+    assert "<h1>Unlocking the power of Vedic Astrology <em>for the world.</em></h1>" in h
+    assert "<h2>Your question. Your kundli. Your answer.</h2>" in h
     cards = re.findall(r'<a class="card" href="([^"]+)"', h)
     assert cards == ["/en/annual-report", "/en/marriage", "/en/compatibility", "/en/career-growth", "/en/business-growth",
                      "/en/relationship-harmony-vastu"]
