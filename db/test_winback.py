@@ -60,7 +60,7 @@ def test_team_blocklist(monkeypatch):
 # --------------------------------------------------------------- DB ----------
 @pytest.fixture()
 def wb(conn):
-    ddl = re.sub(r"--[^\n]*", "", (Path(__file__).with_name("winback_sent.sql")).read_text())
+    ddl = re.sub(r"--[^\n]*", "", (Path(__file__).with_name("message_log.sql")).read_text())
     with conn.cursor() as c:
         c.execute(ddl)
     return conn
@@ -111,7 +111,7 @@ def test_captured_payment_on_other_order_excluded(wb):
     assert _mk(wb, "9100000004", captured_elsewhere=True) not in _ids(wb)
 
 
-def test_already_in_winback_sent_excluded(wb):
+def test_already_in_message_log_excluded(wb):
     rid = _mk(wb, "9100000005")
     assert winback.claim(wb, rid, "+919100000005")
     wb.commit()
@@ -156,7 +156,7 @@ NOW = D(2026, 12, 8, 10, 0)     # -> window [09:30, 09:45)
 
 def _status(conn, rid):
     with conn.cursor() as c:
-        c.execute("SELECT status FROM winback_sent WHERE report_id=%s", (rid,))
+        c.execute("SELECT status FROM message_log WHERE template='checkout_reminder' AND report_id=%s", (rid,))
         r = c.fetchone()
     return r[0] if r else None
 
@@ -316,7 +316,7 @@ def test_claim_is_committed_before_the_send(wb):
         other = db_v2.get_conn(wb.db)                     # a second connection sees only COMMITTED rows
         try:
             with other.cursor() as c:
-                c.execute("SELECT status FROM winback_sent WHERE report_id=%s", (rid,))
+                c.execute("SELECT status FROM message_log WHERE template='checkout_reminder' AND report_id=%s", (rid,))
                 seen.append(c.fetchone())
         finally:
             other.close()
@@ -436,7 +436,7 @@ def test_outcome_is_committed_and_a_long_error_does_not_break_the_log(wb):
     other = db_v2.get_conn(wb.db)                                   # a second connection sees only committed rows
     try:
         with other.cursor() as c:
-            c.execute("SELECT status, CHAR_LENGTH(note) FROM winback_sent WHERE report_id=%s", (rid,))
+            c.execute("SELECT status, CHAR_LENGTH(note) FROM message_log WHERE template='checkout_reminder' AND report_id=%s", (rid,))
             status, n = c.fetchone()
     finally:
         other.close()
@@ -450,6 +450,28 @@ def test_missing_name_falls_back_to_ji(wb):
     assert params[0][0] == "ji"
 
 
+
+# ---- generic message_log: other templates share the table without blocking the reminder ----
+def test_a_different_template_for_the_same_person_does_not_block_the_reminder(wb):
+    u = _usr(wb, "9600000001")
+    rid = _rep(wb, u)
+    with wb.cursor() as c:      # e.g. a 'report_delivered' row written later by another job
+        c.execute("INSERT INTO message_log(dedupe_key, template, phone10, report_id, status) "
+                  "VALUES('report_delivered:rep_x','report_delivered','9600000001','rep_x','sent')")
+    wb.commit()
+    assert _ids(wb) == [rid]
+
+
+def test_the_lock_is_per_person_and_the_row_records_what_was_sent(wb):
+    r1, r2 = _rep(wb, _usr(wb, "9600000002")), _rep(wb, _usr(wb, "9600000003"))
+    assert winback.claim(wb, r1, "+919600000002") is True
+    assert winback.claim(wb, r2, "+91 96000 00002") is False          # same person, other report/format
+    wb.commit()
+    with wb.cursor() as c:
+        c.execute("SELECT dedupe_key, template, phone10, report_id, status FROM message_log")
+        assert c.fetchall() == (("checkout_reminder:9600000002", "checkout_reminder", "9600000002", r1, "claimed"),)
+
+
 def test_claim_once_and_mark(wb):
     rid = _mk(wb, "9100000014")
     assert winback.claim(wb, rid, "+919100000014") is True
@@ -457,5 +479,5 @@ def test_claim_once_and_mark(wb):
     winback.mark(wb, rid, "sent", "ok")
     wb.commit()
     with wb.cursor() as c:
-        c.execute("SELECT status, note FROM winback_sent WHERE report_id=%s", (rid,))
+        c.execute("SELECT status, note FROM message_log WHERE template='checkout_reminder' AND report_id=%s", (rid,))
         assert c.fetchone() == ("sent", "ok")

@@ -2614,7 +2614,7 @@ def _start_reconcile_poll():
 
 # --- Win-back: WhatsApp reminder to people who started checkout but never paid (winback.py) --------
 # Off unless the owner sets WINBACK_ENABLED=1 + WINBACK_TEMPLATE (approved template name) AND a real
-# sender exists (whatsapp_sender.configured()). Needs the winback_sent table (db/winback_sent.sql).
+# sender exists (whatsapp_sender.configured()). Needs the message_log table (db/message_log.sql).
 WINBACK_ENABLED = (os.getenv("WINBACK_ENABLED") or "").strip() == "1"
 WINBACK_TEMPLATE = (os.getenv("WINBACK_TEMPLATE") or "").strip()
 _winback_started = False

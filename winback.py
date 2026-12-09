@@ -17,6 +17,7 @@ from dashboard import store as _dash   # ONE definition of robot/test names + em
 # ---- tunables --------------------------------------------------------------
 INTERVAL_MIN = 15   # window width AND clock grid (job runs on this grid)
 DELAY_MIN = 15      # wait after checkout start before reminding
+TEMPLATE = "checkout_reminder"   # message_log.template for this job (db/message_log.sql)
 
 # (product, variant) -> funnel page path. variant is reports.variant, which the pages set to
 # location.pathname (jeevan, milan, marriage-v3, business-growth, career-intelligence(-v2)); iq-test
@@ -111,7 +112,7 @@ def find_abandoned(conn, start, end, limit=500):
     a 0-prefix cannot make one human two people. Phone = the REPORT OWNER's number (reports.user_id),
     never a payment row's older user. Name = the 'self' report_subjects name, else None.
     Excluded here: anyone with a captured OR refunded payment on any report, anyone already in
-    winback_sent (keyed by the phone recorded at claim time, so a later owner change cannot hide or
+    message_log (checkout_reminder rows, keyed by the phone recorded at claim time, so a later owner change cannot hide or
     repeat them), anyone with newer payment activity on ANY report (still checking out), blocked/deleted
     users, and robot/test 'self' names (dashboard.store patterns, plus a bare Test/Robot/Smoke, trimmed).
     The cap applies to PEOPLE after the dedupe; each dict carries _capped=True when people were cut.
@@ -131,12 +132,12 @@ def find_abandoned(conn, start, end, limit=500):
         "AND NOT EXISTS (SELECT 1 FROM payments n WHERE n.user_id=u.id AND n.created_at >= %s) "
         "AND NOT EXISTS (SELECT 1 FROM payments x JOIN users ux ON ux.id=x.user_id "
         "                WHERE x.status IN ('captured','refunded') AND RIGHT(ux.mobile,10)=RIGHT(u.mobile,10)) "
-        "AND NOT EXISTS (SELECT 1 FROM winback_sent w WHERE w.phone10=RIGHT(u.mobile,10)) "
+        "AND NOT EXISTS (SELECT 1 FROM message_log m WHERE m.template=%s AND m.phone10=RIGHT(u.mobile,10)) "
         "AND NOT EXISTS (SELECT 1 FROM report_subjects rs WHERE rs.report_id=r.id AND rs.role='self' "
         "                AND (LOWER(TRIM(rs.name)) IN ('test','robot','smoke') OR " + robot + ")) "
         "GROUP BY r.id ORDER BY MAX(p.created_at), r.id")
     with conn.cursor() as cur:
-        cur.execute(sql, (start, end, *sparams, end, *pats))
+        cur.execute(sql, (start, end, *sparams, end, TEMPLATE, *pats))
         rows = cur.fetchall()
     out = {}
     for r in rows:                       # one message per PERSON: keep their latest report
@@ -155,23 +156,23 @@ def find_abandoned(conn, start, end, limit=500):
     return res
 
 
-# ---- claim / record (table: db/winback_sent.sql) ---------------------------
+# ---- claim / record (table: db/message_log.sql) ---------------------------
 def claim(conn, report_id, phone) -> bool:
-    """INSERT the winback_sent row first (with the person's last-10-digit phone, so later owner
-    changes cannot hide or repeat them); True only for the caller that inserted it (the primary key
-    blocks everyone else). Caller commits. ponytail: a claimed row whose send crashed stays 'claimed'
-    and is never retried (no double-send > no miss)."""
+    """INSERT the message_log row first, keyed '<template>:<phone10>' (once per PERSON, and the last 10
+    digits are recorded at claim time so a later owner change cannot hide or repeat them); True only for
+    the caller that inserted it (the primary key blocks everyone else). Caller commits. ponytail: a
+    claimed row whose send crashed stays 'claimed' and is never retried (no double-send > no miss)."""
     with conn.cursor() as cur:
-        cur.execute("INSERT IGNORE INTO winback_sent(report_id, phone10) VALUES(%s,%s)",
-                    (report_id, _tail(phone)))
+        cur.execute("INSERT IGNORE INTO message_log(dedupe_key, template, phone10, report_id) "
+                    "VALUES(%s,%s,%s,%s)", (f"{TEMPLATE}:{_tail(phone)}", TEMPLATE, _tail(phone), report_id))
         return cur.rowcount == 1
 
 
 def mark(conn, report_id, status, note=None):
     """Set the outcome: status in ('sent','skipped','failed'). Caller commits."""
     with conn.cursor() as cur:
-        cur.execute("UPDATE winback_sent SET status=%s, note=%s WHERE report_id=%s",
-                    (status, (note or "")[:200] or None, report_id))
+        cur.execute("UPDATE message_log SET status=%s, note=%s WHERE template=%s AND report_id=%s",
+                    (status, (note or "")[:200] or None, TEMPLATE, report_id))
 
 
 def _paid_now(conn, report_id, phone) -> bool:
