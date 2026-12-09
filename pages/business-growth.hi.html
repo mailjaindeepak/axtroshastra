@@ -824,6 +824,7 @@ fbq('track', 'PageView');
 </div>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script src="/static/ax-restore.js" defer></script>
 <script>
 var REPORT_ID = null;
 
@@ -848,6 +849,8 @@ function renderVyaparTeaser(t){
   set('tv-breath',     hv(t.breath_hi,       t.breath));
 }
 window.__renderVyaparTeaser = renderVyaparTeaser;
+// used by /static/ax-restore.js (?rid= win-back link): fill the preview AND reveal it (the submit handler does the reveal itself)
+window.__renderTeaser = function(t){ renderVyaparTeaser(t); var sr = document.getElementById('sampleReport'); if(sr){ sr.classList.add('show'); sr.scrollIntoView({behavior:'smooth'}); } };
 
 // populate Month dropdown (Day + Year are typed inputs — no long scroll, no calendar year-paging)
 (function(){
@@ -986,11 +989,13 @@ function _getCookie(name){
 // contact is always AX_CONTACT set from the main form during submit above — there
 // is no separate popup here, so this always has what it needs by the time it runs.
 async function startPayment(){
-  if(!REPORT_ID || !AX_CONTACT){ document.getElementById('kundliForm').scrollIntoView(); return; }
+  // window.__axRestored = opened via a ?rid= win-back link: the phone is never sent to the browser, so we
+  // send none and /api/order uses the number already saved on the report (api.py create_order).
+  if(!REPORT_ID || (!AX_CONTACT && !window.__axRestored)){ document.getElementById('kundliForm').scrollIntoView(); return; }
   var res = await fetch('/api/order', {method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({report_id: REPORT_ID, pass: PASS || null,
-      phone: AX_CONTACT.phone, email: AX_CONTACT.email || null,
+      phone: AX_CONTACT ? AX_CONTACT.phone : null, email: AX_CONTACT ? (AX_CONTACT.email || null) : null,
       fbc: _getCookie('_fbc'), fbp: _getCookie('_fbp')})});
   if(!res.ok){ alert('पेमेंट सेटअप में दिक़्क़त — थोड़ी देर में कोशिश कीजिए।'); return; }
   var order = await res.json();
@@ -1005,7 +1010,7 @@ async function startPayment(){
     amount: order.amount, currency: order.currency,
     name: 'Axtroshastra', description: 'व्यापार ग्रोथ रिपोर्ट',
     theme: {color: '#C93B2E'},
-    prefill: {contact: AX_CONTACT.phone, email: AX_CONTACT.email || ''},
+    prefill: AX_CONTACT ? {contact: AX_CONTACT.phone, email: AX_CONTACT.email || ''} : {},
     handler: function(resp){
       fetch('/api/verify', {method:'POST',
         headers:{'Content-Type':'application/json'},

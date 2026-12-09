@@ -812,6 +812,7 @@ function hideAnalyzing(){
 }
 </script>
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script src="/static/ax-restore.js" defer></script>
 <script>
 var REPORT_ID = null;
 var PASS = null; try{ PASS = new URLSearchParams(location.search).get('pass'); }catch(e){}
@@ -970,8 +971,8 @@ function tvWheelSvg(wheel, name, sub){
     labels += '<text class="ps-wheel-label" x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anchor+'" dy="'+dyoff+'">'+items[i][0]+'</text>';
   }
   var center = '<circle class="ps-wheel-center-circle" cx="'+cx+'" cy="'+cy+'" r="'+centerR+'"/>'
-    + '<text class="ps-wheel-center-name" x="'+cx+'" y="'+(cy-4)+'" text-anchor="middle">'+name+'</text>'
-    + '<text class="ps-wheel-center-sub" x="'+cx+'" y="'+(cy+16)+'" text-anchor="middle">'+sub+'</text>';
+    + '<text class="ps-wheel-center-name" x="'+cx+'" y="'+(cy-4)+'" text-anchor="middle">'+_esc(name)+'</text>'
+    + '<text class="ps-wheel-center-sub" x="'+cx+'" y="'+(cy+16)+'" text-anchor="middle">'+_esc(sub)+'</text>';
   return '<svg class="ps-wheel-svg" viewBox="0 0 480 440" xmlns="http://www.w3.org/2000/svg">'+ringHtml+spokes+dots+center+labels+'</svg>';
 }
 
@@ -1079,13 +1080,16 @@ function tvStandout(wheel){
   return parts.join(' ') || 'आपकी कुंडली सभी क्षेत्रों में संतुलित दिखती है।';
 }
 
+window.__renderTeaser = renderTeaser;   // used by /static/ax-restore.js (?rid= win-back link)
 function renderTeaser(t){
-  var fullName = (document.getElementById('f-name').value || '').trim();
+  var rw = window.__axWho || {};   // ?rid= restore: first name + DOB from /api/report (form fields are empty then)
+  var rd = (rw.dob || '').split('-');
+  var fullName = (document.getElementById('f-name').value || rw.name || '').trim();
   var firstName = fullName.split(/\s+/)[0] || 'आप';
 
   // Cover card
   document.getElementById('tv-cv-name').textContent = fullName || 'आप';
-  var dd = document.getElementById('f-dd').value, mmv = document.getElementById('f-mm').value, yy = document.getElementById('f-yy').value;
+  var dd = document.getElementById('f-dd').value || rd[2], mmv = document.getElementById('f-mm').value || rd[1], yy = document.getElementById('f-yy').value || rd[0];
   var months = ['','जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्तूबर','नवंबर','दिसंबर'];
   var dobDisplay = (parseInt(dd,10)||'') + ' ' + (months[parseInt(mmv,10)]||'') + ' ' + (yy||'');
   var place = (document.getElementById('f-place').value || '').trim();
@@ -1096,7 +1100,7 @@ function renderTeaser(t){
   // Kundli SVG (built client-side, same as career-intelligence)
   var kundliWrap = document.getElementById('tv-kundli');
   if(kundliWrap && t.planets && t.lagna_en){
-    var _dob = document.getElementById('f-yy').value+'-'+document.getElementById('f-mm').value+'-'+document.getElementById('f-dd').value;
+    var _dob = (yy && mmv && dd) ? yy+'-'+mmv+'-'+dd : '';
     var _place = (document.getElementById('f-place').value || '').trim();
     kundliWrap.innerHTML = tvBuildKundli(t.lagna_en, t.planets, fullName, _dob, _place);
   }
@@ -1345,11 +1349,12 @@ function _getCookie(name){
 }
 
 async function startPayment(){
-  if(!REPORT_ID || !AX_CONTACT){ document.getElementById('kundliForm').scrollIntoView(); return; }
+  // window.__axRestored = ?rid= win-back link: no phone in the browser, so send none; /api/order uses the number saved on the report.
+  if(!REPORT_ID || (!AX_CONTACT && !window.__axRestored)){ document.getElementById('kundliForm').scrollIntoView(); return; }
   var res = await fetch('/api/order', {method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({report_id: REPORT_ID, pass: PASS || null,
-      phone: AX_CONTACT.phone, email: AX_CONTACT.email || null,
+      phone: AX_CONTACT ? AX_CONTACT.phone : null, email: AX_CONTACT ? (AX_CONTACT.email || null) : null,
       fbc: _getCookie('_fbc'), fbp: _getCookie('_fbp')})});
   if(!res.ok){ alert('पेमेंट सेट करने में दिक़्क़त — कृपया थोड़ी देर बाद कोशिश करें।'); return; }
   var order = await res.json();
@@ -1364,7 +1369,7 @@ async function startPayment(){
     amount: order.amount, currency: order.currency,
     name: 'Axtroshastra', description: 'Life Blueprint Report',
     theme: {color: '#C93B2E'},
-    prefill: {contact: AX_CONTACT.phone, email: AX_CONTACT.email || ''},
+    prefill: AX_CONTACT ? {contact: AX_CONTACT.phone, email: AX_CONTACT.email || ''} : {},
     handler: function(resp){
       fetch('/api/verify', {method:'POST',
         headers:{'Content-Type':'application/json'},

@@ -47,6 +47,7 @@ import pdfgen                # browser-quality PDF: pre-generated at payment, ca
 import users                 # account layer: create/link a user at payment time
 import auth                  # OTP login + session layer
 import whatsapp_sender
+import winback               # abandoned-checkout WhatsApp reminder (window + finder + claim)
 import narrative             # optional LLM prose layer (Claude/OpenAI), off by default
 import tracking              # server-side Purchase -> Meta CAPI + GA4 MP, env-gated OFF
 import gazetteer             # (#6) payments, (#7) delivery, endpoints
@@ -2624,6 +2625,54 @@ def _start_reconcile_poll():
     logger.info("[reconcile] recovery poll started (every %ss)", RECONCILE_INTERVAL_SEC)
 
 
+# --- Win-back: WhatsApp reminder to people who started checkout but never paid (winback.py) --------
+# Off unless the owner sets WINBACK_ENABLED=1 + WINBACK_TEMPLATE (approved template name) AND a real
+# sender exists (whatsapp_sender.configured()). Needs the message_log table (db/message_log.sql).
+WINBACK_ENABLED = (os.getenv("WINBACK_ENABLED") or "").strip() == "1"
+WINBACK_TEMPLATE = (os.getenv("WINBACK_TEMPLATE") or "").strip()
+_winback_started = False
+
+
+def _winback_run_once():
+    from dashboard import store as _store
+    team_phones, team_emails = _store.team_sets(db)   # raises if unreadable => this run is skipped (never risk messaging the team)
+    conn = db_v2.get_conn()
+    try:
+        n = winback.run_once(conn, whatsapp_sender.send_template, PUBLIC_BASE_URL,
+                             template=WINBACK_TEMPLATE, team_phones=team_phones, team_emails=team_emails)
+    finally:
+        conn.close()
+    (logger.warning if n.get("capped") else logger.info)("[winback] %s", n)
+
+
+def _winback_loop():
+    """Wake every 30s; handle each clock-grid window once (claim() makes a rerun harmless).
+    ponytail: single EB instance + in-process thread, so a deploy restart can skip a slot."""
+    last = None
+    while True:
+        try:
+            w = winback.window()
+            if w != last:
+                _winback_run_once()
+                last = w                      # only after success: an error retries inside the same slot
+        except Exception as e:
+            logger.error("[winback] cycle error: %s", e)
+        time.sleep(30)
+
+
+@app.on_event("startup")
+def _start_winback():
+    global _winback_started
+    if _winback_started:
+        return
+    if not (WINBACK_ENABLED and WINBACK_TEMPLATE and PUBLIC_BASE_URL and whatsapp_sender.configured()):
+        logger.info("[winback] disabled (needs WINBACK_ENABLED=1, WINBACK_TEMPLATE, PUBLIC_BASE_URL and a configured sender)")
+        return
+    _winback_started = True
+    threading.Thread(target=_winback_loop, name="winback", daemon=True).start()
+    logger.info("[winback] started (window %s min, delay %s min)", winback.INTERVAL_MIN, winback.DELAY_MIN)
+
+
 @app.post("/api/reconcile")
 def reconcile_admin(key: str = ""):
     """Admin: force a deliver-capable recovery sweep. Registered here (before
@@ -2705,7 +2754,12 @@ def get_report_api(rid: str):
     if not rec: raise HTTPException(404, "report not found")
     payload = _refresh_current_period(rec["payload"])
     if not rec["paid"]:
-        return {"paid": False, "teaser": payload["teaser"]}
+        # `who` = first name + DOB only, so a win-back link (?rid=) can redraw the preview cover. No phone/email/place.
+        meta = payload.get("meta") or {}
+        dob = str((meta.get("_birth") or {}).get("dob") or "")
+        who = {"name": ((meta.get("name") or "").split() or [""])[0],          # free text: the page must show it as text
+               "dob": dob if re.fullmatch(r"\d{4}-\d{2}-\d{2}", dob) else ""}  # a plain date or nothing
+        return {"paid": False, "teaser": payload["teaser"], "who": who, "product": rec.get("product") or ""}
     account = None
     try:                                 # saved mobile + email, shown post-payment
         account = users.get_user_for_report(db, rid)

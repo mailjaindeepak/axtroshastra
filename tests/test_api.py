@@ -34,6 +34,18 @@ def test_report_is_gated_before_payment(client):
     assert "report" not in body
 
 
+def test_unpaid_report_returns_only_first_name_and_dob_as_who(client):
+    # Win-back link (?rid=) redraws the preview cover from `who`: first name + DOB, nothing else.
+    body = _new_report(client, name="Asha Verma", email="asha-who@example.com",
+                       phone="9876543201")
+    r = client.get(f"/api/report/{body['report_id']}").json()
+    assert r["paid"] is False
+    assert r["who"] == {"name": "Asha", "dob": "1995-08-15"}
+    assert r["product"] == "marriage"   # the page checks it so one product's link never restores on another's page
+    flat = str(r)
+    assert "9876543201" not in flat and "asha-who@example.com" not in flat   # no phone/email anywhere in the response
+
+
 def test_webhook_rejects_bad_signature(client):
     r = client.post("/api/webhook", content=b"{}",
                     headers={"X-Razorpay-Signature": "deadbeef"})
