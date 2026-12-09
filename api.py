@@ -1241,7 +1241,7 @@ def _inject_tracking(html: str) -> str:
     _inject_ga_meta_clarity (or hardcoded in the page). Taboola is standalone
     (no wrapping) so it goes after the beacon. tawk.to is a body-end widget,
     independent of the analytics chain."""
-    return _inject_tawk(_inject_taboola(_inject_beacon(_inject_linkedin(_inject_x_pixel(_inject_oaiq(_inject_gads_conversion(_inject_ga_meta_clarity(html))))))))
+    return _inject_taboola(_inject_beacon(_inject_linkedin(_inject_x_pixel(_inject_oaiq(_inject_gads_conversion(_inject_ga_meta_clarity(html)))))))
 
 
 _TAWK_SCRIPT = (
