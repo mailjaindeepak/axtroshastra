@@ -1,9 +1,14 @@
 """
 Offline city gazetteer for Axtroshastra — autosuggest + exact resolution.
 
-Backed by the bundled `geonamescache` dataset (~32k cities, population > 15k, worldwide),
-so there is NO external API, no key, no network at deploy. Each city carries real
-lat/lon and an IANA timezone. Replaces open-text geocoding + the Delhi fallback.
+Primary data: ``gazetteer_india.json.gz`` — the full GeoNames India dump filtered
+to populated places with population >= 5 000 plus every admin-division seat
+(district / sub-district HQs), giving ~6 600 Indian cities and towns.  Falls back
+to the older ``geonamescache`` package (~3 800 cities, pop > 15 k) when the data
+file is missing.
+
+No external API, no key, no network at deploy.  Each city carries real lat/lon and
+an IANA timezone.
 
 Public API:
   suggest(q, limit=8)      -> ranked list of dicts (autosuggest)
@@ -14,6 +19,9 @@ Each city dict: {id, name, label, country, cc, lat, lon, tz, pop}
 `label` is display-ready, e.g. "Hyderabad, India" (disambiguates cross-border duplicates).
 """
 from datetime import datetime
+import gzip
+import json
+import os
 import unicodedata
 
 _STATE = {"01": "Andaman & Nicobar", "02": "Andhra Pradesh", "03": "Assam", "05": "Chandigarh", "07": "Delhi", "09": "Gujarat", "10": "Haryana", "11": "Himachal Pradesh", "12": "Jammu & Kashmir", "13": "Kerala", "16": "Maharashtra", "17": "Manipur", "18": "Meghalaya", "19": "Karnataka", "20": "Nagaland", "21": "Odisha", "22": "Puducherry", "23": "Punjab", "24": "Rajasthan", "25": "Tamil Nadu", "26": "Tripura", "28": "West Bengal", "29": "Sikkim", "30": "Arunachal Pradesh", "31": "Mizoram", "33": "Goa", "34": "Bihar", "35": "Madhya Pradesh", "36": "Uttar Pradesh", "37": "Chhattisgarh", "38": "Jharkhand", "39": "Uttarakhand", "40": "Telangana", "41": "Ladakh", "52": "Dadra & Nagar Haveli and Daman & Diu"}
@@ -28,8 +36,11 @@ _NAME_IDX = None        # ascii-folded name/alias -> best (highest-pop) row
 # alone (e.g. "Delhi Cantonment" ~1.1 lakh). Tune MIN_POP to trade clutter vs
 # coverage of smaller birth-towns.
 import re
-MIN_POP = 15000
+MIN_POP = 5000
 _LOCALITY_RE = re.compile(r"\b(cantonment|cantt)\b", re.I)
+
+# Path to the comprehensive India data file (full GeoNames dump, filtered).
+_DATA_FILE = os.path.join(os.path.dirname(__file__), "gazetteer_india.json.gz")
 
 # Geonameids kept even below MIN_POP because they are the representative/known
 # city for an area users search by a broader name (e.g. Mapusa is a well-known
@@ -281,56 +292,93 @@ _HI_DISPLAY = {
 }
 
 
-def _load():
-    global _CITIES, _BY_ID, _COUNTRY
-    if _CITIES is not None:
-        return
+def _parse_alts(alt_list, geonameid):
+    """Split alternate names into Latin/Devanagari sets and apply curated overrides."""
+    alts, alts_hi = set(), set()
+    for a in alt_list:
+        if _has_devanagari(a):
+            fa = _ascii(a)
+            if fa:
+                alts_hi.add(fa)
+            continue
+        aa = _ascii(a)
+        if aa and aa.isascii() and all(ch.isalpha() or ch in " .-" for ch in aa):
+            alts.add(aa)
+    for a in _HI_ALIASES.get(geonameid, []):
+        alts_hi.add(_ascii(a))
+    alts_en = {fa for a in _EN_ALIASES.get(geonameid, []) if (fa := _ascii(a))}
+    name_hi = _HI_DISPLAY.get(geonameid) or \
+        next(iter(_HI_ALIASES.get(geonameid, [])), None)
+    if name_hi:
+        alts_hi.add(_ascii(name_hi))
+    return alts, alts_hi, alts_en, name_hi
+
+
+def _load_from_datafile():
+    """Load from the comprehensive gazetteer_india.json.gz data file.
+
+    Each entry is a compact list:
+      [geonameid, name, asciiname, alternatenames_str, lat, lon, pop, admin1, tz, fcode]
+    """
+    with gzip.open(_DATA_FILE, "rt", encoding="utf-8") as f:
+        raw = json.load(f)
+    rows = []
+    for entry in raw:
+        gid, name, _asciiname, alts_str, lat, lon, pop, admin1, tz, _fcode = entry
+        if _LOCALITY_RE.search(name):
+            continue
+        alt_list = alts_str.split(",") if alts_str else []
+        alts, alts_hi, alts_en, name_hi = _parse_alts(alt_list, gid)
+        rows.append({
+            "id": gid, "name": name, "name_l": _ascii(name), "name_hi": name_hi,
+            "alts": alts, "alts_hi": alts_hi, "alts_en": alts_en,
+            "cc": "IN", "country": "India",
+            "lat": lat, "lon": lon,
+            "tz": tz, "pop": pop,
+            "admin1": admin1,
+        })
+    return rows
+
+
+def _load_from_geonamescache():
+    """Fallback: load from the geonamescache package (pop >= 15k cities only)."""
     from geonamescache import GeonamesCache
     gc = GeonamesCache()
-    _COUNTRY = {c["iso"]: c["name"] for c in gc.get_countries().values()}
     rows = []
     for c in gc.get_cities().values():
         name = c["name"]
         cc = c.get("countrycode", "")
-        if cc != "IN":            # India-only for now: hide foreign cities (avoids confusion)
+        if cc != "IN":
             continue
         pop = int(c.get("population", 0) or 0)
-        if pop < MIN_POP and c["geonameid"] not in _KEEP_IDS:   # keep city/district level — drop tiny localities
+        if pop < MIN_POP and c["geonameid"] not in _KEEP_IDS:
             continue
-        if _LOCALITY_RE.search(name):   # drop cantonment / sub-locality entries
+        if _LOCALITY_RE.search(name):
             continue
-        # Latin alternate names for Roman-script queries; Devanagari alternate
-        # names (folded through _ascii: nukta/halant stripped, matras kept) for
-        # Devanagari queries. Other scripts (CJK etc.) are dropped.
-        alts, alts_hi = set(), set()
-        for a in c.get("alternatenames", []) or []:
-            if _has_devanagari(a):
-                fa = _ascii(a)
-                if fa:
-                    alts_hi.add(fa)
-                continue
-            aa = _ascii(a)
-            if aa and aa.isascii() and all(ch.isalpha() or ch in " .-" for ch in aa):
-                alts.add(aa)
-        for a in _HI_ALIASES.get(c["geonameid"], []):
-            alts_hi.add(_ascii(a))
-        # Curated Latin-script aliases matched at name priority (see _EN_ALIASES).
-        alts_en = {fa for a in _EN_ALIASES.get(c["geonameid"], []) if (fa := _ascii(a))}
-        # Curated Hindi display name: explicit table wins; else first alias
-        # entry (display-ready, from Hindi Wikipedia titles); else None (the
-        # frontend falls back to the English name). Also indexed for matching
-        # so every displayed name is findable by typing it.
-        name_hi = _HI_DISPLAY.get(c["geonameid"]) or \
-            next(iter(_HI_ALIASES.get(c["geonameid"], [])), None)
-        if name_hi:
-            alts_hi.add(_ascii(name_hi))
+        alt_list = c.get("alternatenames", []) or []
+        alts, alts_hi, alts_en, name_hi = _parse_alts(alt_list, c["geonameid"])
         rows.append({
             "id": c["geonameid"], "name": name, "name_l": _ascii(name), "name_hi": name_hi,
-            "alts": alts, "alts_hi": alts_hi, "alts_en": alts_en, "cc": cc, "country": _COUNTRY.get(cc, cc),
+            "alts": alts, "alts_hi": alts_hi, "alts_en": alts_en, "cc": cc,
+            "country": "India",
             "lat": round(float(c["latitude"]), 4), "lon": round(float(c["longitude"]), 4),
             "tz": c.get("timezone", ""), "pop": int(c.get("population", 0) or 0),
             "admin1": c.get("admin1code", ""),
         })
+    return rows
+
+
+def _load():
+    global _CITIES, _BY_ID, _COUNTRY
+    if _CITIES is not None:
+        return
+    _COUNTRY = "India"              # India-only gazette; kept for compat
+    # Primary: comprehensive data file (~6 600 places, pop >= 5k + admin seats).
+    # Fallback: geonamescache package (~3 800 places, pop >= 15k).
+    if os.path.exists(_DATA_FILE):
+        rows = _load_from_datafile()
+    else:
+        rows = _load_from_geonamescache()
     rows.sort(key=lambda r: -r["pop"])          # population-ranked for suggest priority
     _CITIES = rows
     _BY_ID = {r["id"]: r for r in rows}
@@ -341,7 +389,7 @@ def _public(r: dict) -> dict:
     region = st if (st and st != r["name"]) else "India"
     out = {"id": r["id"], "name": r["name"], "label": f"{r['name']}, {region}",
            "region": region,
-           "country": r["country"], "cc": r["cc"], "lat": r["lat"], "lon": r["lon"],
+           "country": "India", "cc": "IN", "lat": r["lat"], "lon": r["lon"],
            "tz": r["tz"], "pop": r["pop"]}
     # Curated Hindi display name (dropdown text on *.hi.html pages ONLY).
     # `label` stays English ALWAYS — it is what the form submits and geocodes.
@@ -353,22 +401,32 @@ def _public(r: dict) -> dict:
 
 def _build_name_index():
     """Build (once) an ascii-folded name/alias -> (lat, lon) map over EVERY Indian
-    city GeoNames knows (~3.6k, population > 15k), independent of the autosuggest
-    display floor (MIN_POP=50k). The resolver should place any city a user types
-    — e.g. Leh (37k) — not just the ones shown in the dropdown. Highest-population
-    first + first-write-wins, so an ambiguous name resolves to its biggest city,
-    and old aliases (Bangalore->Bengaluru, Gurgaon->Gurugram) resolve correctly."""
+    city in the data file (~6.6k places, pop >= 5k + admin seats), independent of
+    the autosuggest display floor. The resolver should place any city a user types
+    — e.g. Leh (pop 37k) — not just the ones shown in the dropdown.
+    Highest-population first + first-write-wins, so an ambiguous name resolves to
+    its biggest city, and old aliases (Bangalore->Bengaluru, Gurgaon->Gurugram)
+    resolve correctly."""
     global _NAME_IDX
     if _NAME_IDX is not None:
         return
-    from geonamescache import GeonamesCache
+    # Use the comprehensive data file when available; fall back to geonamescache.
     rows = []
-    for c in GeonamesCache().get_cities().values():
-        if c.get("countrycode") != "IN":
-            continue
-        rows.append((int(c.get("population", 0) or 0),
-                     round(float(c["latitude"]), 4), round(float(c["longitude"]), 4),
-                     c["name"], c.get("alternatenames") or []))
+    if os.path.exists(_DATA_FILE):
+        with gzip.open(_DATA_FILE, "rt", encoding="utf-8") as f:
+            raw = json.load(f)
+        for entry in raw:
+            gid, name, _asciiname, alts_str, lat, lon, pop, _admin1, _tz, _fcode = entry
+            alt_list = alts_str.split(",") if alts_str else []
+            rows.append((pop, lat, lon, name, alt_list))
+    else:
+        from geonamescache import GeonamesCache
+        for c in GeonamesCache().get_cities().values():
+            if c.get("countrycode") != "IN":
+                continue
+            rows.append((int(c.get("population", 0) or 0),
+                         round(float(c["latitude"]), 4), round(float(c["longitude"]), 4),
+                         c["name"], c.get("alternatenames") or []))
     rows.sort(key=lambda t: -t[0])                 # most-populous first
     idx = {}
     for pop, lat, lon, name, alts in rows:
