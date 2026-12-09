@@ -24,6 +24,58 @@ def norm_email(value):
     return (value or "").strip().lower()
 
 
+# report ids: "rep_" + token, or a 16-char url-safe token (secrets.token_urlsafe(12))
+# (no digit required: ~3.7% of real ids are letters only; routes fall back to a name search if no report has that id)
+_REPORT_ID = re.compile(r"rep_[A-Za-z0-9_-]+|[A-Za-z0-9_-]{16}")
+
+
+def parse_query(q):
+    """Classify a search box entry -> (kind, value). Pure, no DB."""
+    q = (q or "").strip()
+    if not q:
+        return ("empty", "")
+    if re.fullmatch(r"[\d\s+\-()]+", q):
+        d = re.sub(r"\D", "", q)
+        # drop a country/trunk prefix only around a whole 10-digit number; '0149' is a fragment
+        if re.fullmatch(r"(?:0{1,2}91|91|0)\d{10}", d):
+            d = d[-10:]
+        if len(d) < 4:
+            return ("too_short", d)
+        if len(d) < 10:
+            return ("phone_sub", d)
+        return ("phone_exact", d) if len(d) == 10 else ("phone_full", d)
+    if "@" in q and len(q) >= 3:
+        return ("email", q.lower())
+    if q.startswith("pay_"):
+        return ("payment_id", q)
+    if _REPORT_ID.fullmatch(q):
+        return ("report_id", q)
+    return ("name", q) if len(q) >= 3 else ("too_short", q)
+
+
+def like_escape(s):
+    """Escape for a bound `LIKE ? ESCAPE '\\\\'` (escape char is backslash)."""
+    return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+DELIVERY_STATUSES = ("delivered", "failed", "pending", "sent", "read")
+
+
+def validate_delivery_status(status, note):
+    """Return cleaned (status, note) or raise ValueError('bad_status'|'bad_note'|'note_too_long')."""
+    if not isinstance(status, (str, type(None))):
+        raise ValueError("bad_status")
+    if not isinstance(note, (str, type(None))):
+        raise ValueError("bad_note")
+    status = (status or "").strip()
+    note = (note or "").strip()
+    if status not in DELIVERY_STATUSES:
+        raise ValueError("bad_status")
+    if len(note) > 200:
+        raise ValueError("note_too_long")
+    return status, note
+
+
 _delivery_ready = False
 
 

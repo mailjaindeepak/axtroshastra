@@ -157,6 +157,7 @@ jobs:
           DB_USER: root
           DB_PASSWORD: root
           DB_NAME: axtroshastra_v2_e2e
+          STATS_KEY: testkey  # throwaway CI-only key, never the production secret
         run: |
           nohup uvicorn api:app --host 127.0.0.1 --port 8000 > /tmp/app.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/shaadi >/dev/null && break; sleep 1; done
@@ -193,6 +194,7 @@ jobs:
         env:
           CI: "1"
           E2E_BASE_URL: http://127.0.0.1:8000
+          STATS_KEY: testkey
         run: npx playwright test
 
       # Diagnostics upload. Two deliberate guards, both added 24 Aug 2026 after a
