@@ -157,22 +157,31 @@ def find_abandoned(conn, start, end, limit=500):
 
 
 # ---- claim / record (table: db/message_log.sql) ---------------------------
+def _key(phone):
+    return f"{TEMPLATE}:{_tail(phone)}"
+
+
 def claim(conn, report_id, phone) -> bool:
     """INSERT the message_log row first, keyed '<template>:<phone10>' (once per PERSON, and the last 10
     digits are recorded at claim time so a later owner change cannot hide or repeat them); True only for
-    the caller that inserted it (the primary key blocks everyone else). Caller commits. ponytail: a
-    claimed row whose send crashed stays 'claimed' and is never retried (no double-send > no miss)."""
+    the caller that inserted it (the primary key blocks everyone else). A number with no digits cannot
+    be identified, so it is never claimed. Caller commits. ponytail: a claimed row whose send crashed
+    stays 'claimed' and is never retried (no double-send > no miss)."""
+    if not _tail(phone):
+        return False
     with conn.cursor() as cur:
         cur.execute("INSERT IGNORE INTO message_log(dedupe_key, template, phone10, report_id) "
-                    "VALUES(%s,%s,%s,%s)", (f"{TEMPLATE}:{_tail(phone)}", TEMPLATE, _tail(phone), report_id))
+                    "VALUES(%s,%s,%s,%s)", (_key(phone), TEMPLATE, _tail(phone), report_id))
         return cur.rowcount == 1
 
 
-def mark(conn, report_id, status, note=None):
-    """Set the outcome: status in ('sent','skipped','failed'). Caller commits."""
+def mark(conn, phone, status, note=None):
+    """Set the outcome of THIS person's row (same key the claim used): status in
+    ('sent','skipped','failed'). Keyed by the lock, not the report, so a report that changed
+    owner can never overwrite someone else's row. Caller commits."""
     with conn.cursor() as cur:
-        cur.execute("UPDATE message_log SET status=%s, note=%s WHERE template=%s AND report_id=%s",
-                    (status, (note or "")[:200] or None, TEMPLATE, report_id))
+        cur.execute("UPDATE message_log SET status=%s, note=%s WHERE dedupe_key=%s",
+                    (status, (note or "")[:200] or None, _key(phone)))
 
 
 def _paid_now(conn, report_id, phone) -> bool:
@@ -211,16 +220,16 @@ def run_once(conn, send, base_url, *, template, now=None, team_phones=(), team_e
             continue                              # someone else (or an earlier run) has it
         conn.commit()                             # the claim must be durable BEFORE we send
         if _paid_now(conn, c["report_id"], c["phone"]):   # paid while we were sending the batch
-            mark(conn, c["report_id"], "skipped", "paid")
+            mark(conn, c["phone"], "skipped", "paid")
             conn.commit()
             n["skipped"] += 1
             continue
         try:
             ok = send(c["phone"], template, [c["first_name"] or "ji", link], rid=c["report_id"])
-            mark(conn, c["report_id"], "sent" if ok else "skipped", None if ok else "sender declined")
+            mark(conn, c["phone"], "sent" if ok else "skipped", None if ok else "sender declined")
             n["sent" if ok else "skipped"] += 1
         except Exception as e:
-            mark(conn, c["report_id"], "failed", repr(e))
+            mark(conn, c["phone"], "failed", repr(e))
             n["failed"] += 1
         conn.commit()
     return n

@@ -119,3 +119,25 @@ for (const url of ['/en/business-growth', '/hi/business-growth']) {
     await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeGreaterThan(200);
   });
 }
+
+// Hostile text typed into the form by SOMEONE ELSE reaches a victim through the ?rid= link (the name in
+// `who`, and name/place/partner names echoed in the teaser). It must never run as script on ANY page.
+const EVIL = ['"><svg/onload=window.__pwn=(window.__pwn||0)+1>', '<img src=x onerror="window.__pwn=(window.__pwn||0)+1">'];
+const hostile = (o, p) => Array.isArray(o) ? o.map((x) => hostile(x, p))
+  : (o && typeof o === 'object') ? Object.fromEntries(Object.entries(o).map(([k, v]) =>
+      [k, ['name', 'place', 'p1_name', 'p2_name', 'tob'].includes(k) ? p : hostile(v, p)])) : o;
+
+for (const [url, product] of PAGES) {
+  EVIL.forEach((payload, i) => {
+    test(`${url}: hostile name/place never runs as script (#${i})`, async ({ page }) => {
+      const errs = [];
+      page.on('pageerror', (e) => errs.push(e.message));
+      await setup(page, product, []);
+      await page.route('**/api/report/**', (r) => r.fulfill({ json: { paid: false, teaser: hostile(T[product], payload), who: { name: payload, dob: '1990-01-01' }, product } }));
+      await page.goto(url + '?rid=' + RID);
+      await expect.poll(() => page.evaluate(() => !!window.__axRestored)).toBe(true);
+      await page.waitForTimeout(400);
+      expect(await page.evaluate(() => window.__pwn || 0)).toBe(0);
+    });
+  });
+}

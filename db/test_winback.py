@@ -472,11 +472,33 @@ def test_the_lock_is_per_person_and_the_row_records_what_was_sent(wb):
         assert c.fetchall() == (("checkout_reminder:9600000002", "checkout_reminder", "9600000002", r1, "claimed"),)
 
 
+
+# ---- audit round 3 ----
+def test_mark_changes_only_the_row_of_the_person_it_was_claimed_for(wb):
+    a_id = _rep(wb, _usr(wb, "9700000001"), created=D(2026, 12, 7, 9, 40))
+    assert winback.claim(wb, a_id, "+919700000001"); winback.mark(wb, "+919700000001", "sent", "ok"); wb.commit()
+    with wb.cursor() as c:                                   # the same report is later re-owned by someone else
+        c.execute("UPDATE reports SET user_id=%s WHERE id=%s", (_usr(wb, "9700000002"), a_id)); wb.commit()
+    assert winback.claim(wb, a_id, "+919700000002")          # B abandons it again and is reminded
+    winback.mark(wb, "+919700000002", "skipped", "sender declined"); wb.commit()
+    with wb.cursor() as c:
+        c.execute("SELECT dedupe_key, status, note FROM message_log WHERE report_id=%s ORDER BY dedupe_key", (a_id,))
+        assert c.fetchall() == (("checkout_reminder:9700000001", "sent", "ok"),
+                                ("checkout_reminder:9700000002", "skipped", "sender declined"))
+
+
+def test_a_number_with_no_digits_is_never_claimed(wb):
+    rid = _rep(wb, _usr(wb, "9700000003"))
+    assert winback.claim(wb, rid, "") is False and winback.claim(wb, rid, "n/a") is False
+    with wb.cursor() as c:
+        c.execute("SELECT COUNT(*) FROM message_log"); assert c.fetchone()[0] == 0
+
+
 def test_claim_once_and_mark(wb):
     rid = _mk(wb, "9100000014")
     assert winback.claim(wb, rid, "+919100000014") is True
     assert winback.claim(wb, rid, "+919100000014") is False
-    winback.mark(wb, rid, "sent", "ok")
+    winback.mark(wb, "+919100000014", "sent", "ok")
     wb.commit()
     with wb.cursor() as c:
         c.execute("SELECT status, note FROM message_log WHERE template='checkout_reminder' AND report_id=%s", (rid,))

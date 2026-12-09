@@ -971,8 +971,8 @@ function tvWheelSvg(wheel, name, sub){
     labels += '<text class="ps-wheel-label" x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anchor+'" dy="'+dyoff+'">'+items[i][0]+'</text>';
   }
   var center = '<circle class="ps-wheel-center-circle" cx="'+cx+'" cy="'+cy+'" r="'+centerR+'"/>'
-    + '<text class="ps-wheel-center-name" x="'+cx+'" y="'+(cy-4)+'" text-anchor="middle">'+name+'</text>'
-    + '<text class="ps-wheel-center-sub" x="'+cx+'" y="'+(cy+16)+'" text-anchor="middle">'+sub+'</text>';
+    + '<text class="ps-wheel-center-name" x="'+cx+'" y="'+(cy-4)+'" text-anchor="middle">'+_esc(name)+'</text>'
+    + '<text class="ps-wheel-center-sub" x="'+cx+'" y="'+(cy+16)+'" text-anchor="middle">'+_esc(sub)+'</text>';
   return '<svg class="ps-wheel-svg" viewBox="0 0 480 440" xmlns="http://www.w3.org/2000/svg">'+ringHtml+spokes+dots+center+labels+'</svg>';
 }
 
