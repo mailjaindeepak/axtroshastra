@@ -494,6 +494,116 @@ def test_a_number_with_no_digits_is_never_claimed(wb):
         c.execute("SELECT COUNT(*) FROM message_log"); assert c.fetchone()[0] == 0
 
 
+
+# ---- audit round 3: collation safety ----
+def test_finder_still_runs_when_message_log_has_a_different_collation_than_users(wb):
+    """The owner's CREATE TABLE takes the database default collation; if that differs from the one
+    users was built with, an equality between the two text columns raises MySQL error 1267."""
+    with wb.cursor() as c:
+        c.execute("SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() "
+                  "AND TABLE_NAME='users' AND COLUMN_NAME='mobile'")
+        users_coll = c.fetchone()[0]
+        other = "utf8mb4_unicode_ci" if users_coll != "utf8mb4_unicode_ci" else "utf8mb4_general_ci"
+        c.execute(f"ALTER TABLE message_log CONVERT TO CHARACTER SET utf8mb4 COLLATE {other}")
+    rid = _rep(wb, _usr(wb, "9800000001"))
+    assert _ids(wb) == [rid]
+
+
+
+# ---- audit round 3: test gaps found by mutation ----
+@pytest.mark.parametrize("paid_status", ["captured", "refunded"])
+def test_paid_check_before_send_sees_a_payment_on_ANOTHER_report(wb, paid_status):
+    first, second = _usr(wb, "9800000020"), _usr(wb, "9800000021")
+    _rep(wb, first, created=D(2026, 12, 8, 9, 31))
+    r2 = _rep(wb, second, created=D(2026, 12, 8, 9, 32))
+    sent = []
+    def send(phone, template, params, rid=None):
+        sent.append(rid)
+        other_report = _rep(wb, second, pay_status=paid_status, created=D(2026, 12, 8, 9, 59))  # pays elsewhere meanwhile
+        return True
+    n = winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
+    assert r2 not in sent and n["skipped"] == 1 and n["sent"] == 1
+    assert _status(wb, r2) == "skipped"
+
+
+def test_paid_check_matches_the_last_10_digits_not_9(wb):
+    a, b = _usr(wb, "9800000030"), _usr(wb, "8800000030")        # same last 9 digits, different person
+    _rep(wb, a, created=D(2026, 12, 8, 9, 31))
+    rb = _rep(wb, b, created=D(2026, 12, 8, 9, 32))
+    sent = []
+    def send(phone, template, params, rid=None):
+        sent.append(rid)
+        _rep(wb, a, pay_status="captured", created=D(2026, 12, 8, 9, 59))   # a pays; b is someone else
+        return True
+    winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
+    assert rb in sent
+
+
+def test_paid_skip_is_durable_counted_and_noted(wb):
+    first, second = _usr(wb, "9800000040"), _usr(wb, "9800000041")
+    _rep(wb, first, created=D(2026, 12, 8, 9, 31))
+    r2 = _rep(wb, second, created=D(2026, 12, 8, 9, 32))
+    def send(phone, template, params, rid=None):
+        with wb.cursor() as c:
+            c.execute("UPDATE reports SET status='paid' WHERE id=%s", (r2,)); wb.commit()
+        return True
+    n = winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
+    other = db_v2.get_conn(wb.db)                                   # only COMMITTED rows are visible here
+    try:
+        with other.cursor() as c:
+            c.execute("SELECT status, note FROM message_log WHERE report_id=%s", (r2,))
+            assert c.fetchone() == ("skipped", "paid")
+    finally:
+        other.close()
+    assert n["skipped"] == 1
+
+
+def test_declined_send_records_why(wb):
+    rid = _rep(wb, _usr(wb, "9800000050"))
+    winback.run_once(wb, lambda *a, **k: False, "https://x.com", template="t", now=NOW)
+    with wb.cursor() as c:
+        c.execute("SELECT status, note FROM message_log WHERE report_id=%s", (rid,))
+        assert c.fetchone() == ("skipped", "sender declined")
+
+
+def test_capped_flag_is_on_every_returned_person_and_ties_pick_a_fixed_report(wb):
+    for i in range(3):
+        _rep(wb, _usr(wb, f"98000006{i}0"))
+    rows = winback.find_abandoned(wb, START, END, limit=2)
+    assert len(rows) == 2 and all(r["_capped"] for r in rows)
+    u = _usr(wb, "9800000070")
+    ids = [_rep(wb, u, created=D(2026, 12, 8, 9, 40)) for _ in range(2)]   # identical created_at
+    (row,) = [r for r in winback.find_abandoned(wb, START, END) if r["phone"] == "+919800000070"]
+    with wb.cursor() as c:                                          # the DB's own id order (case-insensitive)
+        c.execute("SELECT id FROM reports WHERE id IN (%s,%s) ORDER BY id DESC LIMIT 1", ids)
+        assert row["report_id"] == c.fetchone()[0]
+
+
+def test_first_name_comes_from_self_even_if_the_partner_sorts_first(wb):
+    rid = _rep(wb, _usr(wb, "9800000080"), name="Zoya Khan")
+    db_v2.add_subject(wb, rid, "partner", name="Anil Kumar"); wb.commit()
+    (row,) = winback.find_abandoned(wb, START, END)
+    assert row["first_name"] == "Zoya"
+
+
+def test_robot_name_with_surrounding_spaces_is_excluded(wb):
+    _rep(wb, _usr(wb, "9800000090"), name="  Test  ")
+    _rep(wb, _usr(wb, "9800000091"), name="  Smoke Robot ")
+    assert _ids(wb) == []
+
+
+def test_links_point_at_real_routes_and_the_js_product_map_agrees():
+    root = Path(__file__).resolve().parent.parent
+    api_src = (root / "api.py").read_text()
+    for path in set(winback.LINKS.values()) | set(winback.DEFAULT_PATH.values()):
+        assert re.search(r'@app\.get\(\s*"%s"' % re.escape(path), api_src), f"no route for {path}"
+    js = (root / "static" / "ax-restore.js").read_text()
+    block = js[js.index("var PRODUCT"):js.index("};", js.index("var PRODUCT"))]
+    in_js = dict(re.findall(r"'(/[a-z0-9/-]+)'\s*:\s*'([a-z_0-9]+)'", block))
+    expected = {path: product for (product, _), path in winback.LINKS.items()}
+    assert in_js == expected
+
+
 def test_claim_once_and_mark(wb):
     rid = _mk(wb, "9100000014")
     assert winback.claim(wb, rid, "+919100000014") is True

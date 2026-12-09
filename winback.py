@@ -132,7 +132,8 @@ def find_abandoned(conn, start, end, limit=500):
         "AND NOT EXISTS (SELECT 1 FROM payments n WHERE n.user_id=u.id AND n.created_at >= %s) "
         "AND NOT EXISTS (SELECT 1 FROM payments x JOIN users ux ON ux.id=x.user_id "
         "                WHERE x.status IN ('captured','refunded') AND RIGHT(ux.mobile,10)=RIGHT(u.mobile,10)) "
-        "AND NOT EXISTS (SELECT 1 FROM message_log m WHERE m.template=%s AND m.phone10=RIGHT(u.mobile,10)) "
+        "AND NOT EXISTS (SELECT 1 FROM message_log m WHERE m.template=%s "
+        "                AND BINARY m.phone10 = BINARY RIGHT(u.mobile,10)) "   # bytes: immune to a collation mismatch (error 1267)
         "AND NOT EXISTS (SELECT 1 FROM report_subjects rs WHERE rs.report_id=r.id AND rs.role='self' "
         "                AND (LOWER(TRIM(rs.name)) IN ('test','robot','smoke') OR " + robot + ")) "
         "GROUP BY r.id ORDER BY MAX(p.created_at), r.id")

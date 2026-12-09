@@ -141,3 +141,25 @@ for (const [url, product] of PAGES) {
     });
   });
 }
+
+test('restore asks for exactly /api/report/<rid> and keeps the teaser it got', async ({ page }) => {
+  const calls = [];
+  await setup(page, 'blueprint', [], { calls });
+  await page.goto('/en/life-blueprint?rid=' + RID);
+  await expect.poll(() => page.evaluate(() => !!window.__axRestored)).toBe(true);
+  expect(calls).toEqual(['/api/report/' + RID]);
+  expect(await page.evaluate(() => window.__teaserData.lagna_en)).toBe('Leo');   // the teaser from the response
+});
+
+test('a response with no teaser does not restore; a response with no product still does (documented fail-open)', async ({ page }) => {
+  await setup(page, 'blueprint', []);
+  await page.route('**/api/report/**', (r) => r.fulfill({ json: { paid: false, who: {}, product: 'blueprint' } }));
+  await page.goto('/en/life-blueprint?rid=' + RID);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => !!window.__axRestored)).toBe(false);
+  const p2 = await page.context().newPage();
+  await setup(p2, 'blueprint', []);
+  await p2.route('**/api/report/**', (r) => r.fulfill({ json: { paid: false, teaser: T.blueprint, who: { name: 'Asha', dob: '1990-01-01' } } }));
+  await p2.goto('/en/life-blueprint?rid=' + RID);
+  await expect.poll(() => p2.evaluate(() => !!window.__axRestored)).toBe(true);
+});
