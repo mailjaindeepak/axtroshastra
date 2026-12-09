@@ -55,6 +55,21 @@ h1,h2,h3{font-family:var(--display);line-height:1.12}
 .btn:active{transform:translateY(3px);box-shadow:0 3px 0 var(--sindoor-dark)}
 .btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--haldi);outline-offset:2px}
 .btn-note{margin-top:10px;font-size:12.5px;color:var(--muted);text-align:center}
+
+/* Explore other reports (inside teaser) */
+.ps-explore{margin-top:28px;text-align:center}
+.ps-explore-label{font-size:9px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold);margin-bottom:6px}
+.ps-explore-title{font-family:var(--disp);font-weight:600;font-size:18px;color:var(--head);line-height:1.25;margin-bottom:18px}
+.ps-explore-list{display:flex;flex-direction:column;gap:1px;background:rgba(201,163,78,.15);border-radius:14px;overflow:hidden}
+.ps-explore-row{background:var(--panel);padding:16px 18px;display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);transition:background .12s ease}
+.ps-explore-row:hover{background:#F3EAD8}
+.ps-explore-ic{flex:0 0 auto;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.ps-explore-body{flex:1;min-width:0;text-align:left}
+.ps-explore-q{font-family:var(--disp);font-weight:600;font-size:14px;color:var(--head);line-height:1.3}
+.ps-explore-d{font-size:12px;color:var(--muted);line-height:1.4;margin-top:2px}
+.ps-explore-arr{flex:0 0 auto;color:var(--gold)}
+.ps-explore-note{font-size:11.5px;color:var(--muted);margin-top:14px;line-height:1.5}
+.ps-explore-note b{color:var(--head);font-weight:600}
 section{padding:52px 0}
 
 /* ---------- HERO ---------- */
@@ -216,6 +231,29 @@ section{padding:52px 0}
 
 .sec-head{max-width:560px}
 .sec-head h2{font-size:clamp(24px,6vw,30px);font-weight:800;margin-top:8px}
+
+/* ---------- EXPLORE REPORTS ---------- */
+.explore{text-align:left}
+.explore-sub{font-size:14.5px;color:var(--muted);margin-top:10px;line-height:1.5;max-width:44ch}
+.explore-cards{margin-top:24px;display:flex;flex-direction:column;gap:12px}
+.ax-rcard{background:var(--card,#fff);border:1.5px solid var(--line);border-radius:var(--radius);padding:20px;text-decoration:none;color:var(--ink);display:flex;gap:16px;align-items:flex-start;transition:border-color .15s ease}
+.ax-rcard:hover{border-color:var(--haldi)}
+.ax-rcard.active{border-color:var(--haldi);border-width:2px;background:linear-gradient(135deg,rgba(228,176,74,.06),rgba(228,176,74,.02));position:relative}
+.ax-rcard-badge{display:none;position:absolute;top:12px;right:14px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--haldi);background:rgba(228,176,74,.12);padding:3px 10px;border-radius:20px}
+.ax-rcard.active .ax-rcard-badge{display:inline-block}
+.ax-rcard.active .ax-rcard-arrow{display:none}
+.ax-rcard-icon{flex:0 0 auto;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.ax-rcard-icon.ic-blueprint{background:rgba(228,176,74,.12)}
+.ax-rcard-icon.ic-career{background:rgba(62,125,90,.1)}
+.ax-rcard-icon.ic-marriage{background:rgba(201,59,46,.08)}
+.ax-rcard-icon.ic-compat{background:rgba(138,92,246,.08)}
+.ax-rcard-icon.ic-annual{background:rgba(45,27,78,.08)}
+.ax-rcard-body{flex:1;min-width:0}
+.ax-rcard-q{font-family:var(--display);font-weight:700;font-size:15px;line-height:1.3;color:var(--ink);margin-bottom:5px}
+.ax-rcard-desc{font-size:13px;color:var(--muted);line-height:1.45}
+.ax-rcard-arrow{display:inline-flex;align-items:center;gap:5px;font-family:var(--display);font-weight:700;font-size:12.5px;color:var(--sindoor);margin-top:8px;text-decoration:none}
+.ax-rcard-arrow svg{width:14px;height:14px}
+
 footer{background:var(--midnight);color:#8F92AB;font-size:12px;text-align:center;padding:26px 20px 120px}
 footer b{color:#B9BBD0}
 @media(min-width:720px){
@@ -377,6 +415,18 @@ fbq('track', 'PageView');
       <div class="subnote">All 8 areas scored · friction points · Manglik &amp; Nadi verdicts · action plan &amp; more.</div>
     </div>
     <div class="offer-timer" id="offerTimer">🔥 Launch offer ends in <b class="clk" id="otClock">30:00</b> — <s>₹999</s> <span class="amt">₹249</span></div>
+
+    <div class="ps-explore">
+      <div class="ps-explore-label">Explore more</div>
+      <div class="ps-explore-title">Have a different question in mind?</div>
+      <div class="ps-explore-list">
+        <a class="ps-explore-row" href="/en/life-blueprint"><div class="ps-explore-ic" style="background:rgba(228,176,74,.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div><div class="ps-explore-body"><div class="ps-explore-q">What does my birth chart reveal about my life?</div><div class="ps-explore-d">Strengths, career, relationships and life phases</div></div><div class="ps-explore-arr"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></div></a>
+        <a class="ps-explore-row" href="/en/career-growth"><div class="ps-explore-ic" style="background:rgba(62,125,90,.1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D53" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="ps-explore-body"><div class="ps-explore-q">What's next in my career?</div><div class="ps-explore-d">Career direction and growth windows</div></div><div class="ps-explore-arr"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></div></a>
+        <a class="ps-explore-row" href="/en/marriage"><div class="ps-explore-ic" style="background:rgba(201,59,46,.08)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C93B2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div><div class="ps-explore-body"><div class="ps-explore-q">When might marriage happen?</div><div class="ps-explore-d">Marriage timing and partner themes</div></div><div class="ps-explore-arr"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></div></a>
+        <a class="ps-explore-row" href="/en/annual-report"><div class="ps-explore-ic" style="background:rgba(45,27,78,.08)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D1B4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div class="ps-explore-body"><div class="ps-explore-q">What does the year ahead hold?</div><div class="ps-explore-d">Your year's opportunities and themes</div></div><div class="ps-explore-arr"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></div></a>
+      </div>
+      <div class="ps-explore-note">Your <b>birth details carry over</b> — no need to re-enter them.</div>
+    </div>
   </div>
 </section>
 
@@ -468,7 +518,58 @@ fbq('track', 'PageView');
   </div>
 </section>
 
-<!-- ============ SOCIAL PROOF ============ -->
+<!-- ============ EXPLORE REPORTS ============ -->
+<section class="explore">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow dark">Explore reports</p>
+      <h2>Different questions. A report for each.</h2>
+    </div>
+    <p class="explore-sub">Explore your life as a whole, or focus on what matters most right now.</p>
+    <div class="explore-cards">
+      <a class="ax-rcard" href="/en/life-blueprint">
+        <div class="ax-rcard-icon ic-blueprint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div>
+        <div class="ax-rcard-body">
+          <div class="ax-rcard-q">What does my birth chart reveal about my life?</div>
+          <div class="ax-rcard-desc">A broad view of your strengths, career, relationships and life phases.</div>
+          <span class="ax-rcard-arrow">Explore Life Blueprint <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+        </div>
+      </a>
+      <a class="ax-rcard" href="/en/career-growth">
+        <div class="ax-rcard-icon ic-career"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E7D53" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+        <div class="ax-rcard-body">
+          <div class="ax-rcard-q">What's next in my career?</div>
+          <div class="ax-rcard-desc">Career direction, growth periods and when the chart says to make a move.</div>
+          <span class="ax-rcard-arrow">Explore Career Report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+        </div>
+      </a>
+      <a class="ax-rcard" href="/en/marriage">
+        <div class="ax-rcard-icon ic-marriage"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C93B2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+        <div class="ax-rcard-body">
+          <div class="ax-rcard-q">When and how might marriage happen for me?</div>
+          <div class="ax-rcard-desc">Marriage timing, partner themes and your path towards marriage.</div>
+          <span class="ax-rcard-arrow">Explore Marriage Report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+        </div>
+      </a>
+      <a class="ax-rcard active" href="#milanForm">
+        <div class="ax-rcard-icon ic-compat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <div class="ax-rcard-body">
+          <div class="ax-rcard-q">How do we fit together?</div>
+          <div class="ax-rcard-desc">Two charts compared — relationship dynamics, strengths and friction points.</div>
+        </div>
+        <span class="ax-rcard-badge">You are here</span>
+      </a>
+      <a class="ax-rcard" href="/en/annual-report">
+        <div class="ax-rcard-icon ic-annual"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D1B4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg></div>
+        <div class="ax-rcard-body">
+          <div class="ax-rcard-q">What does the year ahead hold?</div>
+          <div class="ax-rcard-desc">Opportunities, challenges and themes of your coming year.</div>
+          <span class="ax-rcard-arrow">Explore Annual Report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
 
 <!-- ============ FAQ ============ -->
 <section class="faq">
@@ -1125,6 +1226,33 @@ document.getElementById('stickyBtn').addEventListener('click', function(e){
   track.addEventListener('pointerdown', function(){ pauseFor(2500); });
   track.addEventListener('touchstart', function(){ pauseFor(2500); }, {passive:true});
   requestAnimationFrame(tick);
+})();
+</script>
+<script>
+/* Cross-report: tracking (ix= param) + form carry-over (sessionStorage).
+   Milan uses p1-*/p2-* field IDs; map p1 (self) ↔ standard f-* keys. */
+(function(){
+  var SRC='compatibility',XK='axtro_xreport';
+  var P1=['p1-dd','p1-mm','p1-yy','p1-hh','p1-mm2','p1-ap','p1-place','p1-name'];
+  var STD=['f-dd','f-mm','f-yy','f-hh','f-mm2','f-ap','f-place','f-name'];
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('a.ax-rcard,a.ps-explore-row');
+    if(!a)return;var href=a.getAttribute('href');
+    if(!href||href.charAt(0)==='#')return;
+    var d={};
+    P1.forEach(function(id,i){var el=document.getElementById(id);if(el&&el.value)d[STD[i]]=el.value;});
+    try{sessionStorage.setItem(XK,JSON.stringify(d));}catch(_){}
+    var sep=href.indexOf('?')>-1?'&':'?';a.href=href+sep+'ix='+SRC;
+  });
+  function xrestore(){
+    var s;try{s=sessionStorage.getItem(XK);}catch(_){return;}
+    if(!s)return;try{sessionStorage.removeItem(XK);}catch(_){}
+    var d;try{d=JSON.parse(s);}catch(_){return;}if(!d)return;
+    setTimeout(function(){
+      STD.forEach(function(fid,i){if(d[fid]==null)return;var el=document.getElementById(P1[i]);if(!el)return;el.value=d[fid];try{el.dispatchEvent(new Event('change',{bubbles:true}));}catch(_){}});
+    },250);
+  }
+  if(document.readyState!=='loading')xrestore();else document.addEventListener('DOMContentLoaded',xrestore);
 })();
 </script>
 </body>
