@@ -54,10 +54,12 @@ section{padding:52px 0}
 font-family:var(--display);font-weight:800;font-size:16px;padding:14px 20px;text-align:center;
 text-decoration:none;box-shadow:0 5px 0 var(--sindoor-dark)}
 /* hero */
-.hero{background:radial-gradient(1100px 560px at 50% -10%,var(--midnight-2),var(--midnight) 60%);
-color:#F3EFE4;padding:44px 0 56px;position:relative;overflow:hidden}
-.kbg{position:absolute;right:-90px;top:-30px;width:360px;opacity:.45;pointer-events:none}
-.hero .wrap{position:relative;z-index:2}
+.hero{color:#F3EFE4;padding:44px 0 56px;position:relative;overflow:hidden;
+background:
+  linear-gradient(to right,rgba(2,1,8,.95) 0%,rgba(2,1,8,.88) 35%,rgba(6,4,18,.55) 60%,rgba(6,4,18,.25) 85%),
+  url('/static/hero-3.webp') right center/cover no-repeat;
+background-color:#0D0A1A}
+.hero .wrap{position:relative;z-index:3}
 .brand{display:flex;align-items:center;gap:9px;margin-bottom:36px}
 .brand svg{width:26px;height:26px}
 .brand span{font-family:var(--display);font-weight:800;font-size:17px;color:#F3EFE4}
@@ -67,10 +69,17 @@ color:#F3EFE4;padding:44px 0 56px;position:relative;overflow:hidden}
 .hero .cta{margin-top:26px;max-width:340px}
 /* products */
 .prod .card{background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);
-padding:20px;margin-top:14px;display:block;text-decoration:none;color:var(--ink);
-transition:transform .08s ease;position:relative}
+padding:20px;margin-top:14px;display:flex;gap:16px;align-items:flex-start;text-decoration:none;color:var(--ink);
+transition:transform .08s ease,border-color .15s ease;position:relative}
+.prod .card:hover{border-color:var(--haldi)}
 .prod .card:active{transform:scale(.99)}
-.prod .tag{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.1em;
+.card-icon{flex:0 0 auto;width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.ci-marriage{background:rgba(201,59,46,.08)}
+.ci-compat{background:rgba(138,92,246,.08)}
+.ci-career{background:rgba(62,125,90,.1)}
+.ci-business{background:rgba(45,100,180,.08)}
+.card-body{flex:1;min-width:0}
+.prod .tag{font-family:var(--display);font-weight:700;font-size:11px;
 text-transform:uppercase;color:var(--sindoor)}
 .prod h3{font-size:20px;margin:6px 0 6px}
 .prod p{font-size:14.5px;color:#4A4C63}
@@ -90,8 +99,11 @@ padding:14px 16px;font-size:13px;color:#B9BBD0}
 padding:16px;margin-top:12px}
 .trust .item b{font-family:var(--display);display:block;margin-bottom:4px;font-size:15.5px}
 .trust .item p{font-size:14px;color:#4A4C63}
-.cred{margin-top:14px;background:var(--midnight);color:#E8E4D6;border-radius:var(--radius);padding:20px}
-.cred .badge{display:inline-flex;gap:7px;background:var(--midnight-2);border:1px solid #333B63;
+.cred{margin-top:14px;border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;color:#E8E4D6;
+background:
+  radial-gradient(ellipse 400px 300px at 80% 20%,rgba(70,25,150,.35),transparent 60%),
+  linear-gradient(150deg,#100828,#020108)}
+.cred .badge{display:inline-flex;gap:7px;background:rgba(255,255,255,.08);border:1px solid rgba(228,176,74,.3);
 color:var(--haldi);font-size:12px;font-weight:700;border-radius:20px;padding:6px 12px;margin-bottom:10px;letter-spacing:.05em}
 .cred h3{color:#fff;font-size:18px;margin-bottom:6px}
 .cred p{font-size:14px;color:#B9BBD0}
@@ -100,10 +112,13 @@ color:var(--haldi);font-size:12px;font-weight:700;border-radius:20px;padding:6px
 .final h2{font-size:clamp(24px,6vw,32px);max-width:22ch;margin:0 auto 22px}
 .final h2 em{font-style:normal;color:var(--sindoor)}
 .final .btn{max-width:340px;margin:0 auto}
-footer{background:var(--midnight);color:#8F92AB;font-size:12px;text-align:center;padding:26px 20px 40px}
-footer b{color:#B9BBD0}
+footer{font-size:12px;text-align:center;padding:26px 20px 40px;color:rgba(255,255,255,.55);
+background:
+  radial-gradient(ellipse 500px 200px at 50% 20%,rgba(40,8,75,.5),transparent 60%),
+  linear-gradient(180deg,#020108,#010105)}
+footer b{color:rgba(255,255,255,.7)}
 .sec-head h2{font-size:clamp(24px,6vw,30px);font-weight:800;margin-top:8px}
-@media(min-width:720px){.kbg{width:500px;opacity:.55}}
+@media(min-width:720px){.hero{padding:56px 0 72px}}
 /* social proof / reviews */
 .proof{padding-top:8px}
 .stats-row{display:flex;gap:10px;margin:22px 0}
@@ -123,60 +138,67 @@ footer b{color:#B9BBD0}
 <body><div id="axlang" data-axlang="hi"><a href="/" hreflang="en">ENG</a><a class="on" href="/hi" aria-current="page">हिंदी</a></div><style>#axlang{position:fixed;top:10px;left:10px;z-index:9999;display:flex;background:rgba(21,28,57,.9);border:1px solid #E4B04A;border-radius:20px;overflow:hidden;font:600 12px/1 -apple-system,Segoe UI,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}#axlang a{background:transparent;color:#C9CBDB;border:0;padding:7px 13px;cursor:pointer;letter-spacing:.02em;text-decoration:none}#axlang a.on{background:#E4B04A;color:#151C39}@media print{#axlang{display:none}}</style>
 
 <header class="hero">
-  <svg class="kbg" viewBox="0 0 400 400" fill="none" aria-hidden="true">
-    <rect x="20" y="20" width="360" height="360" stroke="#E4B04A" stroke-width="1.4"/>
-    <path d="M20 20 L380 380 M380 20 L20 380" stroke="#E4B04A" stroke-width="1.2"/>
-    <path d="M200 20 L380 200 L200 380 L20 200 Z" stroke="#E4B04A" stroke-width="1.4"/>
-  </svg>
   <div class="wrap">
     <div class="brand">
       <svg viewBox="0 0 24 24" fill="none"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#E4B04A"/></svg>
       <span>Axtroshastra</span>
     </div>
-    <p class="eyebrow">कंप्यूटेशनल वैदिक ज्योतिष</p>
-    <h1>ज्योतिष, <em>गणना से।</em><br>कोई राय नहीं। सिर्फ़ गणना।</h1>
-    <p class="sub">हम आपकी कुंडली को NASA-grade ग्रहीय डेटा (NASA JPL ephemeris) और शास्त्रीय वैदिक नियमों से गणना करते हैं — वही कुंडली, वही जवाब, हर बार। आपकी रिपोर्ट 2 मिनट में, स्क्रीन पर।</p>
-    <a class="btn cta" href="#products">अपनी रिपोर्ट चुनिए ↓</a>
+    <p class="eyebrow">ज्योतिष। गणना से।</p>
+    <h1>वैदिक ज्योतिष की शक्ति, <em>पूरी दुनिया के लिए।</em></h1>
+    <p class="sub">वही पाराशरी सिद्धांत जिन पर सदियों से परिवार भरोसा करते आए हैं, अब असली ग्रहीय डेटा से गणित, बिना किसी मानवीय भूल के। अपना सवाल पूछिए, जवाब पाइए। 2 मिनट में।</p>
+    <a class="btn cta" href="#products">रिपोर्ट देखिए ↓</a>
   </div>
 </header>
 
 <section class="prod" id="products">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow dark">हम क्या करते हैं</p>
-      <h2>पाँच सवाल। पाँच रिपोर्ट।</h2>
+      <p class="eyebrow dark">रिपोर्ट</p>
+      <h2>आपका सवाल। आपकी कुंडली। आपका जवाब।</h2>
     </div>
 
     <a class="card" href="/hi/marriage">
-      <span class="arrow">→</span>
-      <p class="tag">सबसे लोकप्रिय</p>
-      <h3>शादी कब होगी?</h3>
-      <p>आपकी शादी की सटीक टाइमिंग विंडो — साल और महीने, स्ट्रेंथ ग्रेड के साथ। मांगलिक जाँच और साथी के संकेत भी शामिल।</p>
-      <p class="price">मैरिज टाइमिंग रिपोर्ट · ₹499</p>
+      <div class="card-icon ci-marriage"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M13 22 L4.5 13.5 A5.2 5.2 0 0 1 13 7.5 A5.2 5.2 0 0 1 21.5 13.5 Z" stroke="#C93B2E" stroke-width="1.5" fill="rgba(201,59,46,.12)"/><circle cx="9" cy="11" r="1" fill="#C93B2E" opacity=".5"/><circle cx="17" cy="11" r="1" fill="#C93B2E" opacity=".5"/></svg></div>
+      <div class="card-body">
+        <span class="arrow">→</span>
+        <p class="tag">सबसे लोकप्रिय</p>
+        <h3>शादी कब होगी?</h3>
+        <p>आपकी शादी की सटीक टाइमिंग विंडो — साल और महीने, स्ट्रेंथ ग्रेड के साथ। मांगलिक जाँच और साथी के संकेत भी शामिल।</p>
+        <p class="price">मैरिज टाइमिंग रिपोर्ट · ₹499</p>
+      </div>
     </a>
 
     <a class="card" href="/hi/compatibility">
-      <span class="arrow">→</span>
-      <p class="tag">कोई रिश्ता देख रहे हैं?</p>
-      <h3>क्या ये जोड़ी बनेगी?</h3>
-      <p>दोनों कुंडलियों का 36-गुण अष्टकूट मिलान — सभी आठ कूटों का ब्योरा, नाड़ी/भकूट दोष जाँच और कैंसलेशन नियमों के साथ।</p>
-      <p class="price">कुंडली मिलान रिपोर्ट · ₹499</p>
+      <div class="card-icon ci-compat"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><circle cx="10" cy="13" r="7" stroke="#8A5CF6" stroke-width="1.3" stroke-dasharray="2 2"/><circle cx="16" cy="13" r="7" stroke="#8A5CF6" stroke-width="1.3" stroke-dasharray="2 2"/><circle cx="13" cy="13" r="2" fill="#8A5CF6" opacity=".3"/><path d="M13 9.5 L13 16.5" stroke="#8A5CF6" stroke-width=".8" opacity=".5"/></svg></div>
+      <div class="card-body">
+        <span class="arrow">→</span>
+        <p class="tag">कोई रिश्ता देख रहे हैं?</p>
+        <h3>क्या ये जोड़ी बनेगी?</h3>
+        <p>दोनों कुंडलियों का 36-गुण अष्टकूट मिलान — सभी आठ कूटों का ब्योरा, नाड़ी/भकूट दोष जाँच और कैंसलेशन नियमों के साथ।</p>
+        <p class="price">कुंडली मिलान रिपोर्ट · ₹499</p>
+      </div>
     </a>
 
     <a class="card" href="/hi/career-growth">
-      <span class="arrow">→</span>
-      <p class="tag">नौकरी बदलने का सोच रहे हैं?</p>
-      <h3>क्या अभी नौकरी बदलूं?</h3>
-      <p>नौकरी बदलने के सही महीने, सही दिशा और ऑफिस में सही माहौल — साथ में अगले क़दम के लिए 90 दिन का प्लान।</p>
-      <p class="price">करियर ग्रोथ रिपोर्ट · ₹499</p>
+      <div class="card-icon ci-career"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M4 20 L10 14 L14 17 L22 8" stroke="#2E7D53" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 8 L22 8 L22 13" stroke="#2E7D53" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="14" r="1.5" fill="#2E7D53" opacity=".3"/><circle cx="14" cy="17" r="1.5" fill="#2E7D53" opacity=".3"/></svg></div>
+      <div class="card-body">
+        <span class="arrow">→</span>
+        <p class="tag">नौकरी बदलने का सोच रहे हैं?</p>
+        <h3>क्या अभी नौकरी बदलूं?</h3>
+        <p>नौकरी बदलने के सही महीने, सही दिशा और ऑफिस में सही माहौल — साथ में अगले क़दम के लिए 90 दिन का प्लान।</p>
+        <p class="price">करियर ग्रोथ रिपोर्ट · ₹499</p>
+      </div>
     </a>
 
     <a class="card" href="/hi/business-growth">
-      <span class="arrow">→</span>
-      <p class="tag">व्यापार अटका हुआ लग रहा है?</p>
-      <h3>मेरा व्यापार क्यों नहीं चल रहा?</h3>
-      <p>एक वैदिक व्यापार पड़ताल — पिछले कुछ साल कठिन क्यों रहे, कौन-सा काम आपके लिए सही है, और वो सटीक समय जब चीज़ें बदलती हैं।</p>
-      <p class="price">व्यापार ग्रोथ रिपोर्ट · ₹199</p>
+      <div class="card-icon ci-business"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="4" y="16" width="4" height="6" rx="1" fill="#2D6BB4" opacity=".25"/><rect x="11" y="12" width="4" height="10" rx="1" fill="#2D6BB4" opacity=".4"/><rect x="18" y="7" width="4" height="15" rx="1" fill="#2D6BB4" opacity=".6"/><path d="M4 14 L11 10 L18 6" stroke="#2D6BB4" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="2 2"/><circle cx="22" cy="4" r="2" fill="#2D6BB4" opacity=".3"/></svg></div>
+      <div class="card-body">
+        <span class="arrow">→</span>
+        <p class="tag">व्यापार अटका हुआ लग रहा है?</p>
+        <h3>मेरा व्यापार क्यों नहीं चल रहा?</h3>
+        <p>एक वैदिक व्यापार पड़ताल — पिछले कुछ साल कठिन क्यों रहे, कौन-सा काम आपके लिए सही है, और वो सटीक समय जब चीज़ें बदलती हैं।</p>
+        <p class="price">व्यापार ग्रोथ रिपोर्ट · ₹199</p>
+      </div>
     </a>
   </div>
 </section>
@@ -184,8 +206,8 @@ footer b{color:#B9BBD0}
 <section class="proof">
   <div class="wrap">
     <div class="sec-head" style="max-width:none;text-align:center">
-      <p class="eyebrow dark">पूरे भारत की पसंद</p>
-      <h2>आप अच्छी संगत में हैं</h2>
+      <p class="eyebrow dark">लोग क्या कहते हैं</p>
+      <h2>25,000+ रिपोर्ट। असली कहानियाँ।</h2>
     </div>
     <div class="stats-row">
       <div class="stat-tile"><div class="n">25,000+</div><div class="c">रिपोर्ट बनाई गईं</div></div>
@@ -197,54 +219,54 @@ footer b{color:#B9BBD0}
 <section class="how">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow">हम यह कैसे करते हैं</p>
-      <h2>तीन कदम। दो मिनट।</h2>
+      <p class="eyebrow">कैसे काम करता है</p>
+      <h2>पाराशर के सिद्धांत। आधुनिक सटीकता।</h2>
     </div>
     <div class="step"><div class="n">01</div><div>
-      <h3>आप अपनी जन्म जानकारी देते हैं</h3>
-      <p>तारीख, समय, स्थान। सही समय नहीं पता? कोई बात नहीं — हम अनुमानित समय के साथ शास्त्रीय चंद्र लग्न विधि इस्तेमाल करते हैं, और मिलान वैसे भी चंद्रमा-आधारित है।</p>
+      <h3>अपनी जन्म जानकारी दीजिए</h3>
+      <p>तारीख, समय और स्थान। सही समय नहीं पता? शास्त्रीय चंद्र लग्न विधि अनुमानित समय के साथ भी काम करती है।</p>
     </div></div>
     <div class="step"><div class="n">02</div><div>
-      <h3>हम आपकी कुंडली की गणना करते हैं</h3>
-      <p>NASA-grade ग्रहीय डेटा — वही JPL ephemeris जो professional observatories इस्तेमाल करती हैं। लाहिरी अयनांश, पूर्ण-राशि (whole-sign) भाव। कोई मैनुअल गणना नहीं, कोई मानवीय भूल नहीं।</p>
+      <h3>आपकी कुंडली, डिग्री-दर-डिग्री</h3>
+      <p>JPL ephemeris से असली ग्रह-स्थितियाँ — वही डेटा जो दुनिया की वेधशालाएँ इस्तेमाल करती हैं। लाहिरी अयनांश, पूर्ण-राशि भाव। कोई अनुमान नहीं, कोई मैनुअल चरण नहीं।</p>
     </div></div>
     <div class="step"><div class="n">03</div><div>
-      <h3>एक शास्त्रीय नियम-इंजन जवाब निकालता है</h3>
-      <p>दशा, गोचर, भाव-स्वामी, अष्टकूट तालिकाएँ — वही सिद्धांत जो एक अच्छा ज्योतिषी इस्तेमाल करता है, सॉफ़्टवेयर में ढाले हुए। आपकी रिपोर्ट तुरंत स्क्रीन पर, PDF के साथ।</p>
+      <h3>शास्त्रीय नियम बाक़ी काम करते हैं</h3>
+      <p>दशा काल, गोचर, भाव-स्वामी, अष्टकूट तालिकाएँ — सदियों से परखे ज्योतिष सिद्धांत आपकी कुंडली पर लागू। रिपोर्ट हर तर्क दिखाती है, ताकि कोई भी ज्योतिषी जाँच सके।</p>
     </div></div>
-    <div class="method">⚙️ हर रिपोर्ट अपनी वजहें साफ़ बताती है — कौन-सी दशा, कौन-सा नियम, कौन-सा गोचर। आप किसी भी ज्योतिषी से इसे लाइन-दर-लाइन जँचवा सकते हैं।</div>
+    <div class="method">⚙️ कुछ भी छिपा नहीं, कुछ भी हवा में नहीं। हर रिपोर्ट बताती है कि कौन-सी दशा, कौन-सा गोचर, और कौन-सा नियम पीछे है।</div>
   </div>
 </section>
 
 <section class="trust">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow dark">हम पर भरोसा क्यों करें</p>
-      <h2>हम क्या वादा करते हैं — और क्या नहीं</h2>
+      <p class="eyebrow dark">हमारा वादा</p>
+      <h2>ईमानदार कुंडली। कोई लीपापोती नहीं।</h2>
     </div>
-    <div class="item"><b>हम गारंटी नहीं देते। हम संभावना बताते हैं।</b>
-      <p>जो भी कहे कि "पक्का हो जाएगा", वह झूठ बोल रहा है। कुंडली विंडो और संकेत बताती है — हम उन्हें ईमानदारी से बताते हैं, चाहे वे मज़बूत हों या कमज़ोर।</p></div>
-    <div class="item"><b>हम स्कोर और ग्रेड बढ़ा-चढ़ाकर नहीं दिखाते।</b>
-      <p>अगर किसी मिलान का स्कोर कम है, तो वह कम ही दिखता है — कैंसलेशन नियमों के साथ, और इसका असल ज़िंदगी में क्या मतलब है। जो रिपोर्ट सिर्फ़ आपकी तारीफ़ करे, वह मदद नहीं करती।</p></div>
-    <div class="item"><b>आपकी जानकारी बिकाऊ नहीं है।</b>
-      <p>जन्म-विवरण सिर्फ़ आपकी रिपोर्ट के लिए इस्तेमाल होते हैं। कोई स्पैम कॉल नहीं, कोई ज्योतिषी के फ़ॉलो-अप नहीं, कोई डेटा बेचना नहीं — यह इंडस्ट्री की आम बात है; हम ऐसा नहीं करते।</p></div>
+    <div class="item"><b>संभावना, वादे नहीं।</b>
+      <p>कुंडली विंडो और संकेत बताती है, मज़बूत भी और कमज़ोर भी। हम उन्हें जैसे हैं वैसे बताते हैं। जो भी कहे "पक्का हो जाएगा", वो ज्योतिष नहीं कर रहा।</p></div>
+    <div class="item"><b>स्कोर जो सच बोलें।</b>
+      <p>अगर किसी मिलान का स्कोर कम है, तो वह कम ही दिखता है — कैंसलेशन नियमों के साथ, और इसका असल ज़िंदगी में क्या मतलब है। जो रिपोर्ट सिर्फ़ तारीफ़ करे, वह आपके पैसे बरबाद करती है।</p></div>
+    <div class="item"><b>आपका डेटा आपका है।</b>
+      <p>जन्म-विवरण सिर्फ़ आपकी रिपोर्ट के लिए। कोई स्पैम कॉल नहीं, कोई फ़ॉलो-अप सेल्स नहीं, कोई डेटा शेयरिंग नहीं। इस इंडस्ट्री की एक छवि है — हम उसे नहीं अपनाते।</p></div>
     <div class="cred">
       <span class="badge">⚙️ IIT–IIM एलुमनाई द्वारा बनाया गया</span>
-      <h3>बनाया IIT–IIM इंजीनियरों ने।</h3>
-      <p>हम भरोसा बेचने वाले ज्योतिषी नहीं हैं — हम इंजीनियर हैं जिन्होंने शास्त्रीय वैदिक सिद्धांतों को सॉफ्टवेयर में ढाला है। इसलिए जवाब आपकी कुंडली से आता है, न कि किसी के उस दिन की राय से।</p>
+      <h3>बनाया IIT–IIM इंजीनियरों ने, जो ज्योतिष पढ़ते हैं।</h3>
+      <p>हम ज्योतिष में उम्मीद बेचने नहीं आए। शास्त्रीय पद्धति में ढाँचा है, नियम हैं, तर्क है — और वो ऐसे सॉफ़्टवेयर की हक़दार है जो उसका सम्मान करे। जवाब आपकी कुंडली से आता है, किसी के उस दिन के मूड से नहीं।</p>
     </div>
   </div>
 </section>
 
 <section class="final">
   <div class="wrap">
-    <h2>आपका सवाल।<br><em>जवाब आपकी कुंडली में है।</em></h2>
-    <a class="btn" href="#products">अपनी रिपोर्ट चुनिए</a>
+    <h2>आपकी कुंडली को पहले से पता है।<br><em>पूछिए।</em></h2>
+    <a class="btn" href="#products">रिपोर्ट देखिए</a>
   </div>
 </section>
 
 <footer>
-  <b>Axtroshastra</b> · कंप्यूटेशनल वैदिक ज्योतिष · by Cultnuts<br>
+  <b>Axtroshastra</b> · वैदिक ज्योतिष, गणित से · by Cultnuts<br>
   <a href="https://wa.me/919599827297" style="color:#E4B04A;text-decoration:none">WhatsApp: +91 95998 27297</a> · <a href="mailto:support@axtroshastra.com" style="color:#E4B04A;text-decoration:none">support@axtroshastra.com</a><br>
   <a href="/about" style="color:#B9BBD0">हमारे बारे में</a> · <a href="/privacy" style="color:#B9BBD0">प्राइवेसी</a> · <a href="/terms" style="color:#B9BBD0">शर्तें</a> · <a href="/blog" style="color:#B9BBD0">ब्लॉग</a><br>
   ACubeD Global द्वारा संचालित<br>

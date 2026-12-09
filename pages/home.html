@@ -51,10 +51,12 @@ section{padding:52px 0}
 font-family:var(--display);font-weight:800;font-size:16px;padding:14px 20px;text-align:center;
 text-decoration:none;box-shadow:0 5px 0 var(--sindoor-dark)}
 /* hero */
-.hero{background:radial-gradient(1100px 560px at 50% -10%,var(--midnight-2),var(--midnight) 60%);
-color:#F3EFE4;padding:44px 0 56px;position:relative;overflow:hidden}
-.kbg{position:absolute;right:-90px;top:-30px;width:360px;opacity:.45;pointer-events:none}
-.hero .wrap{position:relative;z-index:2}
+.hero{color:#F3EFE4;padding:44px 0 56px;position:relative;overflow:hidden;
+background:
+  linear-gradient(to right,rgba(2,1,8,.95) 0%,rgba(2,1,8,.88) 35%,rgba(6,4,18,.55) 60%,rgba(6,4,18,.25) 85%),
+  url('/static/hero-3.webp') right center/cover no-repeat;
+background-color:#0D0A1A}
+.hero .wrap{position:relative;z-index:3}
 .brand{display:flex;align-items:center;gap:9px;margin-bottom:36px}
 .brand svg{width:26px;height:26px}
 .brand span{font-family:var(--display);font-weight:800;font-size:17px;color:#F3EFE4}
@@ -64,9 +66,18 @@ color:#F3EFE4;padding:44px 0 56px;position:relative;overflow:hidden}
 .hero .cta{margin-top:26px;max-width:340px}
 /* products */
 .prod .card{background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);
-padding:20px;margin-top:14px;display:block;text-decoration:none;color:var(--ink);
-transition:transform .08s ease;position:relative}
+padding:20px;margin-top:14px;display:flex;gap:16px;align-items:flex-start;text-decoration:none;color:var(--ink);
+transition:transform .08s ease,border-color .15s ease;position:relative}
+.prod .card:hover{border-color:var(--haldi)}
 .prod .card:active{transform:scale(.99)}
+.card-icon{flex:0 0 auto;width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.ci-annual{background:rgba(228,176,74,.12)}
+.ci-marriage{background:rgba(201,59,46,.08)}
+.ci-compat{background:rgba(138,92,246,.08)}
+.ci-career{background:rgba(62,125,90,.1)}
+.ci-business{background:rgba(45,100,180,.08)}
+.ci-vastu{background:rgba(180,120,43,.08)}
+.card-body{flex:1;min-width:0}
 .prod .tag{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.1em;
 text-transform:uppercase;color:var(--sindoor)}
 .prod h3{font-size:20px;margin:6px 0 6px}
@@ -94,8 +105,11 @@ padding:14px 16px;font-size:13px;color:#B9BBD0}
 padding:16px;margin-top:12px}
 .trust .item b{font-family:var(--display);display:block;margin-bottom:4px;font-size:15.5px}
 .trust .item p{font-size:14px;color:#4A4C63}
-.cred{margin-top:14px;background:var(--midnight);color:#E8E4D6;border-radius:var(--radius);padding:20px}
-.cred .badge{display:inline-flex;gap:7px;background:var(--midnight-2);border:1px solid #333B63;
+.cred{margin-top:14px;border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;color:#E8E4D6;
+background:
+  radial-gradient(ellipse 400px 300px at 80% 20%,rgba(70,25,150,.35),transparent 60%),
+  linear-gradient(150deg,#100828,#020108)}
+.cred .badge{display:inline-flex;gap:7px;background:rgba(255,255,255,.08);border:1px solid rgba(228,176,74,.3);
 color:var(--haldi);font-size:12px;font-weight:700;border-radius:20px;padding:6px 12px;margin-bottom:10px;letter-spacing:.05em}
 .cred h3{color:#fff;font-size:18px;margin-bottom:6px}
 .cred p{font-size:14px;color:#B9BBD0}
@@ -104,10 +118,13 @@ color:var(--haldi);font-size:12px;font-weight:700;border-radius:20px;padding:6px
 .final h2{font-size:clamp(24px,6vw,32px);max-width:22ch;margin:0 auto 22px}
 .final h2 em{font-style:normal;color:var(--sindoor)}
 .final .btn{max-width:340px;margin:0 auto}
-footer{background:var(--midnight);color:#8F92AB;font-size:12px;text-align:center;padding:26px 20px 40px}
-footer b{color:#B9BBD0}
+footer{font-size:12px;text-align:center;padding:26px 20px 40px;color:rgba(255,255,255,.55);
+background:
+  radial-gradient(ellipse 500px 200px at 50% 20%,rgba(40,8,75,.5),transparent 60%),
+  linear-gradient(180deg,#020108,#010105)}
+footer b{color:rgba(255,255,255,.7)}
 .sec-head h2{font-size:clamp(24px,6vw,30px);font-weight:800;margin-top:8px}
-@media(min-width:720px){.kbg{width:500px;opacity:.55}}
+@media(min-width:720px){.hero{padding:56px 0 72px}}
 /* social proof / reviews */
 .proof{padding-top:8px}
 .stats-row{display:flex;gap:10px;margin:22px 0}
@@ -127,76 +144,89 @@ footer b{color:#B9BBD0}
 <body><div id="axlang" data-axlang="en"><a class="on" href="/" aria-current="page">ENG</a><a href="/hi" hreflang="hi">हिंदी</a></div><style>#axlang{position:fixed;top:10px;left:10px;z-index:9999;display:flex;background:rgba(21,28,57,.9);border:1px solid #E4B04A;border-radius:20px;overflow:hidden;font:600 12px/1 -apple-system,Segoe UI,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}#axlang a{background:transparent;color:#C9CBDB;border:0;padding:7px 13px;cursor:pointer;letter-spacing:.02em;text-decoration:none}#axlang a.on{background:#E4B04A;color:#151C39}@media print{#axlang{display:none}}</style>
 
 <header class="hero">
-  <svg class="kbg" viewBox="0 0 400 400" fill="none" aria-hidden="true">
-    <rect x="20" y="20" width="360" height="360" stroke="#E4B04A" stroke-width="1.4"/>
-    <path d="M20 20 L380 380 M380 20 L20 380" stroke="#E4B04A" stroke-width="1.2"/>
-    <path d="M200 20 L380 200 L200 380 L20 200 Z" stroke="#E4B04A" stroke-width="1.4"/>
-  </svg>
   <div class="wrap">
     <div class="brand">
       <svg viewBox="0 0 24 24" fill="none"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#E4B04A"/></svg>
       <span>Axtroshastra</span>
     </div>
-    <p class="eyebrow">Computational Vedic Astrology</p>
-    <h1>Jyotish, <em>calculated.</em><br>No opinion. Just computation.</h1>
-    <p class="sub">We compute your kundli from NASA-grade planetary data (JPL ephemeris) and classical Vedic rules — same chart, same answer, every time. Your report in 2 minutes, on screen.</p>
-    <a class="btn cta" href="#products">Choose your report ↓</a>
+    <p class="eyebrow">Jyotish. Calculated.</p>
+    <h1>Unlocking the power of Vedic Astrology <em>for the world.</em></h1>
+    <p class="sub">The same Parashari principles that have guided families for centuries, now computed from real planetary data with zero human error. Ask your question, get your answer. In 2 minutes.</p>
+    <a class="btn cta" href="#products">Explore reports ↓</a>
   </div>
 </header>
 
 <section class="prod" id="products">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow dark">What we do</p>
-      <h2>Pick your question. Get your report.</h2>
+      <p class="eyebrow dark">Reports</p>
+      <h2>Your question. Your kundli. Your answer.</h2>
     </div>
 
     <a class="card" href="/en/annual-report">
-      <span class="arrow">→</span>
-      <p class="tag">New for the year ahead</p>
-      <h3>How will my next 12 months go?</h3>
-      <p>Month by month for career, money, marriage, luck and strengths, read from your own chart. Saturn and Sade Sati dates in plain words.</p>
-      <p class="price">Annual Report · <s>₹999</s> ₹499</p>
+      <div class="card-icon ci-annual"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="11" stroke="#B8860B" stroke-width="1.5"/><circle cx="13" cy="13" r="7" stroke="#B8860B" stroke-width="1" opacity=".5"/><circle cx="13" cy="13" r="2.5" fill="#E4B04A"/><line x1="13" y1="2" x2="13" y2="5" stroke="#B8860B" stroke-width="1.2"/><line x1="13" y1="21" x2="13" y2="24" stroke="#B8860B" stroke-width="1.2"/><line x1="2" y1="13" x2="5" y2="13" stroke="#B8860B" stroke-width="1.2"/><line x1="21" y1="13" x2="24" y2="13" stroke="#B8860B" stroke-width="1.2"/><line x1="5.2" y1="5.2" x2="7.3" y2="7.3" stroke="#B8860B" stroke-width="1" opacity=".6"/><line x1="18.7" y1="18.7" x2="20.8" y2="20.8" stroke="#B8860B" stroke-width="1" opacity=".6"/><line x1="20.8" y1="5.2" x2="18.7" y2="7.3" stroke="#B8860B" stroke-width="1" opacity=".6"/><line x1="5.2" y1="20.8" x2="7.3" y2="18.7" stroke="#B8860B" stroke-width="1" opacity=".6"/></svg></div>
+      <div class="card-body">
+        <span class="arrow">→</span>
+        <p class="tag">New for the year ahead</p>
+        <h3>How will my next 12 months go?</h3>
+        <p>Month by month for career, money, marriage, luck and strengths, read from your own chart. Saturn and Sade Sati dates in plain words.</p>
+        <p class="price">Annual Report · <s>₹999</s> ₹499</p>
+      </div>
     </a>
 
     <a class="card" href="/en/marriage">
-      <span class="arrow">→</span>
-      <p class="tag">Most popular</p>
-      <h3>When will I get married?</h3>
-      <p>Your exact marriage-timing windows — years and months, with strength grades. Manglik check and partner indications included.</p>
-      <p class="price">Marriage Timing Report · ₹499</p>
+      <div class="card-icon ci-marriage"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M13 22 L4.5 13.5 A5.2 5.2 0 0 1 13 7.5 A5.2 5.2 0 0 1 21.5 13.5 Z" stroke="#C93B2E" stroke-width="1.5" fill="rgba(201,59,46,.12)"/><circle cx="9" cy="11" r="1" fill="#C93B2E" opacity=".5"/><circle cx="17" cy="11" r="1" fill="#C93B2E" opacity=".5"/></svg></div>
+      <div class="card-body">
+        <span class="arrow">→</span>
+        <p class="tag">Most popular</p>
+        <h3>When will I get married?</h3>
+        <p>Your exact marriage-timing windows — years and months, with strength grades. Manglik check and partner indications included.</p>
+        <p class="price">Marriage Timing Report · ₹499</p>
+      </div>
     </a>
 
     <a class="card" href="/en/compatibility">
-      <span class="arrow">→</span>
-      <p class="tag">Considering a match?</p>
-      <h3>Does this match work?</h3>
-      <p>A 36-guna Ashtakoota milan of both kundlis — a breakdown of all eight kootas, with Nadi/Bhakoot dosha checks and cancellation rules.</p>
-      <p class="price">Kundli Milan Report · ₹499</p>
+      <div class="card-icon ci-compat"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><circle cx="10" cy="13" r="7" stroke="#8A5CF6" stroke-width="1.3" stroke-dasharray="2 2"/><circle cx="16" cy="13" r="7" stroke="#8A5CF6" stroke-width="1.3" stroke-dasharray="2 2"/><circle cx="13" cy="13" r="2" fill="#8A5CF6" opacity=".3"/><path d="M13 9.5 L13 16.5" stroke="#8A5CF6" stroke-width=".8" opacity=".5"/></svg></div>
+      <div class="card-body">
+        <span class="arrow">→</span>
+        <p class="tag">Considering a match?</p>
+        <h3>Does this match work?</h3>
+        <p>A 36-guna Ashtakoota milan of both kundlis — a breakdown of all eight kootas, with Nadi/Bhakoot dosha checks and cancellation rules.</p>
+        <p class="price">Kundli Milan Report · ₹499</p>
+      </div>
     </a>
 
     <a class="card" href="/en/career-growth">
-      <span class="arrow">→</span>
-      <p class="tag">Thinking of switching?</p>
-      <h3>Should I switch jobs now?</h3>
-      <p>Your exact career-switch windows, direction and workplace fit — plus a 90-day plan for your next move.</p>
-      <p class="price">Career Growth Report · ₹499</p>
+      <div class="card-icon ci-career"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M4 20 L10 14 L14 17 L22 8" stroke="#2E7D53" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 8 L22 8 L22 13" stroke="#2E7D53" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="14" r="1.5" fill="#2E7D53" opacity=".3"/><circle cx="14" cy="17" r="1.5" fill="#2E7D53" opacity=".3"/></svg></div>
+      <div class="card-body">
+        <span class="arrow">→</span>
+        <p class="tag">Thinking of switching?</p>
+        <h3>Should I switch jobs now?</h3>
+        <p>Your exact career-switch windows, direction and workplace fit — plus a 90-day plan for your next move.</p>
+        <p class="price">Career Growth Report · ₹499</p>
+      </div>
     </a>
 
     <a class="card" href="/en/business-growth">
-      <span class="arrow">→</span>
-      <p class="tag">Business feeling stuck?</p>
-      <h3>Why isn't my business working?</h3>
-      <p>A Vedic business reading — why the last few years were hard, which work truly fits you, and the exact windows when things turn.</p>
-      <p class="price">Business Growth Report · ₹199</p>
+      <div class="card-icon ci-business"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="4" y="16" width="4" height="6" rx="1" fill="#2D6BB4" opacity=".25"/><rect x="11" y="12" width="4" height="10" rx="1" fill="#2D6BB4" opacity=".4"/><rect x="18" y="7" width="4" height="15" rx="1" fill="#2D6BB4" opacity=".6"/><path d="M4 14 L11 10 L18 6" stroke="#2D6BB4" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="2 2"/><circle cx="22" cy="4" r="2" fill="#2D6BB4" opacity=".3"/></svg></div>
+      <div class="card-body">
+        <span class="arrow">→</span>
+        <p class="tag">Business feeling stuck?</p>
+        <h3>Why isn't my business working?</h3>
+        <p>A Vedic business reading — why the last few years were hard, which work truly fits you, and the exact windows when things turn.</p>
+        <p class="price">Business Growth Report · ₹199</p>
+      </div>
     </a>
 
     <a class="card" href="/en/relationship-harmony-vastu">
-      <span class="arrow">→</span>
-      <p class="tag">New: Vastu for couples</p>
-      <h3>Does my bedroom support my relationship?</h3>
-      <p>Tell us which way your head points when you sleep. Get a free Vastu reading of your bed, then see what to move, cover or change tonight, even if you can't move the bed.</p>
-      <p class="price">Relationship Harmony Vastu Report · ₹299</p>
+      <div class="card-icon ci-vastu"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="5" y="5" width="16" height="16" rx="2" stroke="#B4782B" stroke-width="1.3"/><line x1="13" y1="3" x2="13" y2="23" stroke="#B4782B" stroke-width=".8" opacity=".4"/><line x1="3" y1="13" x2="23" y2="13" stroke="#B4782B" stroke-width=".8" opacity=".4"/><path d="M13 5 L13 2" stroke="#B4782B" stroke-width="1.5" stroke-linecap="round"/><text x="13" y="1.5" text-anchor="middle" fill="#B4782B" font-size="4" font-weight="700">N</text><circle cx="13" cy="13" r="3" stroke="#B4782B" stroke-width="1" fill="rgba(180,120,43,.1)"/><circle cx="13" cy="13" r="1" fill="#B4782B" opacity=".5"/></svg></div>
+      <div class="card-body">
+        <span class="arrow">→</span>
+        <p class="tag">New: Vastu for couples</p>
+        <h3>Does my bedroom support my relationship?</h3>
+        <p>Tell us which way your head points when you sleep. Get a free Vastu reading of your bed, then see what to move, cover or change tonight, even if you can't move the bed.</p>
+        <p class="price">Relationship Harmony Vastu Report · ₹299</p>
+      </div>
     </a>
   </div>
 </section>
@@ -204,8 +234,8 @@ footer b{color:#B9BBD0}
 <section class="proof">
   <div class="wrap">
     <div class="sec-head" style="max-width:none;text-align:center">
-      <p class="eyebrow dark">Loved across India</p>
-      <h2>You're in good company</h2>
+      <p class="eyebrow dark">What people say</p>
+      <h2>25,000+ reports. Real stories.</h2>
     </div>
     <div class="stats-row">
       <div class="stat-tile"><div class="n">25,000+</div><div class="c">reports generated</div></div>
@@ -230,54 +260,54 @@ footer b{color:#B9BBD0}
 <section class="how">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow">How we do it</p>
-      <h2>Three steps. Two minutes.</h2>
+      <p class="eyebrow">How it works</p>
+      <h2>Parashara's principles. Modern precision.</h2>
     </div>
     <div class="step"><div class="n">01</div><div>
-      <h3>You give your birth details</h3>
-      <p>Date, time, place. Don't know the exact time? No problem — we use the classical Chandra Lagna method with an approximate time, and milan is Moon-based anyway.</p>
+      <h3>Enter your birth details</h3>
+      <p>Date, time, and place of birth. If the exact time is uncertain, classical Chandra Lagna methods work with what you have.</p>
     </div></div>
     <div class="step"><div class="n">02</div><div>
-      <h3>We compute your chart</h3>
-      <p>NASA-grade planetary data — the same JPL ephemeris professional observatories use. Lahiri ayanamsa, whole-sign houses. Zero manual calculation, zero human error.</p>
+      <h3>Your chart, computed to the degree</h3>
+      <p>Real planetary positions from the JPL ephemeris — the same source professional observatories rely on. Lahiri ayanamsa, whole-sign houses. No approximation, no manual step.</p>
     </div></div>
     <div class="step"><div class="n">03</div><div>
-      <h3>A classical rules engine derives the answer</h3>
-      <p>Dasha, transits, house lords, Ashtakoota tables — the same principles a good astrologer uses, encoded in software. Your report instantly on screen, with a PDF.</p>
+      <h3>Classical rules do the rest</h3>
+      <p>Dasha periods, transits, house lordships, Ashtakoota tables — time-tested Jyotish principles applied to your chart. The report shows every reasoning step, so any astrologer can verify it.</p>
     </div></div>
-    <div class="method">⚙️ Every report spells out its reasons — which dasha, which rule, which transit. You can have any astrologer verify it line by line.</div>
+    <div class="method">⚙️ Nothing is hidden, nothing is hand-waved. Every report names the dasha, the transit, and the rule behind each finding.</div>
   </div>
 </section>
 
 <section class="trust">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow dark">Why trust us</p>
-      <h2>What we promise — and what we don't</h2>
+      <p class="eyebrow dark">Our commitment</p>
+      <h2>Honest charts. No sugarcoating.</h2>
     </div>
-    <div class="item"><b>We don't give guarantees. We give probabilities.</b>
-      <p>Anyone who says "it's guaranteed" is lying. A kundli shows windows and indications — we report them honestly, whether they're strong or weak.</p></div>
-    <div class="item"><b>Scores and grades aren't inflated.</b>
-      <p>If a milan scores low, it shows low — with cancellation rules and what it means in practice. A report that only flatters you doesn't help.</p></div>
-    <div class="item"><b>Your details are not for sale.</b>
-      <p>Your birth details are used only for your report. No spam calls, no astrologer follow-ups, no data selling — it's common in this industry; we don't do it.</p></div>
+    <div class="item"><b>Probabilities, not promises.</b>
+      <p>A kundli shows windows and indications, strong ones and weak ones. We report them as they are. Anyone who guarantees an outcome is not doing Jyotish.</p></div>
+    <div class="item"><b>Scores that mean something.</b>
+      <p>If a milan scores low, it shows low — with cancellation rules and what it means in practice. A report that only flatters you is a report that wastes your money.</p></div>
+    <div class="item"><b>Your data stays yours.</b>
+      <p>Birth details are used for your report and nothing else. No spam calls, no follow-up sales, no data sharing. This industry has a reputation — we don't follow it.</p></div>
     <div class="cred">
       <span class="badge">⚙️ IIT–IIM ALUMNI BUILT</span>
-      <h3>Built by IIT–IIM engineers.</h3>
-      <p>We're not astrologers selling reassurance — we're engineers who encoded classical Vedic principles into software. So the answer comes from your chart, not from someone's opinion that day.</p>
+      <h3>Built by IIT–IIM engineers who study Jyotish.</h3>
+      <p>We didn't come to astrology to sell hope. The classical system has structure, rules, and logic — it deserves software that respects that. The answer comes from your chart, not from someone's mood that day.</p>
     </div>
   </div>
 </section>
 
 <section class="final">
   <div class="wrap">
-    <h2>Your question.<br><em>The answer is in your kundli.</em></h2>
-    <a class="btn" href="#products">Choose your report</a>
+    <h2>Your kundli already knows.<br><em>Ask it.</em></h2>
+    <a class="btn" href="#products">Explore reports</a>
   </div>
 </section>
 
 <footer>
-  <b>Axtroshastra</b> · Computational Vedic Astrology · by Cultnuts<br>
+  <b>Axtroshastra</b> · Vedic Astrology, Computed · by Cultnuts<br>
   <a href="https://wa.me/919599827297" style="color:#E4B04A;text-decoration:none">WhatsApp: +91 95998 27297</a> · <a href="mailto:support@axtroshastra.com" style="color:#E4B04A;text-decoration:none">support@axtroshastra.com</a><br>
   <a href="/about" style="color:#B9BBD0">About Us</a> · <a href="/privacy" style="color:#B9BBD0">Privacy</a> · <a href="/terms" style="color:#B9BBD0">Terms</a> · <a href="/blog" style="color:#B9BBD0">Blog</a><br>
   Managed by ACubeD Global<br>
