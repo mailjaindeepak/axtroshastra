@@ -27,9 +27,19 @@ def _new_id(prefix: str) -> str:
     return prefix + secrets.token_urlsafe(9)
 
 
+def _env_seconds(name, default):
+    """Timeout from env: default unless it is a positive whole number (0/negative/huge/'abc' must not break connects)."""
+    try:
+        v = int(os.getenv(name) or default)
+    except ValueError:
+        return default
+    return v if 0 < v <= 3600 else default    # out of range (0, negative, huge) -> default
+
+
 def get_conn(db_name: str | None = None):
     """Open a fresh MySQL connection (autocommit OFF — caller commits)."""
     import pymysql
+    t = _env_seconds("DB_TIMEOUT_S", 15)
     return pymysql.connect(
         host=os.getenv("DB_HOST", "127.0.0.1"),
         port=int(os.getenv("DB_PORT", "3306")),
@@ -38,6 +48,7 @@ def get_conn(db_name: str | None = None):
         database=db_name or os.getenv("DB_NAME", "axtroshastra_v2"),
         charset="utf8mb4",
         autocommit=False,
+        connect_timeout=t, read_timeout=t, write_timeout=t,
     )
 
 
