@@ -113,7 +113,7 @@ def test_captured_payment_on_other_order_excluded(wb):
 
 def test_already_in_winback_sent_excluded(wb):
     rid = _mk(wb, "9100000005")
-    assert winback.claim(wb, rid)
+    assert winback.claim(wb, rid, "+919100000005")
     wb.commit()
     assert rid not in _ids(wb)
 
@@ -286,7 +286,7 @@ def test_report_with_newer_payment_activity_is_still_checking_out(wb):
 def test_person_reminded_before_on_another_report_is_not_reminded_again(wb):
     u = _usr(wb, "9400000011")
     earlier = _rep(wb, u, created=D(2026, 12, 7, 9, 40))
-    assert winback.claim(wb, earlier); wb.commit()
+    assert winback.claim(wb, earlier, "+919400000011"); wb.commit()
     _rep(wb, u)
     assert _ids(wb) == []
 
@@ -302,7 +302,7 @@ def test_run_once_flags_when_the_finder_hit_its_limit(wb):
 def test_run_once_does_not_send_when_the_claim_is_lost(wb, monkeypatch):
     rid = _rep(wb, _usr(wb, "9400000012"))
     row = winback.find_abandoned(wb, START, END)[0]
-    assert winback.claim(wb, rid); wb.commit()            # someone else claimed it after we listed it
+    assert winback.claim(wb, rid, "+919400000012"); wb.commit()   # someone else claimed it after we listed it
     monkeypatch.setattr(winback, "find_abandoned", lambda *a, **k: [row])
     sent, send = _sink()
     n = winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
@@ -330,10 +330,130 @@ def test_team_match_uses_last_10_digits_not_9():
     assert winback.is_team_or_test_number("+919000000001", team_phones={"9000000001"})
 
 
+
+# ---- audit round 2 fixes ----
+def test_reminder_dedupe_follows_the_person_not_the_reports_current_owner(wb):
+    u1, u2 = _usr(wb, "9500000001"), _usr(wb, "9500000002")
+    a = _rep(wb, u1, created=D(2026, 12, 7, 9, 40))
+    assert winback.claim(wb, a, "+919500000001"); wb.commit()      # u1 was messaged about report A
+    with wb.cursor() as c:                                          # report A later moves to u2
+        c.execute("UPDATE reports SET user_id=%s WHERE id=%s", (u2, a)); wb.commit()
+    rb = _rep(wb, u2)                                               # u2's own abandoned report: NOT suppressed
+    rc = _rep(wb, u1, created=D(2026, 12, 8, 9, 42))                # u1 abandons again: already reminded
+    assert _ids(wb) == [rb]
+
+
+def test_same_mobile_with_another_country_code_is_the_same_person(wb):
+    a = db_v2.create_or_get_user(wb, "+91", "9500000003")
+    b = db_v2.create_or_get_user(wb, "+1", "9500000003")
+    _rep(wb, a, created=D(2026, 12, 8, 9, 35))
+    later = _rep(wb, b, created=D(2026, 12, 8, 9, 41))
+    sent, send = _sink()
+    assert winback.run_once(wb, send, "https://x.com", template="t", now=NOW)["sent"] == 1
+    assert [r for _, r in sent] == [later]
+    paid_u = db_v2.create_or_get_user(wb, "+44", "9500000004")
+    _rep(wb, paid_u, pay_status="captured", rstatus="paid")
+    other_cc = db_v2.create_or_get_user(wb, "+91", "9500000004")
+    abandoned = _rep(wb, other_cc)                                  # same human paid under another cc
+    assert abandoned not in [r["report_id"] for r in winback.find_abandoned(wb, START, END)]
+
+
+def test_checkout_in_progress_on_another_report_blocks_the_reminder(wb):
+    u = _usr(wb, "9500000005")
+    _rep(wb, u)                                                     # abandoned in the window
+    _rep(wb, u, created=END)                                        # another report, payment exactly AT window end
+    assert _ids(wb) == []
+
+
+def test_refunded_person_is_not_reminded(wb):
+    u = _usr(wb, "9500000006")
+    _rep(wb, u)
+    _rep(wb, u, pay_status="refunded", created=D(2026, 12, 1, 9, 0))
+    assert _ids(wb) == []
+
+
+def test_partner_robot_name_does_not_hide_a_real_person_and_name_comes_from_self(wb):
+    u = _usr(wb, "9500000007")
+    rid = _rep(wb, u, name="Meera Shah")
+    db_v2.add_subject(wb, rid, "partner", name="Test Case")        # compatibility partner
+    wb.commit()
+    (row,) = winback.find_abandoned(wb, START, END)
+    assert row["report_id"] == rid and row["first_name"] == "Meera"
+
+
+def test_robot_names_with_spaces_and_bare_words_are_excluded(wb):
+    for i, nm in enumerate([" Test Raj", "Test", "Robot", "smoke", "TEST x"]):
+        _rep(wb, _usr(wb, f"95000008{i}0"), name=nm)
+    assert _ids(wb) == []
+
+
+def test_cap_counts_people_after_dedupe_and_never_cuts_a_persons_newest_report(wb):
+    a = _usr(wb, "9500000009")
+    _rep(wb, a, created=D(2026, 12, 8, 9, 31)); _rep(wb, a, created=D(2026, 12, 8, 9, 32))
+    newest = _rep(wb, a, created=D(2026, 12, 8, 9, 33))
+    b = _rep(wb, _usr(wb, "9500000010"), created=D(2026, 12, 8, 9, 34))
+    rows = winback.find_abandoned(wb, START, END, limit=2)
+    assert [r["report_id"] for r in rows] == [newest, b] and not rows[0]["_capped"]   # exactly at the limit
+    one = winback.find_abandoned(wb, START, END, limit=1)
+    assert [r["report_id"] for r in one] == [newest] and one[0]["_capped"]
+
+
+def test_a_person_who_pays_while_the_batch_is_sending_is_not_messaged(wb):
+    first, second = _usr(wb, "9500000011"), _usr(wb, "9500000012")
+    _rep(wb, first, created=D(2026, 12, 8, 9, 31))
+    r2 = _rep(wb, second, created=D(2026, 12, 8, 9, 32))
+    sent = []
+    def send(phone, template, params, rid=None):
+        sent.append(rid)
+        with wb.cursor() as c:                                      # second person pays during the first send
+            c.execute("UPDATE reports SET status='paid' WHERE id=%s", (r2,)); wb.commit()
+        return True
+    winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
+    assert r2 not in sent and _status(wb, r2) == "skipped"
+
+
+def test_every_link_entry_builds_its_canonical_page_and_iq_default_works():
+    for (product, variant), path in winback.LINKS.items():
+        assert winback.build_link("https://x.com", product, variant, "en", "r1") == f"https://x.com{path}?rid=r1"
+    assert winback.build_link("https://x.com", "iq_test", "direct", "en", "r1") == "https://x.com/en/iq-test?rid=r1"
+    assert winback.build_link("https://x.com", "blueprint", "direct", "en", "r1") is None
+
+
+def test_unmapped_funnel_is_skipped_not_claimed(wb, monkeypatch):
+    rid = _rep(wb, _usr(wb, "9500000013"))
+    row = dict(winback.find_abandoned(wb, START, END)[0], variant="/somewhere-else")
+    monkeypatch.setattr(winback, "find_abandoned", lambda *a, **k: [row])
+    sent, send = _sink()
+    n = winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
+    assert sent == [] and n["skipped"] == 1 and _status(wb, rid) is None
+
+
+def test_outcome_is_committed_and_a_long_error_does_not_break_the_log(wb):
+    rid = _rep(wb, _usr(wb, "9500000014"))
+    def send(phone, template, params, rid=None):
+        raise RuntimeError("x" * 500)
+    winback.run_once(wb, send, "https://x.com", template="t", now=NOW)
+    other = db_v2.get_conn(wb.db)                                   # a second connection sees only committed rows
+    try:
+        with other.cursor() as c:
+            c.execute("SELECT status, CHAR_LENGTH(note) FROM winback_sent WHERE report_id=%s", (rid,))
+            status, n = c.fetchone()
+    finally:
+        other.close()
+    assert status == "failed" and 0 < n <= 200
+
+
+def test_missing_name_falls_back_to_ji(wb):
+    _rep(wb, _usr(wb, "9500000015"), name=None)
+    sent, params = [], []
+    winback.run_once(wb, lambda phone, t, p, rid=None: params.append(p) or True, "https://x.com", template="t", now=NOW)
+    assert params[0][0] == "ji"
+
+
 def test_claim_once_and_mark(wb):
     rid = _mk(wb, "9100000014")
-    assert winback.claim(wb, rid) is True
-    assert winback.claim(wb, rid) is False
+    assert winback.claim(wb, rid, "+919100000014") is True
+    assert winback.claim(wb, rid, "+919100000014") is False
     winback.mark(wb, rid, "sent", "ok")
     wb.commit()
     with wb.cursor() as c:

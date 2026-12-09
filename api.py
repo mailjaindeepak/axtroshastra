@@ -47,7 +47,7 @@ import users                 # account layer: create/link a user at payment time
 import auth                  # OTP login + session layer
 import whatsapp_sender
 import winback               # abandoned-checkout WhatsApp reminder (window + finder + claim)
-import narrative            # optional LLM prose layer (Claude/OpenAI), off by default
+import narrative             # optional LLM prose layer (Claude/OpenAI), off by default
 import tracking              # server-side Purchase -> Meta CAPI + GA4 MP, env-gated OFF
 import gazetteer             # (#6) payments, (#7) delivery, endpoints
 from ratelimit import RateLimitMiddleware, captcha_ok   # (#4) rate limit + bot defense

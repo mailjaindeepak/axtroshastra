@@ -17,6 +17,7 @@
       if(!d) return;
       if(d.paid){ location.replace('/report/' + rid); return; }
       if(!d.teaser || !window.__renderTeaser) return;
+      if(window.REPORT_ID) return;   // a slow response must never overwrite a preview the visitor has since made
       var want = PRODUCT[location.pathname.replace(/\/+$/, '')];
       if(want && d.product && d.product !== want) return;   // another product's link: leave the page as it is
       window.REPORT_ID = rid; window.__teaserData = d.teaser;

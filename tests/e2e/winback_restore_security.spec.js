@@ -2,7 +2,9 @@
 //  1. a phone/email left in this tab by an EARLIER visitor (sessionStorage axtro_contact) is never sent
 //     on a restored Pay (it would re-own the report and redirect delivery),
 //  2. a link for one product opened on another product's page does not restore,
-//  3. the matching product still restores.
+//  3. the matching product still restores,
+//  4. the rid check, trailing slashes, a slow response that must not overwrite a newer preview,
+//     the Razorpay options built on a restored page, and the scroll to the preview.
 const { test, expect } = require('./fixtures');
 
 const RID = 'abcd1234efgh5678';
@@ -24,13 +26,19 @@ const PAGES = [
   ['/en/marriage-v3', 'marriage'], ['/hi/marriage-v3', 'marriage'], ['/en/iq-test', 'iq_test'],
 ];
 
-async function setup(page, product, orders) {
+const RZP_STUB = 'window.Razorpay=function(o){window.__rzp=o;this.open=function(){}};';
+async function setup(page, product, orders, { delay = 0, calls } = {}) {
   page.on('dialog', (d) => d.dismiss());
   await page.route(/razorpay|google|facebook|doubleclick|fonts\./, (r) => r.abort());
+  await page.route(/checkout\.razorpay\.com/, (r) => r.fulfill({ contentType: 'text/javascript', body: RZP_STUB }));
   await page.route('**/api/**', async (r) => {
     const u = new URL(r.request().url());
-    if (u.pathname.startsWith('/api/report/')) return r.fulfill({ json: { paid: false, teaser: T[product], who: { name: 'Asha', dob: '1990-01-01' }, product } });
-    if (u.pathname === '/api/order') { orders.push(JSON.parse(r.request().postData())); return r.fulfill({ json: { error: 'stop_here' } }); }
+    if (u.pathname.startsWith('/api/report/')) {
+      if (calls) calls.push(u.pathname);
+      if (delay) await new Promise((res) => setTimeout(res, delay));
+      return r.fulfill({ json: { paid: false, teaser: T[product], who: { name: 'Asha', dob: '1990-01-01' }, product } });
+    }
+    if (u.pathname === '/api/order') { orders.push(JSON.parse(r.request().postData())); return r.fulfill({ json: { razorpay_order_id: 'o', amount: 1, currency: 'INR', key_id: 'k' } }); }
     if (u.pathname === '/api/count') return r.fulfill({ json: { count: 5 } });
     return r.fulfill({ json: {} });
   });
@@ -48,6 +56,10 @@ for (const [url, product] of PAGES) {
     expect(orders[0].report_id).toBe(RID);
     expect(orders[0].phone).toBeNull();
     expect(orders[0].email).toBeNull();
+    expect(await page.evaluate(() => sessionStorage.getItem('axtro_contact'))).toBeNull();
+    // the Razorpay options are really built on a restored page, with NO contact prefilled
+    await expect.poll(() => page.evaluate(() => !!window.__rzp)).toBe(true);
+    expect(await page.evaluate(() => Object.keys(window.__rzp.prefill || {}))).toEqual([]);
   });
 
   test(`${url}: another product's link does not restore, its own does`, async ({ page }) => {
@@ -61,5 +73,49 @@ for (const [url, product] of PAGES) {
     await setup(own, product, []);
     await own.goto(url + '?rid=' + RID);
     await expect.poll(() => own.evaluate(() => !!window.__axRestored)).toBe(true);
+  });
+}
+
+test('rid check: only 8-40 chars of [A-Za-z0-9_-] are ever fetched', async ({ page }) => {
+  const calls = [];
+  await setup(page, 'blueprint', [], { calls });
+  for (const bad of ['short', 'a'.repeat(41), 'abcd1234/../x', 'abc def 12345', 'abcd1234.9']) {
+    await page.goto('/en/life-blueprint?rid=' + encodeURIComponent(bad));
+    await page.waitForTimeout(250);
+    expect(await page.evaluate(() => !!window.__axRestored)).toBe(false);
+  }
+  expect(calls).toEqual([]);                                   // not one request for a bad rid
+  for (const ok of ['abcd1234', 'a'.repeat(40)]) {
+    await page.goto('/en/life-blueprint?rid=' + ok);
+    await expect.poll(() => page.evaluate(() => !!window.__axRestored)).toBe(true);
+  }
+});
+
+test('trailing slash does not defeat the product check', async ({ page }) => {
+  await setup(page, 'milan', []);
+  await page.goto('/en/life-blueprint/?rid=' + RID);           // a milan report on the blueprint page
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => !!window.__axRestored)).toBe(false);
+  const own = await page.context().newPage();
+  await setup(own, 'blueprint', []);
+  await own.goto('/en/life-blueprint/?rid=' + RID);
+  await expect.poll(() => own.evaluate(() => !!window.__axRestored)).toBe(true);
+});
+
+test('a slow restore response never overwrites a preview the visitor made meanwhile', async ({ page }) => {
+  await setup(page, 'blueprint', [], { delay: 1500 });
+  await page.goto('/en/life-blueprint?rid=' + RID);
+  await page.evaluate(() => { window.REPORT_ID = 'NEWREPORT123456'; window.AX_CONTACT = { phone: '+919999900009', email: null }; });
+  await page.waitForTimeout(2200);
+  expect(await page.evaluate(() => window.REPORT_ID)).toBe('NEWREPORT123456');
+  expect(await page.evaluate(() => window.AX_CONTACT.phone)).toBe('+919999900009');
+  expect(await page.evaluate(() => !!window.__axRestored)).toBe(false);
+});
+
+for (const url of ['/en/business-growth', '/hi/business-growth']) {
+  test(`${url}: a restored visitor lands on the preview, not the top of the page`, async ({ page }) => {
+    await setup(page, 'vyapar', []);
+    await page.goto(url + '?rid=' + RID);
+    await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeGreaterThan(200);
   });
 }

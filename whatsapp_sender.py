@@ -16,8 +16,10 @@ def configured() -> bool:
 
 
 def send_template(to_phone: str, template: str, params: list, *, rid: str | None = None) -> bool:
-    """Approved-template send (the AiSensy campaign + its ordered params). Same contract as
-    send_whatsapp: False is a quiet skip, never an error."""
+    """STUB until a real sender is wired: it ignores `template` and `params` and only calls the
+    do-nothing send_whatsapp(). The real version sends the approved template (e.g. the AiSensy
+    campaign) with its ordered params. Contract: False = quiet skip, never an error (a REAL provider
+    failure should raise so winback.run_once records it as 'failed', not 'skipped')."""
     return send_whatsapp(to_phone, rid=rid)
 
 

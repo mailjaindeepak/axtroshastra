@@ -850,7 +850,7 @@ function renderVyaparTeaser(t){
 }
 window.__renderVyaparTeaser = renderVyaparTeaser;
 // used by /static/ax-restore.js (?rid= win-back link): fill the preview AND reveal it (the submit handler does the reveal itself)
-window.__renderTeaser = function(t){ renderVyaparTeaser(t); var sr = document.getElementById('sampleReport'); if(sr) sr.classList.add('show'); };
+window.__renderTeaser = function(t){ renderVyaparTeaser(t); var sr = document.getElementById('sampleReport'); if(sr){ sr.classList.add('show'); sr.scrollIntoView({behavior:'smooth'}); } };
 
 // populate Month dropdown (Day + Year are typed inputs — no long scroll, no calendar year-paging)
 (function(){

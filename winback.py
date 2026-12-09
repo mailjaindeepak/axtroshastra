@@ -1,6 +1,6 @@
 """winback.py - PURE logic for the abandoned-checkout WhatsApp reminder.
 
-Sends nothing and is not wired into api.py: the cron thread and sender call these.
+Sends nothing itself: api.py runs run_once() on a daemon thread and passes the sender in.
 Functions take an open pymysql connection and DO NOT commit (caller commits).
 
 TIMEZONE: naive UTC everywhere. payments.created_at is DATETIME DEFAULT
@@ -18,39 +18,41 @@ from dashboard import store as _dash   # ONE definition of robot/test names + em
 INTERVAL_MIN = 15   # window width AND clock grid (job runs on this grid)
 DELAY_MIN = 15      # wait after checkout start before reminding
 
-# (product, variant) -> funnel page path. variant is reports.variant, which the
-# pages set to location.pathname (pages/jeevan.html:917, milan.html:678,
-# marriage-v3.html:919, business-growth.html:930, career-intelligence.html:1443,
-# career-intelligence-v2.html:1371); iq-test posts a fixed '/en/iq-test'
-# (pages/iq-test.html:557). Targets are the canonical routes in api.py; legacy
-# paths (/jeevan, /milan, /match: api.py:3927 ff, 4015-4029) 301 to them.
+# (product, variant) -> funnel page path. variant is reports.variant, which the pages set to
+# location.pathname (jeevan, milan, marriage-v3, business-growth, career-intelligence(-v2)); iq-test
+# posts a fixed '/en/iq-test'. Targets are the canonical routes in api.py (look them up by route name,
+# line numbers drift); legacy paths (/jeevan, /milan, /match, ...) 301 to them, keeping ?rid=.
 # THIS DICT IS ALSO THE IN-SCOPE SET: edit it to add/remove funnels.
 # Out of v1 on purpose: popup funnels (career, shaadi /en/marriage, career-growth),
 # vastu-career, relationship-harmony, marriage-v2/v4, diwali, annual.
 LINKS = {
-    ("blueprint", "/en/life-blueprint"): "/en/life-blueprint",   # api.py:3898
+    ("blueprint", "/en/life-blueprint"): "/en/life-blueprint",
     ("blueprint", "/en/jeevan"): "/en/life-blueprint",
     ("blueprint", "/jeevan"): "/en/life-blueprint",
-    ("blueprint", "/hi/life-blueprint"): "/hi/life-blueprint",   # api.py:3905
+    ("blueprint", "/hi/life-blueprint"): "/hi/life-blueprint",
     ("blueprint", "/hi/jeevan"): "/hi/life-blueprint",
-    ("milan", "/en/compatibility"): "/en/compatibility",         # api.py:3740
+    ("milan", "/en/compatibility"): "/en/compatibility",      
     ("milan", "/milan"): "/en/compatibility",
     ("milan", "/match"): "/en/compatibility",
-    ("milan", "/hi/compatibility"): "/hi/compatibility",         # api.py:3746
-    ("career_intelligence", "/en/career-intelligence"): "/en/career-intelligence",           # api.py:3871
+    ("milan", "/hi/compatibility"): "/hi/compatibility",      
+    ("career_intelligence", "/en/career-intelligence"): "/en/career-intelligence",        
     ("career_intelligence_v2", "/en/career-intelligence-v2"): "/en/career-intelligence-v2",  # api.py:3885
-    ("vyapar", "/en/business-growth"): "/en/business-growth",    # api.py:3764
-    ("vyapar", "/hi/business-growth"): "/hi/business-growth",    # api.py:3770
-    ("marriage", "/en/marriage-v3"): "/en/marriage-v3",          # api.py:3829
-    ("marriage", "/hi/marriage-v3"): "/hi/marriage-v3",          # api.py:3837
-    ("iq_test", "/en/iq-test"): "/en/iq-test",                   # api.py:3935
+    ("vyapar", "/en/business-growth"): "/en/business-growth", 
+    ("vyapar", "/hi/business-growth"): "/hi/business-growth", 
+    ("marriage", "/en/marriage-v3"): "/en/marriage-v3",       
+    ("marriage", "/hi/marriage-v3"): "/hi/marriage-v3",       
+    ("iq_test", "/en/iq-test"): "/en/iq-test",                
 }
+
+
+# products whose stored variant is not trusted (any variant works; they have one page)
+DEFAULT_PATH = {"iq_test": "/en/iq-test"}
 
 
 def build_link(base_url, product, variant, lang, rid):
     """Funnel page URL + ?rid=. None when the funnel has no mapped page (caller skips).
     `lang` is unused: the variant path already carries /en or /hi."""
-    path = LINKS.get((product, variant))
+    path = LINKS.get((product, variant)) or DEFAULT_PATH.get(product)
     return f"{(base_url or '').rstrip('/')}{path}?rid={rid}" if path else None
 
 
@@ -105,14 +107,18 @@ def _scope_sql():
 def find_abandoned(conn, start, end, limit=500):
     """One dict per PERSON (their latest abandoned report) with a 'created' payment in
     [start, end) who never paid, was never reminded, has a phone, and is an in-scope funnel.
-    Never touches reports.report_data. Phone = the REPORT OWNER's number (reports.user_id, i.e.
-    the number attached at the latest order, never a payment row's older user). Name = the
-    'self' report_subjects name, else None. Excluded here: any person with a captured payment
-    on ANY report, any person already in winback_sent, a report with newer payment activity
-    (still checking out), blocked/deleted users, and robot/test names (dashboard.store).
+    Never touches reports.report_data. A person = the last 10 digits of the mobile, so +91 / +1 or
+    a 0-prefix cannot make one human two people. Phone = the REPORT OWNER's number (reports.user_id),
+    never a payment row's older user. Name = the 'self' report_subjects name, else None.
+    Excluded here: anyone with a captured OR refunded payment on any report, anyone already in
+    winback_sent (keyed by the phone recorded at claim time, so a later owner change cannot hide or
+    repeat them), anyone with newer payment activity on ANY report (still checking out), blocked/deleted
+    users, and robot/test 'self' names (dashboard.store patterns, plus a bare Test/Robot/Smoke, trimmed).
+    The cap applies to PEOPLE after the dedupe; each dict carries _capped=True when people were cut.
     Not filtered here: team numbers/emails (run_once) or unmapped links."""
     scope, sparams = _scope_sql()
-    robot = " OR ".join(["rs.name LIKE %s"] * len(_dash._ROBOT_NAME_PATTERNS))
+    pats = list(_dash._ROBOT_NAME_PATTERNS)
+    robot = " OR ".join(["TRIM(rs.name) LIKE %s"] * len(pats))
     sql = (
         "SELECT r.id, r.product, r.variant, r.lang, MAX(u.country_code), MAX(u.mobile), MAX(u.email), "
         "MIN(s.name), "
@@ -122,15 +128,15 @@ def find_abandoned(conn, start, end, limit=500):
         "LEFT JOIN report_subjects s ON s.report_id=r.id AND s.role='self' "
         "WHERE p.status='created' AND p.created_at >= %s AND p.created_at < %s "
         "AND r.status<>'paid' AND u.status='active' AND u.mobile<>'' AND " + scope + " "
-        "AND NOT EXISTS (SELECT 1 FROM payments n WHERE n.report_id=r.id AND n.created_at >= %s) "
-        "AND NOT EXISTS (SELECT 1 FROM payments x WHERE x.user_id=u.id AND x.status='captured') "
-        "AND NOT EXISTS (SELECT 1 FROM winback_sent w JOIN reports r2 ON r2.id=w.report_id "
-        "                WHERE r2.user_id=u.id) "
-        "AND NOT EXISTS (SELECT 1 FROM report_subjects rs WHERE rs.report_id=r.id AND (" + robot + ")) "
-        "GROUP BY r.id ORDER BY MAX(p.created_at), r.id LIMIT %s")
-    params = (start, end, *sparams, end, *_dash._ROBOT_NAME_PATTERNS, int(limit))
+        "AND NOT EXISTS (SELECT 1 FROM payments n WHERE n.user_id=u.id AND n.created_at >= %s) "
+        "AND NOT EXISTS (SELECT 1 FROM payments x JOIN users ux ON ux.id=x.user_id "
+        "                WHERE x.status IN ('captured','refunded') AND RIGHT(ux.mobile,10)=RIGHT(u.mobile,10)) "
+        "AND NOT EXISTS (SELECT 1 FROM winback_sent w WHERE w.phone10=RIGHT(u.mobile,10)) "
+        "AND NOT EXISTS (SELECT 1 FROM report_subjects rs WHERE rs.report_id=r.id AND rs.role='self' "
+        "                AND (LOWER(TRIM(rs.name)) IN ('test','robot','smoke') OR " + robot + ")) "
+        "GROUP BY r.id ORDER BY MAX(p.created_at), r.id")
     with conn.cursor() as cur:
-        cur.execute(sql, params)
+        cur.execute(sql, (start, end, *sparams, end, *pats))
         rows = cur.fetchall()
     out = {}
     for r in rows:                       # one message per PERSON: keep their latest report
@@ -138,21 +144,26 @@ def find_abandoned(conn, start, end, limit=500):
              "phone": f"{r[4] or ''}{r[5] or ''}", "email": r[6],
              "first_name": ((r[7] or "").split() or [None])[0],
              "amount_paise": r[8], "created_at": r[9]}
-        if d["phone"] not in out or d["created_at"] >= out[d["phone"]]["created_at"]:
-            out[d["phone"]] = d
+        k = _tail(d["phone"])
+        if k not in out or d["created_at"] >= out[k]["created_at"]:
+            out[k] = d
     res = sorted(out.values(), key=lambda d: (d["created_at"], d["report_id"]))
+    capped = len(res) > int(limit)
+    res = res[:int(limit)]
     for d in res:
-        d["_capped"] = len(rows) >= int(limit)
+        d["_capped"] = capped
     return res
 
 
 # ---- claim / record (table: db/winback_sent.sql) ---------------------------
-def claim(conn, report_id) -> bool:
-    """INSERT the winback_sent row first; True only for the caller that inserted it
-    (the primary key blocks everyone else). Caller commits. ponytail: a claimed row
-    whose send crashed stays 'claimed' and is never retried (no double-send > no miss)."""
+def claim(conn, report_id, phone) -> bool:
+    """INSERT the winback_sent row first (with the person's last-10-digit phone, so later owner
+    changes cannot hide or repeat them); True only for the caller that inserted it (the primary key
+    blocks everyone else). Caller commits. ponytail: a claimed row whose send crashed stays 'claimed'
+    and is never retried (no double-send > no miss)."""
     with conn.cursor() as cur:
-        cur.execute("INSERT IGNORE INTO winback_sent(report_id) VALUES(%s)", (report_id,))
+        cur.execute("INSERT IGNORE INTO winback_sent(report_id, phone10) VALUES(%s,%s)",
+                    (report_id, _tail(phone)))
         return cur.rowcount == 1
 
 
@@ -161,6 +172,17 @@ def mark(conn, report_id, status, note=None):
     with conn.cursor() as cur:
         cur.execute("UPDATE winback_sent SET status=%s, note=%s WHERE report_id=%s",
                     (status, (note or "")[:200] or None, report_id))
+
+
+def _paid_now(conn, report_id, phone) -> bool:
+    """Fresh check just before a send: report paid, or this person has a captured/refunded payment."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT EXISTS(SELECT 1 FROM reports WHERE id=%s AND status='paid') "
+            "OR EXISTS(SELECT 1 FROM payments x JOIN users ux ON ux.id=x.user_id "
+            "          WHERE x.status IN ('captured','refunded') AND RIGHT(ux.mobile,10)=%s)",
+            (report_id, _tail(phone)))
+        return bool(cur.fetchone()[0])
 
 
 # ---- one window, end to end ------------------------------------------------
@@ -184,9 +206,14 @@ def run_once(conn, send, base_url, *, template, now=None, team_phones=(), team_e
                 or (c.get("email") and _dash.norm_email(c["email"]) in team_emails)):
             n["skipped"] += 1
             continue
-        if not claim(conn, c["report_id"]):
+        if not claim(conn, c["report_id"], c["phone"]):
             continue                              # someone else (or an earlier run) has it
         conn.commit()                             # the claim must be durable BEFORE we send
+        if _paid_now(conn, c["report_id"], c["phone"]):   # paid while we were sending the batch
+            mark(conn, c["report_id"], "skipped", "paid")
+            conn.commit()
+            n["skipped"] += 1
+            continue
         try:
             ok = send(c["phone"], template, [c["first_name"] or "ji", link], rid=c["report_id"])
             mark(conn, c["report_id"], "sent" if ok else "skipped", None if ok else "sender declined")
