@@ -168,7 +168,7 @@ tr:last-child td{border-bottom:0}
 .cards,.wallets,.runsum{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
 .cards.trio,.mults{grid-template-columns:repeat(3,1fr)}
 @media(max-width:920px){.cards:not(.trio),.wallets,.runsum{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:640px){.cards,.wallets,.runsum,.mults{grid-template-columns:1fr}.cards.trio{grid-template-columns:1fr}}
+@media(max-width:640px){.cards:not(.trio),.wallets,.runsum,.mults{grid-template-columns:1fr}.cards.trio{grid-template-columns:1fr}}
 .rvt{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:8px;box-shadow:0 3px 14px rgba(90,60,20,.05)}
 .rvtbars{display:flex;align-items:flex-end;gap:12px}
 .rvtday{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px}
@@ -185,6 +185,8 @@ tr:last-child td{border-bottom:0}
 .fwdhead{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);padding:10px 14px;font-size:12.5px;color:var(--ink);border-bottom:1px solid var(--line)}
 .fwdmsg{padding:14px 16px;font-size:13px;line-height:1.65;color:var(--body)}
 .fwdmsg a{color:var(--gold)}
+.pgb{padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--body);cursor:pointer}
+.pgb:disabled{opacity:.5;cursor:default}
 .searchbar input{width:100%;max-width:440px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14px;color:var(--body);margin-top:12px}
 .acc{margin-top:14px;display:flex;flex-direction:column;gap:8px}
 .accrow{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 16px;cursor:pointer;box-shadow:0 3px 14px rgba(90,60,20,.05)}
@@ -255,6 +257,7 @@ footer{margin-top:44px;font-size:12px;color:var(--mut);border-top:1px solid var(
 <thead><tr><th>Time</th><th>Sent to (popup #)</th><th>Report ID</th><th>Status</th><th>Action</th></tr></thead>
 <tbody id="ov-undelivered"><tr><td colspan="5">Loading&hellip;</td></tr></tbody>
 </table></div>
+<div id="ov-pager" style="display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0 6px;font-size:13px"></div>
 <p class="src1">Ready-to-forward messages + full delivery history on the <b>Delivery</b> tab. <span id="ov-testline1"></span></p>
 
 <h3 class="serif" style="margin-top:22px">Today so far</h3>
@@ -493,6 +496,7 @@ footer{margin-top:44px;font-size:12px;color:var(--mut);border-top:1px solid var(
 <thead><tr><th>Time</th><th>Paid via (Razorpay #)</th><th>Sent to (popup #)</th><th>Report ID</th><th>Status</th><th>Action</th></tr></thead>
 <tbody id="dl-log"><tr><td colspan="6">Loading&hellip;</td></tr></tbody>
 </table></div>
+<div id="dl-pager" style="display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0 6px;font-size:13px"></div>
 <p class="src1">&ldquo;Sent to&rdquo; is always the <b>popup number</b> the user typed, never the Razorpay one.</p>
 
 <h3 class="serif" style="margin-top:24px">Ready-to-forward message (auto-filled for a failed row)</h3>
@@ -532,8 +536,10 @@ footer{margin-top:44px;font-size:12px;color:var(--mut);border-top:1px solid var(
 <!-- ============ CUSTOMERS ============ -->
 <section class="tabpage" id="p-customers">
 <h2>Customers</h2>
-<p class="pageintro">Three categories: real paying customers (Razorpay), testers (free-pass unlocks), and developers (team exclusion list). Search by phone number across all categories.</p>
-<div class="searchbar"><input id="cust-q" type="text" placeholder="🔍  Search by phone number (e.g. 9967124332)"></div>
+<p class="pageintro">Three categories: real paying customers (Razorpay), testers (free-pass unlocks), and developers (team exclusion list). Search by phone, email, account name, report id or payment id.</p>
+<div class="searchbar"><input id="cust-q" type="text" placeholder="Phone, email, account name or id"></div>
+<p class="src1" id="cust-searchnote">Name search covers account names only; a name that exists only inside a report cannot be found.</p>
+<div class="src1" id="cust-status" style="min-height:16px"></div>
 <div class="tabs" style="margin-top:10px;border:0;padding:0">
   <button class="tab active" data-ct="customers" onclick="switchCustTab(this)">Customers</button>
   <button class="tab" data-ct="testers" onclick="switchCustTab(this)">Testers</button>
@@ -659,12 +665,100 @@ function timeAgo(iso){
   var mo = Math.floor(dy / 30);
   return mo + (mo===1 ? " month ago" : " months ago");
 }
-function api(path){
-  return fetch(withKey(path), {credentials: "same-origin"}).then(function(r){
-    if(!r.ok) throw new Error(path + " -> " + r.status);
-    return r.json();
+// One live request per slot ("tab" or "tab:part"): a newer request aborts the older one,
+// and an older answer that still arrives is dropped (err.kind === "stale").
+var INFLIGHT = {};
+function apiError(kind, status){ var e = new Error(kind + (status ? " " + status : "")); e.kind = kind; e.status = status || 0; return e; }
+function api(path, slot){
+  slot = slot || path;
+  var tab = slot.split(":")[0];
+  if(INFLIGHT[slot]) INFLIGHT[slot].ctl.abort();
+  var me = INFLIGHT[slot] = {ctl: new AbortController(), timedOut: false};
+  function go(retried){
+    var timer = setTimeout(function(){ me.timedOut = true; me.ctl.abort(); }, window.__API_TIMEOUT_MS || 20000);
+    return fetch(withKey(path), {credentials: "same-origin", signal: me.ctl.signal}).then(function(r){
+      clearTimeout(timer);
+      if(r.status === 503 && !retried){
+        var wait = Math.min(parseInt(r.headers.get("Retry-After"), 10) || 2, 5) * 1000;
+        showBusy(tab);
+        return new Promise(function(ok){ setTimeout(ok, wait); }).then(function(){ return go(true); });
+      }
+      if(!r.ok) throw apiError("http", r.status);
+      return r.json();
+    }, function(err){ clearTimeout(timer); throw err; });
+  }
+  return go(false).then(function(d){
+    if(INFLIGHT[slot] !== me) throw apiError("stale");
+    delete INFLIGHT[slot];
+    return d;
+  }, function(err){
+    if(INFLIGHT[slot] !== me) throw apiError("stale");
+    delete INFLIGHT[slot];
+    if(me.timedOut) throw apiError("timeout");
+    throw err.kind ? err : apiError("net");
   });
 }
+// ---- errors shown inside the tab that failed, with a Retry button
+var RETRY = {}, LOADED = {};
+function errBox(tab){
+  var p = document.getElementById("p-" + tab); if(!p) return null;
+  var b = document.getElementById("err-" + tab);
+  if(!b){ b = document.createElement("div"); b.id = "err-" + tab; b.className = "attn"; p.insertBefore(b, p.firstChild); }
+  return b;
+}
+function errText(e){
+  if(e.kind === "timeout") return "This took too long and was stopped. Try again.";
+  if(e.status === 403) return "The admin key was wrong or missing. Check the key in the address (?key=...).";
+  if(e.status === 503) return "The server is busy right now. Try again in a moment.";
+  if(e.status >= 500) return "The server had a problem (error " + e.status + "). Try again.";
+  if(e.status) return "Something went wrong (error " + e.status + "). Try again.";
+  return "Could not reach the server. Check your internet and try again.";
+}
+function showBusy(tab){
+  var b = errBox(tab);
+  if(b) b.innerHTML = '<div class="attnrow warn"><span class="ai">&#8987;</span><div><b>The server is busy, retrying...</b></div></div>';
+}
+function clearErr(tab){ var b = document.getElementById("err-" + tab); if(b) b.innerHTML = ""; }
+function tabError(tab, e, retry){
+  if(e && e.kind === "stale") return;
+  console.error(e);
+  LOADED[tab] = false;
+  RETRY[tab] = retry;
+  var b = errBox(tab); if(!b) return;
+  b.innerHTML = '<div class="attnrow crit"><span class="ai">🔴</span><div><b>Could not load this tab</b>'+
+    '<small>'+esc(errText(e || {}))+'</small></div><button class="wbtn" data-act="retry" data-tab="'+esc(tab)+'">Retry</button></div>';
+}
+// ---- pager (page numbers start at 1)
+var PAGERS = {};
+function pagerHtml(k, page, hasNext){
+  if(page <= 1 && !hasNext) return "";
+  return '<button class="pgb" data-act="pg" data-k="'+k+'" data-d="-1"'+(page<=1?' disabled':'')+'>&#8249; Prev</button>'+
+    '<span style="color:var(--mut)">Page '+page+'</span>'+
+    '<button class="pgb" data-act="pg" data-k="'+k+'" data-d="1"'+(hasNext?'':' disabled')+'>Next &#8250;</button>';
+}
+// ---- one delegated listener replaces every inline onclick/onchange that carried a value
+var CLICK = {
+  retry: function(el){ var f = RETRY[el.getAttribute("data-tab")]; if(f) f(); },
+  pg: function(el){ var f = PAGERS[el.getAttribute("data-k")]; if(f) f(Number(el.getAttribute("data-d"))); },
+  mark: function(el){ markStatus(el.getAttribute("data-rid"), el.getAttribute("data-status"), el); },
+  "open-cust": function(el){ openCust(el.getAttribute("data-v")); },
+  "remove-dev": function(el){ shiftCategory(null, el.getAttribute("data-v"), "remove"); },
+  "team-remove": function(el){ teamRemove(el.getAttribute("data-v")); },
+  "team-unlink": function(el){ teamUnlinkPhone(el.getAttribute("data-v")); },
+  topup: function(el){ openTopup(el.getAttribute("data-v")); }
+};
+var CHANGE = {
+  shift: function(el){ shiftCategory(el, el.getAttribute("data-v")); },
+  "team-link": function(el){ teamLink(el, el.getAttribute("data-v")); }
+};
+document.addEventListener("click", function(e){
+  var el = e.target.closest ? e.target.closest("[data-act]") : null;
+  if(el && CLICK[el.getAttribute("data-act")]) CLICK[el.getAttribute("data-act")](el);
+});
+document.addEventListener("change", function(e){
+  var el = e.target.closest ? e.target.closest("[data-act]") : null;
+  if(el && CHANGE[el.getAttribute("data-act")]) CHANGE[el.getAttribute("data-act")](el);
+});
 function statusBadge(st){
   var s = (st||"pending").toLowerCase();
   var cls = (s==="delivered"||s==="read"||s==="sent") ? "b-ok" : (s==="failed" ? "b-crit" : "b-warn");
@@ -690,16 +784,35 @@ function copyMsg(el){
   setTimeout(function(){ el.textContent = old; }, 1400);
 }
 function markBtns(rid){
-  return '<button class="wbtn dark" onclick="markStatus(\''+esc(rid)+'\',\'delivered\')">Delivered</button> '+
-         '<button class="wbtn" onclick="markStatus(\''+esc(rid)+'\',\'failed\')">Failed</button>';
+  function b(st, label, dark){ return '<button class="wbtn'+(dark?' dark':'')+'" data-act="mark" data-rid="'+esc(rid)+'" data-status="'+st+'">'+label+'</button>'; }
+  return b("delivered","Delivered",1)+" "+b("failed","Failed")+" "+b("pending","Pending");
 }
-function markStatus(rid, status){
+// Updates the clicked row at once, then re-reads the counts so the cards and banner are not stale.
+var OV_STALE = false;
+function markStatus(rid, status, btn){
+  var row = btn.closest("tr"), onOverview = !!(row && row.parentNode.id === "ov-undelivered");
+  var ctl = new AbortController(), timedOut = false;
+  var timer = setTimeout(function(){ timedOut = true; ctl.abort(); }, window.__API_TIMEOUT_MS || 20000);
+  btn.disabled = true;
   fetch(withKey("/api/admin/delivery_status"), {
-    method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
+    method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, signal: ctl.signal,
     body: JSON.stringify({rid: rid, status: status, note: "manual (dashboard)"})
-  }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function(){ loadOverview(); loadDeliveries(); })
-    .catch(function(e){ alert("Could not update status: " + e.message); });
+  }).then(function(r){ if(!r.ok) throw apiError("http", r.status); return r.json(); })
+    .then(function(){
+      clearTimeout(timer);
+      btn.disabled = false;
+      if(row){
+        var cell = row.querySelector(".st"); if(cell) cell.innerHTML = statusBadge(status);
+        if(status === "delivered" && onOverview) row.parentNode.removeChild(row);
+      }
+      if(onOverview){ LOADED.whatsapp = false; loadOverview(); }
+      else { OV_STALE = true; loadDeliveries(); }
+    })
+    .catch(function(e){
+      clearTimeout(timer);
+      btn.disabled = false;
+      alert("Could not update status: " + errText(timedOut ? apiError("timeout") : (e.kind ? e : apiError("net"))));
+    });
 }
 function card(title, big, kvLabel, kvVal, state){
   return '<div class="card '+state+'"><h3>'+title+'</h3><div class="big">'+big+
@@ -731,26 +844,33 @@ function testLine(t){
 }
 
 // ---------------------------------------------------------------- Overview
-function loadOverview(){
-  api("/api/admin/overview").then(function(d){
+var _ovPage = 1;
+function loadOverview(page){
+  if(page) _ovPage = page;
+  api("/api/admin/overview?page=" + _ovPage, "overview").then(function(d){
+    if(STATE.config) clearErr("overview");
     STATE.overview = d;
     renderOverview();
-    loadPayments();   // payments cards/history read STATE.overview — keep in sync
     renderMoney(STATE.config || {});   // Money "earned" reads STATE.overview too
-  }).catch(showError);
+  }).catch(function(e){ tabError("overview", e, function(){ loadOverview(); }); });
+}
+PAGERS.ov = function(dir){ loadOverview(_ovPage + dir); };
+function sentTo(r){
+  if(r.no_account_number)
+    return '<span style="color:var(--mut)">no account number</span>'+(r.pay_phone ? '<br><small style="color:var(--mut)">paid with '+esc(r.pay_phone)+'</small>' : "");
+  return esc(r.deliver_phone||"—");
 }
 function renderOverview(){
   var d = STATE.overview; if(!d) return;
   var cfg = STATE.config || {};
-  var t = d.totals || {}, rows = d.reports || [];
-  var undelivered = rows.filter(function(r){ return r.status==="pending" || r.status==="failed"; });
-  var realUndeliv = undelivered.filter(function(r){ return !r.is_test; });
+  var t = d.totals || {}, realUndeliv = d.undelivered || [];
+  var undTotal = (d.undelivered_total != null) ? d.undelivered_total : realUndeliv.length;
 
   // --- 3-row triage stack ---
   var low = lowestWallet();
-  var r1 = realUndeliv.length
-    ? '<div class="attnrow crit"><span class="ai">🔴</span><div><b>'+realUndeliv.length+
-      ' paid report'+(realUndeliv.length>1?"s":"")+' NOT delivered</b>'+
+  var r1 = undTotal
+    ? '<div class="attnrow crit"><span class="ai">🔴</span><div><b>'+undTotal+
+      ' paid report'+(undTotal>1?"s":"")+' NOT delivered</b>'+
       '<small>customers paid but WhatsApp failed — send them manually (table below)</small></div>'+
       '<a class="xlink" href="#" onclick="showTab(\'whatsapp\');return false;">Delivery tab &rarr;</a></div>'
     : '<div class="attnrow ok"><span class="ai">&#10003;</span><div><b>All paid reports delivered</b>'+
@@ -771,13 +891,14 @@ function renderOverview(){
     '<small>'+t.paid_count+' real paid · '+(t.test_count||0)+' team gateway tests excluded</small></div></div>';
   document.getElementById("ov-attn").innerHTML = r1 + r2 + r3;
 
-  // --- Paid but NOT delivered table (team/pass excluded, only real customers) ---
+  // --- Paid but NOT delivered: one page (50) at a time ---
   var tb = document.getElementById("ov-undelivered");
   tb.innerHTML = realUndeliv.length ? realUndeliv.map(function(r){
-    return "<tr><td>"+fmtTime(r.created_at)+"</td><td>"+esc(r.deliver_phone||"—")+teamBadge(r.team_tag)+"</td><td>"+
-      esc(r.rid)+"</td><td>"+statusBadge(r.status)+"</td><td>"+
+    return '<tr data-rid="'+esc(r.rid)+'"><td>'+fmtTime(r.created_at)+"</td><td>"+sentTo(r)+teamBadge(r.team_tag)+"</td><td>"+
+      esc(r.rid)+'</td><td class="st">'+statusBadge(r.status)+"</td><td>"+
       copyBtn(r.rid, r.forward_message)+" &middot; "+markBtns(r.rid)+"</td></tr>";
   }).join("") : emptyRow(5, "Nothing pending — all real paid reports are delivered.");
+  document.getElementById("ov-pager").innerHTML = pagerHtml("ov", d.page || _ovPage, !!d.undelivered_has_next);
 
   document.getElementById("ov-testline1").innerHTML = testLine(t);
   document.getElementById("ov-testline2").innerHTML = testLine(t);
@@ -801,7 +922,7 @@ function renderOverview(){
 
   // --- All systems strip ---
   var sys = chip("Site UP","ok") + chip("Payments OK","ok") + chip("LLM firing","ok") +
-    chip("WhatsApp "+(realUndeliv.length?"needs action":"delivering"), realUndeliv.length?"warn":"ok") +
+    chip("WhatsApp "+(undTotal?"needs action":"delivering"), undTotal?"warn":"ok") +
     chip("Robots armed","ok");
   if(low && low.state!=="ok") sys += chip(low.name+" LOW", low.state);
   document.getElementById("ov-systems").innerHTML = sys;
@@ -844,15 +965,22 @@ function runsumHtml(){
 }
 
 // ---------------------------------------------------------------- Delivery
-function loadDeliveries(){
-  api("/api/admin/deliveries").then(function(d){
+var DL = {stack: [null], i: 0};   // stack[i] = the "before" cursor of page i
+function loadDeliveries(i){
+  if(typeof i === "number") DL.i = i;
+  var before = DL.stack[DL.i];
+  api("/api/admin/deliveries?limit=50" + (before ? "&before=" + encodeURIComponent(before) : ""), "whatsapp").then(function(d){
+    clearErr("whatsapp");
     var all = d.deliveries || [];
     var rows = all.filter(function(r){ return !r.is_test; });
-    var teamCount = all.length - rows.length;
-    var delivered = rows.filter(function(r){ return r.status==="delivered"||r.status==="read"||r.status==="sent"; }).length;
-    var pending = rows.filter(function(r){ return r.status==="pending"||r.status==="failed"; }).length;
+    DL.stack[DL.i + 1] = d.next || null;
+    var c = d.counts || {};
+    var teamCount = (c.team_excluded != null) ? c.team_excluded : all.length - rows.length;
+    var total = (c.total_real != null) ? c.total_real : rows.length;
+    var delivered = (c.delivered != null) ? c.delivered : rows.filter(function(r){ return r.status==="delivered"||r.status==="read"||r.status==="sent"; }).length;
+    var pending = (c.pending != null) ? c.pending : rows.filter(function(r){ return r.status==="pending"||r.status==="failed"; }).length;
     document.getElementById("dl-cards").innerHTML =
-      cardSrc("Delivered", "delivery log", "", delivered, "of "+rows.length+" real", delivered, "ok") +
+      cardSrc("Delivered", "delivery log", "", delivered, "of "+total+" real", delivered, "ok") +
       cardSrc("Awaiting send", "need manual send", "", pending, "customers paid, no report", pending?"action":"none", pending?"crit":"ok") +
       cardSrc("Delivery target", "always popup #", "", "user_phone", "never the Razorpay number", "rule", "warn") +
       (teamCount ? cardSrc("Team excluded", "hidden here", "", teamCount, "team/pass deliveries filtered out", "", "ok") : "");
@@ -861,14 +989,15 @@ function loadDeliveries(){
     tb.innerHTML = rows.length ? rows.map(function(r){
       if(!firstPending && (r.status==="pending"||r.status==="failed")) firstPending = r;
       var tag = teamBadge(r.team_tag);
-      return "<tr><td>"+fmtTime(r.created_at)+"</td><td>"+esc(r.pay_phone||"—")+tag+"</td><td>"+
-        esc(r.deliver_phone||"—")+tag+"</td><td>"+esc(r.rid)+"</td><td>"+
+      return '<tr data-rid="'+esc(r.rid)+'"><td>'+fmtTime(r.created_at)+"</td><td>"+esc(r.pay_phone||"—")+tag+"</td><td>"+
+        sentTo(r)+tag+"</td><td>"+esc(r.rid)+'</td><td class="st">'+
         statusBadge(r.status)+"</td><td>"+copyBtn(r.rid, r.forward_message)+" &middot; "+markBtns(r.rid)+"</td></tr>";
     }).join("") : emptyRow(6, "No paid reports yet.");
+    document.getElementById("dl-pager").innerHTML = pagerHtml("dl", DL.i + 1, !!d.next);
     // auto-fill the ready-to-forward card with the first pending row
     if(firstPending){
       STATE.fwd = firstPending.forward_message;
-      STATE.fwdHead = firstPending.deliver_phone + " · report " + firstPending.rid;
+      STATE.fwdHead = (firstPending.deliver_phone || "no account number") + " · report " + firstPending.rid;
       document.getElementById("dl-fwdhead").textContent = STATE.fwdHead;
       document.getElementById("dl-fwdmsg").textContent = firstPending.forward_message;
     } else {
@@ -876,114 +1005,60 @@ function loadDeliveries(){
       document.getElementById("dl-fwdhead").textContent = "No pending report — all delivered";
       document.getElementById("dl-fwdmsg").textContent = "Nothing awaiting a manual send.";
     }
-  }).catch(showError);
+  }).catch(function(e){ tabError("whatsapp", e, function(){ loadDeliveries(); }); });
 }
+PAGERS.dl = function(dir){ loadDeliveries(DL.i + dir); };
 function copyFwd(){ if(STATE.fwd && navigator.clipboard) navigator.clipboard.writeText(STATE.fwd); }
 
 // ---------------------------------------------------------------- Payments
-var _payAll = [], _payPage = 0, _payPerPage = 15;
-function _payFiltered(){
+var _payPage = 1;
+function loadPayments(page){
+  _payPage = page || 1;
   var f = document.getElementById("pay-filter").value;
-  var rows = _payAll;
-  if(f==="real") return rows.filter(function(p){ return !p.is_team; });
-  if(f==="team") return rows.filter(function(p){ return p.is_team; });
-  if(f==="all") return rows;
-  var now = new Date(), cutoff;
-  if(f==="today"){ cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate()); }
-  else if(f==="week"){ cutoff = new Date(now.getTime() - 7*864e5); }
-  else { cutoff = new Date(now.getFullYear(), now.getMonth(), 1); }
-  return rows.filter(function(p){ return new Date(p.created_at) >= cutoff; });
+  var qs = "page=" + _payPage;
+  if(f==="real" || f==="team") qs += "&who=" + f;
+  else if(f==="today" || f==="week" || f==="month") qs += "&range=" + f;
+  api("/api/admin/payments_list?" + qs, "payments").then(function(d){
+    clearErr("payments");
+    var c = d.cards || {};
+    document.getElementById("pay-cards").innerHTML =
+      cardSrc("Real revenue", "DB", "live", (c.real_count||0)+' <small>· '+inr(c.real_revenue_inr)+'</small>', "Customers only", inr(c.real_revenue_inr), "ok") +
+      cardSrc("Team payments", "excluded", "live", (c.team_count||0)+' <small>· '+inr(c.team_revenue_inr)+'</small>', "Not counted as revenue", inr(c.team_revenue_inr), "warn") +
+      cardSrc("Total captured", "all paid", "live", (c.total_count||0)+' <small>· '+inr(c.total_revenue_inr)+'</small>', "All paid reports", "", "ok");
+    var rows = d.rows || [];
+    document.getElementById("pay-history").innerHTML = rows.length ? rows.map(function(p){
+      var mute = p.is_team ? ' style="opacity:.5"' : "";
+      return "<tr"+mute+"><td>"+fmtTime(p.time)+"</td><td>"+inr(p.amount_inr)+"</td><td>"+
+        esc(p.method||"—")+"</td><td>"+esc(p.contact||"—")+teamBadge(p.team_tag)+"</td><td>"+esc(p.payment_id||"—")+"</td></tr>";
+    }).join("") : emptyRow(5, "No payments match this filter.");
+    var countEl = document.getElementById("pay-count");
+    if(countEl) countEl.textContent = rows.length ? "Page " + (d.page || _payPage) + " · " + rows.length + " shown" : "";
+    document.getElementById("pay-pager").innerHTML = pagerHtml("pay", d.page || _payPage, !!d.has_next);
+    var vs = d.funnel || [];
+    document.getElementById("pay-variants").innerHTML = vs.length ? vs.map(function(v){
+      return "<tr><td>"+esc(v.page)+"</td><td>"+v.kundlis_created+"</td><td>"+
+        v.paid_reports+"</td><td>"+inr(v.revenue_inr)+"</td></tr>";
+    }).join("") : emptyRow(4, "No data yet.");
+  }).catch(function(e){ tabError("payments", e, function(){ loadPayments(_payPage); }); });
 }
-function _payRenderPage(){
-  var rows = _payFiltered();
-  var total = rows.length, pages = Math.ceil(total / _payPerPage) || 1;
-  if(_payPage >= pages) _payPage = pages - 1;
-  if(_payPage < 0) _payPage = 0;
-  var start = _payPage * _payPerPage, slice = rows.slice(start, start + _payPerPage);
-  var tb = document.getElementById("pay-history");
-  tb.innerHTML = slice.length ? slice.map(function(p){
-    var mute = p.is_team ? ' style="opacity:.5"' : "";
-    var contact = esc(p.contact||"—") + teamBadge(p.team_tag);
-    return "<tr"+mute+"><td>"+fmtTime(p.created_at)+"</td><td>"+inr(p.amount_inr)+"</td><td>"+
-      esc(p.method||"—")+"</td><td>"+contact+"</td><td>"+esc(p.id||"—")+"</td></tr>";
-  }).join("") : emptyRow(5, "No payments match this filter.");
-  var countEl = document.getElementById("pay-count");
-  if(countEl) countEl.textContent = total ? (start+1)+"–"+Math.min(start+_payPerPage, total)+" of "+total : "";
-  var pager = document.getElementById("pay-pager");
-  if(pager){
-    if(pages <= 1){ pager.innerHTML = ""; return; }
-    var h = '<button onclick="_payPage=0;_payRenderPage()" style="padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--body);cursor:pointer"'+((_payPage===0)?' disabled':'')+'>&#171;</button>';
-    h += '<button onclick="_payPage--;_payRenderPage()" style="padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--body);cursor:pointer"'+((_payPage===0)?' disabled':'')+'>&#8249; Prev</button>';
-    h += '<span style="color:var(--mut)">Page '+(_payPage+1)+' / '+pages+'</span>';
-    h += '<button onclick="_payPage++;_payRenderPage()" style="padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--body);cursor:pointer"'+((_payPage>=pages-1)?' disabled':'')+'>Next &#8250;</button>';
-    h += '<button onclick="_payPage='+(pages-1)+';_payRenderPage()" style="padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--body);cursor:pointer"'+((_payPage>=pages-1)?' disabled':'')+'>&#187;</button>';
-    pager.innerHTML = h;
-  }
-}
-function loadPayments(){
-  var ov = STATE.overview;
-  if(!ov || !ov.reports) return;
-  var rows = ov.reports;
-  var real = rows.filter(function(r){ return !r.is_test; });
-  var team = rows.filter(function(r){ return r.is_test; });
-  var real_revenue = real.reduce(function(s,r){ return s + (r.amount_inr||0); }, 0);
-  var team_revenue = team.reduce(function(s,r){ return s + (r.amount_inr||0); }, 0);
-
-  document.getElementById("pay-cards").innerHTML =
-    cardSrc("Real revenue", "DB", "live", real.length+' <small>· '+inr(real_revenue)+'</small>', "Customers only", inr(real_revenue), "ok") +
-    cardSrc("Team payments", "excluded", "live", team.length+' <small>· '+inr(team_revenue)+'</small>', "Not counted as revenue", inr(team_revenue), "warn") +
-    cardSrc("Total captured", "all paid", "live", rows.length+' <small>· '+inr(real_revenue+team_revenue)+'</small>', "All paid reports", "", "ok");
-
-  // Payment history — use DB rows, map to the format _payRenderPage expects
-  _payAll = rows.map(function(r){
-    return {
-      id: r.payment_id || "",
-      amount_inr: r.amount_inr || 0,
-      contact: r.deliver_phone || r.pay_phone || "",
-      method: r.payment_id && r.payment_id.indexOf("pay_")===0 ? "Razorpay" : (r.payment_id && r.payment_id.indexOf("free_pass:")===0 ? "free pass" : "—"),
-      created_at: r.created_at || "",
-      is_team: r.is_test,
-      team_tag: r.team_tag || "",
-      report_id: r.rid
-    };
-  });
-  _payPage = 0;
-  var filterEl = document.getElementById("pay-filter");
-  if(filterEl && !filterEl._bound){ filterEl._bound = true; filterEl.addEventListener("change", function(){ _payPage=0; _payRenderPage(); }); }
-  _payRenderPage();
-
-  // Funnel variant — compute from same DB data, consistent filters
-  var variantMap = {};
-  rows.forEach(function(r){
-    var v = r.product || "direct";
-    if(!variantMap[v]) variantMap[v] = {page: v, kundlis_created: 0, paid_reports: 0, revenue_inr: 0};
-    variantMap[v].kundlis_created += 1;
-    if(!r.is_test){
-      variantMap[v].paid_reports += 1;
-      variantMap[v].revenue_inr += (r.amount_inr || 0);
-    }
-  });
-  var vs = Object.keys(variantMap).map(function(k){ return variantMap[k]; });
-  var vt = document.getElementById("pay-variants");
-  vt.innerHTML = vs.length ? vs.map(function(v){
-    return "<tr><td>"+esc(v.page)+"</td><td>"+v.kundlis_created+"</td><td>"+
-      v.paid_reports+"</td><td>"+inr(v.revenue_inr)+"</td></tr>";
-  }).join("") : emptyRow(4, "No data yet.");
-}
+PAGERS.pay = function(dir){ loadPayments(_payPage + dir); };
 
 // ---------------------------------------------------------------- Customers
 var CUST_TIMER = null;
 var CUST_ACTIVE_TAB = "customers";
-var _custData = {customers:[], testers:[], developers:[]};
-var _custPage = {customers:0, testers:0, developers:0};
-var _custPerPage = 15;
+var CUST = {q: "", page: {customers: 1, testers: 1}, loaded: {}, devs: []};
+function setCustStatus(t){ var el = document.getElementById("cust-status"); if(el) el.textContent = t || ""; }
 function bindCustomerSearch(){
   var inp = document.getElementById("cust-q");
   inp.addEventListener("input", function(){
     clearTimeout(CUST_TIMER);
-    CUST_TIMER = setTimeout(function(){ loadCustomers(inp.value.trim()); }, 250);
+    setCustStatus("Searching...");
+    CUST_TIMER = setTimeout(function(){
+      CUST.q = inp.value.trim();
+      CUST.loaded = {}; CUST.page = {customers: 1, testers: 1};
+      loadCust(CUST_ACTIVE_TAB);
+    }, 400);
   });
-  loadCustomers("");
 }
 function switchCustTab(btn){
   var tabs = btn.parentNode.querySelectorAll(".tab");
@@ -995,31 +1070,34 @@ function switchCustTab(btn){
     document.getElementById("cust-"+k).style.display = k===key ? "" : "none";
     document.getElementById("cust-"+k+"-pager").style.display = k===key ? "flex" : "none";
   });
+  if(!CUST.loaded[key]) loadCust(key);
 }
-function _custRenderPager(key){
-  var items = _custData[key] || [];
-  var total = items.length, pages = Math.ceil(total / _custPerPage) || 1;
-  if(_custPage[key] >= pages) _custPage[key] = pages - 1;
-  if(_custPage[key] < 0) _custPage[key] = 0;
-  var start = _custPage[key] * _custPerPage;
-  var slice = items.slice(start, start + _custPerPage);
-  var container = document.getElementById("cust-"+key);
-  if(key === "developers") renderDevList(container, slice);
-  else {
-    var emptyMsg = key === "customers" ? "No customers found." : "No testers found.";
-    renderCustList(container, slice, emptyMsg, key);
-  }
-  var pager = document.getElementById("cust-"+key+"-pager");
-  if(pager){
-    if(pages <= 1){ pager.innerHTML = ""; return; }
-    var pg = _custPage[key];
-    var h = '<button onclick="_custPage.'+key+'=0;_custRenderPager(\''+key+'\')" style="padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--body);cursor:pointer"'+((pg===0)?' disabled':'')+'>&#171;</button>';
-    h += '<button onclick="_custPage.'+key+'--;_custRenderPager(\''+key+'\')" style="padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--body);cursor:pointer"'+((pg===0)?' disabled':'')+'>&#8249; Prev</button>';
-    h += '<span style="color:var(--mut)">'+(start+1)+'–'+Math.min(start+_custPerPage, total)+' of '+total+' · Page '+(pg+1)+' / '+pages+'</span>';
-    h += '<button onclick="_custPage.'+key+'++;_custRenderPager(\''+key+'\')" style="padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--body);cursor:pointer"'+((pg>=pages-1)?' disabled':'')+'>Next &#8250;</button>';
-    h += '<button onclick="_custPage.'+key+'='+(pages-1)+';_custRenderPager(\''+key+'\')" style="padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--body);cursor:pointer"'+((pg>=pages-1)?' disabled':'')+'>&#187;</button>';
-    pager.innerHTML = h;
-  }
+function loadCust(cat, page){
+  if(cat === "developers") return loadDevelopers();
+  if(page) CUST.page[cat] = page;
+  var q = CUST.q, pg = CUST.page[cat] || 1;
+  api("/api/admin/customers?cat=" + cat + "&page=" + pg + "&q=" + encodeURIComponent(q), "customers:" + cat).then(function(d){
+    if(q !== CUST.q) return;   // typed something newer meanwhile
+    clearErr("customers");
+    CUST.loaded[cat] = true;
+    setCustStatus(d.note || "");
+    renderCustList(document.getElementById("cust-"+cat), d.rows || [], cat === "customers" ? "No customers found." : "No testers found.", cat);
+    document.getElementById("cust-"+cat+"-pager").innerHTML = pagerHtml("cust-"+cat, d.page || pg, !!d.has_next);
+  }).catch(function(e){ setCustStatus(""); tabError("customers", e, function(){ loadCust(cat, pg); }); });
+}
+PAGERS["cust-customers"] = function(dir){ loadCust("customers", CUST.page.customers + dir); };
+PAGERS["cust-testers"] = function(dir){ loadCust("testers", CUST.page.testers + dir); };
+function loadDevelopers(){
+  api("/api/admin/developers", "customers:developers").then(function(d){
+    clearErr("customers");
+    CUST.loaded.developers = true;
+    CUST.devs = d.developers || [];
+    renderDevList(document.getElementById("cust-developers"), CUST.devs);
+  }).catch(function(e){ tabError("customers", e, loadDevelopers); });
+}
+function refreshCust(){
+  CUST.loaded = {};
+  if(LOADED.customers) loadCust(CUST_ACTIVE_TAB);
 }
 function renderCustList(container, items, emptyMsg, category){
   if(!items.length){ container.innerHTML = '<div class="src1" style="padding:8px">'+esc(emptyMsg)+'</div>'; return; }
@@ -1031,14 +1109,14 @@ function renderCustList(container, items, emptyMsg, category){
       badge = c.paid ? '<span class="badge b-ok">'+c.paid+' paid</span>' : '<span class="badge b-warn">unpaid</span>';
     }
     var tag = teamBadge(c.team_tag);
-    var moveBtn = '<select class="cat-shift" onchange="shiftCategory(this,\''+esc(c.phone)+'\')" title="Move to another category">' +
+    var moveBtn = '<select class="cat-shift" data-act="shift" data-v="'+esc(c.phone)+'" title="Move to another category">' +
       '<option value="">Move to&hellip;</option>' +
       '<option value="developer">Developer</option>' +
       '<option value="tester">Tester</option></select>';
     return '<div class="crow">'+
-      '<div class="cwho" onclick="openCust(\''+esc(c.phone)+'\')"><b>'+esc(c.phone)+'</b>'+tag+'<small>'+esc(c.name||"—")+' · '+
+      '<div class="cwho" data-act="open-cust" data-v="'+esc(c.phone||c.rid)+'"><b>'+esc(c.phone||c.rid||"no phone")+'</b>'+tag+'<small>'+esc(c.name||"—")+' · '+
       c.reports+' report'+(c.reports>1?"s":"")+' · '+inr(c.spend_inr)+' spent</small></div>'+
-      badge+moveBtn+'<span class="arrow" onclick="openCust(\''+esc(c.phone)+'\')">&#9656;</span></div>';
+      badge+moveBtn+'<span class="arrow" data-act="open-cust" data-v="'+esc(c.phone||c.rid)+'">&#9656;</span></div>';
   }).join("");
 }
 function renderDevList(container, items){
@@ -1049,9 +1127,9 @@ function renderDevList(container, items){
     var linked = d.linked || [];
     var linkBadge = linked.length ? ' <span class="badge" style="background:var(--gold);color:#000">+'+linked.length+' linked</span>' : "";
     var spendLine = d.spend_inr ? ' · <b style="color:var(--gold)">'+inr(d.spend_inr)+' real paid</b> ('+d.paid_count+' Razorpay payment'+(d.paid_count>1?"s":"")+')'  : "";
-    var removeBtn = '<button class="wbtn" onclick="shiftCategory(null,\''+esc(d.value)+'\',\'remove\')" title="Remove from team exclusion" style="font-size:12px;padding:4px 10px">Remove</button>';
+    var removeBtn = '<button class="wbtn" data-act="remove-dev" data-v="'+esc(d.value)+'" title="Remove from team exclusion" style="font-size:12px;padding:4px 10px">Remove</button>';
     return '<div class="crow">'+
-      '<div class="cwho" onclick="openCust(\''+esc(d.value)+'\')"><b>'+icon+" "+esc(d.value)+'</b>'+lbl+linkBadge+'<small>'+esc(d.kind)+
+      '<div class="cwho" data-act="open-cust" data-v="'+esc(d.value)+'"><b>'+icon+" "+esc(d.value)+'</b>'+lbl+linkBadge+'<small>'+esc(d.kind)+
       spendLine+
       (d.added_at ? " · added "+fmtTime(d.added_at) : "")+'</small></div>'+removeBtn+'</div>';
   }).join("");
@@ -1068,7 +1146,7 @@ function shiftCategory(sel, value, action){
       method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({kind:"phone", value:value, label:label})
     }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(){ loadCustomers(document.getElementById("cust-q").value.trim()); })
+      .then(function(){ refreshOpenTabs(); })
       .catch(function(e){ alert("Could not move: "+e.message); });
   } else if(target === "remove"){
     if(!confirm("Remove "+value+" from team exclusion?")) return;
@@ -1077,22 +1155,11 @@ function shiftCategory(sel, value, action){
       method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({value:value})
     }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(){ loadCustomers(document.getElementById("cust-q").value.trim()); })
+      .then(function(){ refreshOpenTabs(); })
       .catch(function(e){ alert("Could not remove: "+e.message); });
   } else if(target === "tester"){
     alert("Testers are identified by free-pass payment IDs in the database. To make someone a tester, issue them a free pass.");
   }
-}
-function loadCustomers(q){
-  api("/api/admin/customers?q=" + encodeURIComponent(q)).then(function(d){
-    _custData.customers = d.customers||[];
-    _custData.testers = d.testers||[];
-    _custData.developers = d.developers||[];
-    _custPage.customers = 0; _custPage.testers = 0; _custPage.developers = 0;
-    _custRenderPager("customers");
-    _custRenderPager("testers");
-    _custRenderPager("developers");
-  }).catch(showError);
 }
 function _renderCustModal(phone, d){
     var h = d.history || [];
@@ -1113,7 +1180,7 @@ function _renderCustModal(phone, d){
 }
 function openCust(phone){
   var dev = null;
-  (_custData.developers||[]).forEach(function(d){
+  (CUST.devs||[]).forEach(function(d){
     if(d.value === phone) dev = d;
   });
   var linked = dev ? (dev.linked || []) : [];
@@ -1122,9 +1189,10 @@ function openCust(phone){
   document.getElementById("cmBody").innerHTML = '<div style="text-align:center;padding:32px 0;color:var(--mut)"><div style="display:inline-block;width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite"></div><p style="margin:10px 0 0;font-size:13px">Fetching report history...</p></div>';
   document.getElementById("custModal").classList.add("open");
   document.body.style.overflow = "hidden";
-  var fetches = [api("/api/admin/customer?phone=" + encodeURIComponent(phone))];
-  linked.forEach(function(lk){
-    fetches.push(api("/api/admin/customer?phone=" + encodeURIComponent(lk.value)));
+  // slot "customers:detail": opening another row cancels the previous fetch
+  var fetches = [api("/api/admin/customer?phone=" + encodeURIComponent(phone), "customers:detail")];
+  linked.forEach(function(lk, i){
+    fetches.push(api("/api/admin/customer?phone=" + encodeURIComponent(lk.value), "customers:detail" + i));
   });
   Promise.all(fetches).then(function(results){
     var mainData = results[0];
@@ -1139,7 +1207,12 @@ function openCust(phone){
         _renderCustModal(lk.value, results[i+1]);
     });
     document.getElementById("cmBody").innerHTML = body;
-  }).catch(function(e){ showError(e); closeCust(); });
+  }).catch(function(e){
+    if(e.kind === "stale") return;
+    document.getElementById("cmSub").textContent = "";
+    document.getElementById("cmBody").innerHTML = '<div class="src1" style="padding:16px;color:var(--crit)">'+
+      esc(e.status === 422 ? "The server could not look up this number or id. Try again, or search for it in the box above." : errText(e))+'</div>';
+  });
 }
 function closeCust(){
   document.getElementById("custModal").classList.remove("open");
@@ -1189,7 +1262,8 @@ function _otpRenderPage(){
   }
 }
 function loadOtp(){
-  api("/api/admin/otp_logins").then(function(d){
+  api("/api/admin/otp_logins", "otp").then(function(d){
+    clearErr("otp");
     _otpAll = d.logins || [];
     _otpPage = 0;
     var ce = d.cost_estimate || {};
@@ -1200,7 +1274,7 @@ function loadOtp(){
     if(filterEl && !filterEl._bound){ filterEl._bound = true; filterEl.addEventListener("change", function(){ _otpPage=0; _otpRenderPage(); }); }
     _otpRenderPage();
     document.getElementById("otp-note").innerHTML = esc(d.note || "");
-  }).catch(showError);
+  }).catch(function(e){ tabError("otp", e, loadOtp); });
 }
 
 function renderStaticTabs(){
@@ -1272,7 +1346,7 @@ function renderMoney(c){
     if(w.auto && w.console){
       link = '<a class="xlink" href="'+esc(w.console)+'" target="_blank">Console &#8599;</a>';
     } else if(!w.auto){
-      link = '<button class="wbtn dark" style="margin-top:6px" onclick="openTopup(\''+esc(w.name)+'\')">Record top-up</button>';
+      link = '<button class="wbtn dark" style="margin-top:6px" data-act="topup" data-v="'+esc(w.name)+'">Record top-up</button>';
       if(w.console) link += ' <a class="xlink" href="'+esc(w.console)+'" target="_blank" style="margin-left:6px">Console &#8599;</a>';
     }
     var refreshHint = w.auto ? "" : '<div class="src1" style="color:var(--mut)">Manual: top up in the console, then click &ldquo;Record top-up&rdquo; to log it.</div>';
@@ -1548,7 +1622,7 @@ function renderOps(){
   document.getElementById("ops-robot-rows").innerHTML = emptyRow(5, "Loading…");
   document.getElementById("ops-rollbacks").innerHTML = emptyRow(5, "Loading…");
   document.getElementById("ops-deploy-rows").innerHTML = emptyRow(5, "Loading…");
-  api("/api/admin/ops_health").then(function(d){
+  api("/api/admin/ops_health", "ops").then(function(d){
     var lights = (d.checks||[]).map(function(ch){
       var col = ch.ok ? "var(--ok)" : "var(--crit)";
       var label = ch.ok ? "OK" : "DOWN";
@@ -1598,13 +1672,6 @@ function setCur(cur){
   document.getElementById("curInr").classList.toggle("on", cur==="inr");
 }
 
-function showError(e){
-  console.error(e);
-  var a = document.getElementById("ov-attn");
-  if(a) a.innerHTML = '<div class="attnrow crit"><span class="ai">🔴</span><div><b>Could not load data</b>'+
-    '<small>'+esc(e.message)+' — check the admin key in the URL (?key=...)</small></div></div>';
-}
-
 // ---------------------------------------------------------------- tabs + boot
 function showTab(name){
   var tabs = document.querySelectorAll(".tab[data-t]"), pages = document.querySelectorAll(".tabpage");
@@ -1613,6 +1680,25 @@ function showTab(name){
   var p = document.getElementById("p-"+name); if(p) p.classList.add("active");
   window.scrollTo({top:0,behavior:"smooth"});
   if(name==="ops") renderOps();
+  if(name==="overview" && OV_STALE){ OV_STALE = false; loadOverview(); }
+  ensureLoaded(name);
+}
+// a tab loads the first time it is opened, not all at boot
+var LOADERS = {
+  payments: function(){ loadPayments(); },
+  whatsapp: function(){ DL.i = 0; DL.stack = [null]; loadDeliveries(); },
+  otp: loadOtp,
+  customers: function(){ loadCust(CUST_ACTIVE_TAB); }
+};
+function ensureLoaded(name){
+  if(LOADERS[name] && !LOADED[name]){ LOADED[name] = true; LOADERS[name](); }
+}
+// after a team change: forget what the data tabs loaded, reload the one in view
+function refreshOpenTabs(){
+  ["payments","whatsapp","customers"].forEach(function(n){ LOADED[n] = false; });
+  CUST.loaded = {};
+  var a = document.querySelector(".tab[data-t].active");
+  if(a) ensureLoaded(a.getAttribute("data-t"));
 }
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeCust(); });
 document.addEventListener("DOMContentLoaded", function(){
@@ -1620,21 +1706,19 @@ document.addEventListener("DOMContentLoaded", function(){
     b.addEventListener("click", function(){ showTab(b.getAttribute("data-t")); });
   });
   bindCustomerSearch();
-  // config first (overview + traffic depend on it), then live data. Payments and
-  // Traffic need overview totals, so they run after overview resolves.
-  api("/api/admin/config").then(function(d){
+  document.getElementById("pay-filter").addEventListener("change", function(){ loadPayments(1); });
+  // Overview + config load at boot (Money/Traffic read them); every other tab loads on first open.
+  api("/api/admin/config", "overview:config").then(function(d){
     STATE.config = d.config || {};
     renderStaticTabs();
-  }).catch(showError).then(function(){
-    api("/api/admin/overview").then(function(d){
+  }).catch(function(e){ tabError("overview", e, function(){ location.reload(); }); }).then(function(){
+    api("/api/admin/overview?page=1", "overview").then(function(d){
+      if(STATE.config) clearErr("overview");
       STATE.overview = d;
       renderOverview();
-      loadPayments();
       renderTraffic(STATE.config || {});
       renderMoney(STATE.config || {});   // Money revenue is LIVE from overview
-    }).catch(showError);
-    loadDeliveries();
-    loadOtp();
+    }).catch(function(e){ tabError("overview", e, function(){ loadOverview(); }); });
   });
 });
 
@@ -1732,12 +1816,12 @@ function renderTeam(data){
       var linkOpts = phones.filter(function(p){ return p.value !== it.value; }).map(function(p){
         return '<option value="'+esc(p.value)+'">'+esc(p.value)+(p.label?" ("+esc(p.label)+")":"")+'</option>';
       }).join("");
-      var linkDrop = phones.length > 1 ? '<select class="cat-shift" onchange="teamLink(this,\''+esc(it.value)+'\')" style="margin-left:6px"><option value="">Link to&hellip;</option>'+linkOpts+'</select>' : "";
-      var unlinkBtn = it.linked_to ? ' <button class="wbtn" onclick="teamUnlinkPhone(\''+esc(it.value)+'\')" style="font-size:11px;padding:3px 8px">Unlink</button>' : "";
+      var linkDrop = phones.length > 1 ? '<select class="cat-shift" data-act="team-link" data-v="'+esc(it.value)+'" style="margin-left:6px"><option value="">Link to&hellip;</option>'+linkOpts+'</select>' : "";
+      var unlinkBtn = it.linked_to ? ' <button class="wbtn" data-act="team-unlink" data-v="'+esc(it.value)+'" style="font-size:11px;padding:3px 8px">Unlink</button>' : "";
       return '<div class="accrow" style="cursor:default"><div class="cwho"><b>'+esc(it.value)+
         '</b><small>'+esc(it.label||"—")+linkInfo+'</small>'+linkDrop+unlinkBtn+'</div>'+
         '<button class="modalclose" style="width:30px;height:30px;font-size:16px" title="Remove" '+
-        'onclick="teamRemove(\''+esc(it.value)+'\')">&times;</button></div>';
+        'data-act="team-remove" data-v="'+esc(it.value)+'">&times;</button></div>';
     }).join("");
     return '<h3 class="serif" style="margin:10px 0 6px">Phones</h3>'+rows;
   }
@@ -1747,7 +1831,7 @@ function renderTeam(data){
       return '<div class="accrow" style="cursor:default"><div class="cwho"><b>'+esc(it.value)+
         '</b><small>'+esc(it.label||"—")+'</small></div>'+
         '<button class="modalclose" style="width:30px;height:30px;font-size:16px" title="Remove" '+
-        'onclick="teamRemove(\''+esc(it.value)+'\')">&times;</button></div>';
+        'data-act="team-remove" data-v="'+esc(it.value)+'">&times;</button></div>';
     }).join("");
     return '<h3 class="serif" style="margin:10px 0 6px">Emails</h3>'+(rows||'<div class="src1">None yet.</div>');
   }
@@ -1786,14 +1870,14 @@ function teamAdd(){
     .then(function(){
       document.getElementById("teamValue").value = "";
       document.getElementById("teamLabel").value = "";
-      teamRefresh(); loadOverview(); loadPayments();
+      teamRefresh(); loadOverview(); refreshOpenTabs();
     }).catch(function(e){ err.textContent = "Could not add (" + e.message + ")."; });
 }
 function teamRemove(value){
   fetch("/api/admin/team/remove?" + teamQuery(), {
     method: "POST", credentials: "same-origin", headers: teamHeaders(), body: JSON.stringify({ value: value })
   }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function(){ teamRefresh(); loadOverview(); loadPayments(); })
+    .then(function(){ teamRefresh(); loadOverview(); refreshOpenTabs(); })
     .catch(function(e){ alert("Could not remove: " + e.message); });
 }
 

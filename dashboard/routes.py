@@ -20,6 +20,8 @@ import os
 import re
 import time
 import urllib.parse
+import threading
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException, Query, Request
@@ -58,62 +60,119 @@ def _display_name(payload):
     return ((payload or {}).get("name") or "").strip() or "there"
 
 
-def _payload_email(payload):
-    return ((payload or {}).get("meta") or {}).get("_email") or ""
+# ---- heavy-query plumbing (PR 9) ---------------------------------------------
+# At most 2 heavy dashboard queries run at once (per process). A third caller does
+# not wait: it gets HTTP 503 {"error":"busy"} + Retry-After: 2 straight away, so
+# dashboard clicks can never park threads the public site needs.
+_SEM = threading.BoundedSemaphore(2)
+_LOCK = threading.Lock()                  # one cache refresh at a time
+_CACHE = {"t": 0.0, "rows": None, "gen": 0}   # paid-report summary, 60 s
+_CMUTEX = threading.Lock()                # makes "store the refresh" and "clear" atomic
+_TTL = 60
+_PAGE = 50                                # rows per page, server-side cap
+_DELIV_CAP = 100
+_MAX_PAGE = 10000                         # 500k rows: far past any real list, keeps OFFSET sane
+_IST = timedelta(hours=5, minutes=30)     # ponytail: assumes DB DATETIMEs are UTC (unverified on prod)
 
 
-def _v2_rows(where="", params=()):
-    """Report rows from the v2 schema, shaped like the v1 columns the dashboard
-    grew up on, so the classification/revenue logic below is unchanged. Each tuple
-    is (id, created_at, report_data_json, pay_phone, deliver_phone, paid,
-    payment_id, amount_paise):
-      * deliver_phone = the account/popup number (users.country_code+mobile via
-        reports.user_id) — the delivery number (§1), NEVER the Razorpay contact
-      * pay_phone     = payments.payment_contact (the number used AT payment)
-      * paid          = 1 when reports.status='paid'
-      * payment_id    = razorpay_payment_id, or 'free_pass:<id>' for a free pass
-      * amount_paise  = the ACTUAL captured amount (payments.amount_paise)
-    All from the latest (captured-first) payment for the report. `where` may use
-    the aliases above (it filters a derived table); created_at is an ISO string
-    (matching REVENUE_START's format) and report_data is JSON text (callers
-    json.loads it). Native %s placeholders (db_v2 / MySQL)."""
+class _Busy(Exception):
+    pass
+
+
+def _page_no(page):
+    if page > _MAX_PAGE:
+        raise HTTPException(422, "page too large")
+    return max(1, page)
+
+
+@contextmanager
+def _slot():
+    if not _SEM.acquire(blocking=False):
+        raise _Busy()
+    try:
+        yield
+    finally:
+        _SEM.release()
+
+
+def _clear_cache():
+    with _CMUTEX:
+        _CACHE["rows"] = None
+        _CACHE["t"] = 0.0
+        _CACHE["gen"] += 1                # a refresh already running must not store its old data
+
+
+def _query(sql, params=()):
+    """Run one read on a fresh v2 connection (native %s placeholders)."""
     import db_v2
-    base = (
-        "SELECT r.id AS id, r.created_at AS created_at, r.report_data AS report_data, "
-        "lp.payment_contact AS pay_phone, "
-        "CONCAT(COALESCE(u.country_code,''), COALESCE(u.mobile,'')) AS deliver_phone, "
-        "(r.status='paid') AS paid, "
-        "CASE WHEN lp.method='free_pass' THEN CONCAT('free_pass:', lp.id) "
-        "ELSE lp.razorpay_payment_id END AS payment_id, "
-        "lp.amount_paise AS amount_paise "
-        "FROM reports r "
-        "LEFT JOIN users u ON u.id = r.user_id "
-        "LEFT JOIN payments lp ON lp.id = ("
-        "  SELECT id FROM payments WHERE report_id = r.id "
-        "  ORDER BY (status='captured') DESC, created_at DESC, id DESC LIMIT 1)"
-    )
-    sql = ("SELECT id, created_at, report_data, pay_phone, deliver_phone, "
-           "paid, payment_id, amount_paise FROM (" + base + ") t")
-    if where:
-        sql += " WHERE " + where
-    sql += " ORDER BY created_at DESC"
     conn = db_v2.get_conn()
     try:
         with conn.cursor() as cur:
             cur.execute(sql, params)
-            rows = cur.fetchall()
+            return cur.fetchall()
     finally:
         conn.close()
-    out = []
-    for row in rows:
-        row = list(row)
-        ca = row[1]
-        row[1] = ca.isoformat() if hasattr(ca, "isoformat") else (ca or "")
-        rd = row[2]
-        if isinstance(rd, (dict, list)):
-            row[2] = json.dumps(rd)
-        out.append(tuple(row))
-    return out
+
+
+def _iso(v):
+    return v.isoformat() if hasattr(v, "isoformat") else (v or "")
+
+
+def _js(v):
+    """JSON_UNQUOTE(JSON_EXTRACT()) gives the text 'null' for a JSON null."""
+    return "" if v is None or v == "null" else v
+
+
+# one latest payment per report, captured first (same rule the dashboard always used)
+_FROM = ("FROM reports r LEFT JOIN users u ON u.id = r.user_id "
+         "LEFT JOIN payments lp ON lp.id = (SELECT id FROM payments WHERE report_id = r.id "
+         "ORDER BY (status='captured') DESC, created_at DESC, id DESC LIMIT 1) ")
+_DELIVER = "CONCAT(COALESCE(u.country_code,''), COALESCE(u.mobile,''))"
+_PAYID = ("CASE WHEN lp.method='free_pass' THEN CONCAT('free_pass:', lp.id) "
+          "ELSE lp.razorpay_payment_id END")
+_D10 = "RIGHT(CONCAT(REPLACE(COALESCE(u.country_code,''),'+',''), COALESCE(u.mobile,'')), 10)"
+_P10 = "RIGHT(REGEXP_REPLACE(COALESCE(lp.payment_contact,''), '[^0-9]', ''), 10)"
+_JNAME = "JSON_UNQUOTE(JSON_EXTRACT(r.report_data,'$.name'))"
+_REAL_PAY = ("(r.status='paid' AND COALESCE(lp.razorpay_payment_id REGEXP "
+             "'^pay_[A-Za-z0-9_-]{14,}$', 0) AND r.created_at >= %s)")
+_RS = REVENUE_START.replace("T", " ")
+
+
+def _names(rids):
+    """{report id: name} for just the rows on screen: the name inside the report,
+    else the account name. One small query, 50 ids at most."""
+    if not rids:
+        return {}
+    rows = _query(
+        "SELECT r.id, " + _JNAME + ", u.name FROM reports r LEFT JOIN users u "
+        "ON u.id = r.user_id WHERE r.id IN (" + ",".join(["%s"] * len(rids)) + ")",
+        tuple(rids))
+    return {rid: (_js(nm) or un or "") for rid, nm, un in rows}
+
+
+def _search_where(kind, val, loose=False):
+    """-> (sql, params) row filter on the r/u/lp aliases, or None for no search.
+    loose=True lets an email match by its start (the customers search box only)."""
+    if kind == "phone_sub":
+        return ("(u.mobile LIKE %s OR lp.payment_contact LIKE %s)", [f"%{val}%"] * 2)
+    if kind == "phone_exact":
+        return ("(u.mobile = %s OR " + _P10 + " = %s)", [val, val])
+    if kind == "phone_full":
+        return ("(CONCAT(REPLACE(COALESCE(u.country_code,''),'+',''), COALESCE(u.mobile,'')) = %s "
+                "OR REGEXP_REPLACE(COALESCE(lp.payment_contact,''), '[^0-9]', '') = %s)", [val, val])
+    if kind == "email" and loose:     # the columns are case-insensitive already
+        like = store.like_escape(val) + "%"
+        return ("(u.email LIKE %s ESCAPE '\\\\' OR lp.payment_email LIKE %s ESCAPE '\\\\')", [like, like])
+    if kind == "email":
+        return ("(LOWER(u.email) = %s OR LOWER(lp.payment_email) = %s)", [val, val])
+    if kind == "payment_id":
+        return ("EXISTS (SELECT 1 FROM payments p2 WHERE p2.report_id = r.id "
+                "AND p2.razorpay_payment_id = %s)", [val])
+    if kind == "report_id":
+        return ("r.id = %s", [val])
+    if kind == "name":
+        return ("u.name LIKE %s ESCAPE '\\\\'", ["%" + store.like_escape(val) + "%"])
+    return None
 
 
 def _mask_phone(mobile):
@@ -282,55 +341,93 @@ def install(app, ctx):
         if not _authed(request, key):
             raise HTTPException(403, "forbidden")
 
-    def _paid_rows():
-        """All PAID reports, newest-first, joined with any manual delivery
-        status. Returns a list of fully-shaped row dicts ready for the UI.
+    @app.exception_handler(_Busy)
+    async def _busy_handler(request, exc):
+        return JSONResponse({"error": "busy"}, status_code=503,
+                            headers={"Retry-After": "2"})
 
-        A row is flagged is_test (excluded from real revenue) when:
-        - it was unlocked with a free pass (payment_id starts with free_pass:)
-        - it was paid before REVENUE_START (pre-launch gateway testing)
-        - its phone/email is on the dash_team allowlist (team purchases)
-        The team sets are loaded once here and tested in-memory."""
-        statuses = store.all_statuses(db)
+    def _build_summary():
+        """All PAID reports, newest first, light columns only (no report text).
+        A row is flagged is_test (excluded from real revenue) when it was unlocked
+        with a free pass, has no real Razorpay id, was paid before REVENUE_START,
+        or its phone/email is on the dash_team allowlist."""
         team_phones, team_emails = store.team_sets(db)
         team_labels = _team_label_map_from(store.team_all(db))
-        rows = _v2_rows("paid=1")
+        rows = _query(
+            "SELECT r.id, r.created_at, r.product, lp.payment_contact, " + _DELIVER + ", "
+            + _PAYID + ", lp.amount_paise, lp.method, "
+            "COALESCE(lp.paid_at, lp.created_at, r.created_at), r.variant, lp.payment_email "
+            + _FROM + "WHERE r.status = 'paid' ORDER BY r.created_at DESC, r.id DESC")
         out = []
-        for row in rows:
-            (rid, created_at, payload_json, pay_phone, deliver_phone,
-             _paid, payment_id, stored_amount) = row
-            try:
-                payload = json.loads(payload_json) if payload_json else {}
-            except (TypeError, ValueError):
-                payload = {}
-            if stored_amount is not None:
-                amount_inr = stored_amount // 100
+        for (rid, ca, product, pay_phone, deliver_phone, payment_id, amt, method,
+             ptime, variant, pay_email) in rows:
+            created_at = _iso(ca)
+            payload = {"meta": {"variant": variant or "direct"}}
+            if amt is not None:
+                amount_inr = amt // 100
             else:
-                amount_inr = order_amount_paise({"payload": payload}) // 100
-            st = statuses.get(rid) or {}
+                amount_inr = order_amount_paise({"product": product, "payload": payload}) // 100
             reason = _classify_exclusion(created_at, deliver_phone, pay_phone,
-                                         _payload_email(payload),
-                                         team_phones, team_emails,
-                                         payment_id)
-            tag = _phone_tag(deliver_phone, pay_phone, team_labels, team_phones)
+                                         pay_email, team_phones, team_emails, payment_id)
             out.append({
-                "rid": rid,
-                "created_at": created_at or "",
+                "rid": rid, "created_at": created_at, "paid_time": _iso(ptime),
                 "product": _product_label(payload),
-                "amount_inr": amount_inr,
-                "is_test": bool(reason),
-                "exclude_reason": reason,
-                "payment_id": payment_id or "",
-                "pay_phone": pay_phone or "",
+                "amount_inr": amount_inr, "amount_paise": amt or 0,
+                "method": method or "",
+                "is_test": bool(reason), "exclude_reason": reason,
+                "payment_id": payment_id or "", "pay_phone": pay_phone or "",
                 "deliver_phone": deliver_phone or "",
-                "team_tag": tag,
-                "status": st.get("status") or "pending",
-                "note": st.get("note") or "",
-                "report_url": f"/report/{rid}",
-                "pdf_url": f"/report/{rid}.pdf",
-                "forward_message": _forward_message(payload, rid, amount_inr),
+                "team_tag": _phone_tag(deliver_phone, pay_phone, team_labels, team_phones),
             })
         return out
+
+    def _paid_light():
+        """The paid summary, cached 60 s. A fresh hit is a plain memory read (no slot).
+        One refresh at a time; while one is running, or the slots are busy, callers
+        get the stale copy (503 only when there is none yet)."""
+        c = _CACHE
+        if c["rows"] is not None and time.monotonic() - c["t"] < _TTL:
+            return c["rows"]
+        if not _LOCK.acquire(blocking=False):
+            if c["rows"] is not None:
+                return c["rows"]
+            raise _Busy()
+        try:
+            gen = c["gen"]
+            try:
+                with _slot():
+                    rows = _build_summary()
+            except _Busy:
+                if c["rows"] is not None:
+                    return c["rows"]
+                raise
+            with _CMUTEX:
+                if c["gen"] == gen:
+                    c["rows"], c["t"] = rows, time.monotonic()
+            return rows
+        finally:
+            _LOCK.release()
+
+    def _status_of(statuses, rid):
+        return (statuses.get(rid) or {}).get("status") or "pending"
+
+    def _out_row(r, statuses, names):
+        st = statuses.get(r["rid"]) or {}
+        name = names.get(r["rid"], "")
+        return {
+            "rid": r["rid"], "created_at": r["created_at"], "product": r["product"],
+            "amount_inr": r["amount_inr"], "is_test": r["is_test"],
+            "exclude_reason": r["exclude_reason"], "payment_id": r["payment_id"],
+            "pay_phone": r["pay_phone"],
+            # owner rule: WhatsApp goes only to the popup/account number; never
+            # fall back to the Razorpay number here
+            "deliver_phone": r["deliver_phone"] or None,
+            "no_account_number": not r["deliver_phone"],
+            "team_tag": r["team_tag"],
+            "status": st.get("status") or "pending", "note": st.get("note") or "",
+            "report_url": f"/report/{r['rid']}", "pdf_url": f"/report/{r['rid']}.pdf",
+            "forward_message": _forward_message({"name": name}, r["rid"], r["amount_inr"]),
+        }
 
     # ---------------------------------------------------------------- HTML shell
     # Served under the (possibly secret) ADMIN_PATH slug only. With a valid cookie
@@ -370,28 +467,31 @@ def install(app, ctx):
 
     # ---------------------------------------------------------------- JSON APIs
     @app.get("/api/admin/overview")
-    def admin_overview(request: Request, key: str = ""):
+    def admin_overview(request: Request, key: str = "", page: int = 1):
         _gate(request, key)
-        rows = _paid_rows()
+        rows = _paid_light()
+        statuses = store.all_statuses(db)
         real = [r for r in rows if not r["is_test"]]
         test = [r for r in rows if r["is_test"]]
-        passes = [r for r in rows if r["exclude_reason"] == "pass"]
-        team = [r for r in rows if r["exclude_reason"] == "team"]
-        pending = sum(1 for r in real if r["status"] in ("pending", "failed"))
-        revenue = sum(r["amount_inr"] for r in real)
+        undeliv = [r for r in real if _status_of(statuses, r["rid"]) in ("pending", "failed")]
+        page = _page_no(page)
+        chunk = undeliv[(page - 1) * _PAGE: page * _PAGE]
+        names = _names([r["rid"] for r in chunk])     # 50 primary-key reads: no slot
         return {
             "totals": {
                 "paid_count": len(real),
-                "revenue_inr": revenue,
-                "pending_count": pending,
+                "revenue_inr": sum(r["amount_inr"] for r in real),
+                "pending_count": len(undeliv),
                 "test_count": len(test),
                 "test_revenue_inr": sum(r["amount_inr"] for r in test),
-                "pass_count": len(passes),
-                "team_count": len(team),
+                "pass_count": sum(1 for r in rows if r["exclude_reason"] == "pass"),
+                "team_count": sum(1 for r in rows if r["exclude_reason"] == "team"),
                 "revenue_start": REVENUE_START,
             },
             "revenue_7d": _revenue_7d(real),
-            "reports": rows,
+            "undelivered": [_out_row(r, statuses, names) for r in chunk],
+            "undelivered_total": len(undeliv),
+            "undelivered_has_next": page * _PAGE < len(undeliv),
         }
 
     def _revenue_7d(real_rows):
@@ -410,160 +510,181 @@ def install(app, ctx):
                  "paid_inr": by_day[d.isoformat()]} for d in buckets]
 
     @app.get("/api/admin/deliveries")
-    def admin_deliveries(request: Request, key: str = ""):
+    def admin_deliveries(request: Request, key: str = "", before: str = "", limit: int = _PAGE):
+        """One page of real paid reports, newest first (keyset on created_at, id).
+        `before` is the `next` value of the previous page: '<created_at>|<rid>'."""
         _gate(request, key)
-        rows = _paid_rows()
+        limit = max(1, min(limit, _DELIV_CAP))
+        rows = _paid_light()
+        statuses = store.all_statuses(db)
+        real = [r for r in rows if not r["is_test"]]
+        done = ("delivered", "read", "sent")
+        counts = {
+            "total_real": len(real),
+            "delivered": sum(1 for r in real if _status_of(statuses, r["rid"]) in done),
+            "pending": sum(1 for r in real if _status_of(statuses, r["rid"]) in ("pending", "failed")),
+            "team_excluded": len(rows) - len(real),
+        }
+        if before:
+            # follow the SQL order (MySQL sorts ids case-insensitively, Python does not)
+            ca, _, rid = before.partition("|")
+            at = next((i for i, r in enumerate(real)
+                       if r["rid"] == rid and r["created_at"] == ca), None)
+            # cursor row gone: keep its whole second (a repeat is better than a missed report)
+            real = real[at + 1:] if at is not None else [r for r in real if r["created_at"] <= ca]
+        chunk = real[:limit + 1]
+        more = len(chunk) > limit
+        chunk = chunk[:limit]
+        names = _names([r["rid"] for r in chunk])     # 50 primary-key reads: no slot
         return {
-            "deliveries": [{
-                "pay_phone": r["pay_phone"],
-                "deliver_phone": r["deliver_phone"],
-                "rid": r["rid"],
-                "product": r["product"],
-                "status": r["status"],
-                "created_at": r["created_at"],
-                "is_test": r["is_test"],
-                "exclude_reason": r["exclude_reason"],
-                "payment_id": r["payment_id"],
-                "team_tag": r["team_tag"],
-                "forward_message": r["forward_message"],
-                "report_url": r["report_url"],
-                "pdf_url": r["pdf_url"],
-            } for r in rows]
+            "deliveries": [_out_row(r, statuses, names) for r in chunk],
+            "counts": counts,
+            "next": (chunk[-1]["created_at"] + "|" + chunk[-1]["rid"]) if more and chunk else None,
         }
 
     @app.get("/api/admin/customers")
-    def admin_customers(request: Request, key: str = "", q: str = ""):
-        """Three-category customer list:
-        - customers: phone has ANY report with paid=1 (real paying user)
-        - testers:   phone has reports but none with paid=1
-        - developers: manually added to dash_team exclusion list
-        Team-excluded phones are skipped from both customers and testers.
-        """
+    def admin_customers(request: Request, key: str = "", q: str = "",
+                        cat: str = "customers", page: int = 1):
+        """One page (50) of customers (has a real paid payment) or testers (none).
+        Team phones/emails are skipped. Search: see store.parse_query."""
         _gate(request, key)
-        q = (q or "").strip()
-        like = f"%{q}%"
+        if cat not in ("customers", "testers"):
+            raise HTTPException(422, "cat must be customers or testers")
+        page = _page_no(page)
+        kind, val = store.parse_query(q)
+        if kind == "too_short":
+            return {"cat": cat, "rows": [], "page": page, "has_next": False,
+                    "note": "type at least 4 digits or 3 letters"}
         team_phones, team_emails = store.team_sets(db)
-        team_data = store.team_all(db)
-        team_labels = _team_label_map_from(team_data)
-        if q:
-            rows = _v2_rows("deliver_phone LIKE %s OR pay_phone LIKE %s", (like, like))
-        else:
-            rows = _v2_rows("(deliver_phone <> '') "
-                            "OR (pay_phone IS NOT NULL AND pay_phone <> '')")
-        all_phones = {}
-        for row in rows:
-            rid, created_at, payload_json, pay_phone, deliver_phone, paid, payment_id = row[:7]
-            stored_amount = row[7] if len(row) > 7 else None
-            phone = (deliver_phone or pay_phone or "").strip()
-            if not phone:
-                continue
-            try:
-                payload = json.loads(payload_json) if payload_json else {}
-            except (TypeError, ValueError):
-                payload = {}
-            dp = store.norm_phone(deliver_phone)
-            pp = store.norm_phone(pay_phone)
-            em = store.norm_email(_payload_email(payload))
-            is_team = (dp in team_phones or pp in team_phones
-                       or (em and em in team_emails))
-            if is_team:
-                continue
-            tag = _phone_tag(deliver_phone, pay_phone, team_labels, team_phones)
-            is_real_pay = (bool(paid)
-                          and _is_razorpay_id(payment_id)
-                          and (created_at or "") >= REVENUE_START)
-            entry = all_phones.setdefault(phone, {
-                "phone": phone, "name": "", "reports": 0, "paid": 0,
-                "spend_inr": 0, "last_at": created_at or "", "team_tag": tag,
-                "_has_real_pay": False,
+        team_labels = _team_label_map_from(store.team_all(db))
+        phones, emails = sorted(team_phones), sorted(team_emails)
+
+        def run(kind, val, by_cat=True):
+            where, params = ["COALESCE(NULLIF(" + _DELIVER + ",''), NULLIF(lp.payment_contact,'')) IS NOT NULL"], []
+            sw = _search_where(kind, val, loose=True)
+            if sw:
+                where.append(sw[0]); params += sw[1]
+            if phones:
+                ph = ",".join(["%s"] * len(phones))
+                where.append(f"{_D10} NOT IN ({ph}) AND {_P10} NOT IN ({ph})")
+                params += phones + phones
+            if emails:
+                em = ",".join(["%s"] * len(emails))
+                where.append(f"COALESCE(LOWER(lp.payment_email),'') NOT IN ({em})")
+                params += emails
+            sql = (
+                "SELECT phone, MAX(uname), COUNT(*), SUM(paid), "
+                "SUM(CASE WHEN realpay THEN COALESCE(amt,0) ELSE 0 END), MAX(created_at), "
+                "SUBSTRING_INDEX(GROUP_CONCAT(rid ORDER BY created_at DESC), ',', 1), "
+                "MAX(dphone), MAX(ppay) FROM ("
+                "SELECT r.id AS rid, r.created_at AS created_at, u.name AS uname, "
+                "(r.status='paid') AS paid, "
+                "COALESCE(NULLIF(" + _DELIVER + ",''), NULLIF(lp.payment_contact,'')) AS phone, "
+                "NULLIF(" + _DELIVER + ",'') AS dphone, lp.payment_contact AS ppay, "
+                "lp.amount_paise AS amt, " + _REAL_PAY + " AS realpay "
+                + _FROM + "WHERE " + " AND ".join(where) + ") t "
+                "GROUP BY phone " + ("HAVING COALESCE(MAX(realpay),0) = %s " if by_cat else "")
+                + "ORDER BY MAX(created_at) DESC, phone DESC LIMIT %s OFFSET %s")
+            args = ([_RS] + params + ([1 if cat == "customers" else 0] if by_cat else [])
+                    + [_PAGE + 1, (page - 1) * _PAGE])
+            return _query(sql, tuple(args))
+
+        def whole_customers(kind, val):
+            """A report id / payment id / email only finds rows: re-read each found
+            customer by phone so the totals and the category are the true ones."""
+            found = [r[0] for r in run(kind, val, by_cat=False)[:_PAGE]]
+            out = []
+            for ph in found:
+                k, v = store.parse_query(ph)
+                full = run(k, v) if k in ("phone_exact", "phone_full") else []
+                out += [r for r in full if r[0] == ph]
+            return out
+
+        with _slot():
+            rows = whole_customers(kind, val) if kind in ("report_id", "payment_id", "email") else run(kind, val)
+            if not rows and kind == "report_id" and page == 1:
+                rows = run("name", val)       # not a report id after all: try it as a name
+            names = _names([r[6] for r in rows[:_PAGE] if not r[1]])
+            nophone = []
+            if not rows and kind == "report_id" and page == 1:
+                # a report with no phone at all is not a customers row; find it by its id
+                nophone = _query(
+                    "SELECT r.id, r.created_at, u.name, " + _REAL_PAY + ", (r.status='paid') "
+                    + _FROM + "WHERE r.id = %s AND COALESCE(NULLIF(" + _DELIVER + ",''), "
+                    "NULLIF(lp.payment_contact,'')) IS NULL", (_RS, val))
+        if nophone:
+            rid, ca, uname, real, paid = nophone[0]
+            if bool(real) == (cat == "customers"):
+                return {"cat": cat, "page": 1, "has_next": False, "note": "", "rows": [{
+                    "phone": "", "rid": rid, "name": uname or "there", "reports": 1,
+                    "paid": int(paid or 0), "spend_inr": 0, "last_at": _iso(ca),
+                    "team_tag": "", "pay_phone": "", "no_account_number": True}]}
+        out = []
+        for phone, uname, n, paid, spend, last, sample_rid, dphone, ppay in rows[:_PAGE]:
+            out.append({
+                "phone": phone, "name": uname or names.get(sample_rid) or "there",
+                "reports": int(n), "paid": int(paid or 0),
+                "spend_inr": int(spend or 0) // 100, "last_at": _iso(last),
+                "team_tag": _phone_tag(phone, "", team_labels, team_phones),
+                "pay_phone": ppay or "", "no_account_number": dphone is None,
             })
-            if not entry["name"]:
-                entry["name"] = _display_name(payload)
-            entry["reports"] += 1
-            if paid:
-                entry["paid"] += 1
-            if is_real_pay:
-                entry["_has_real_pay"] = True
-                if stored_amount is not None:
-                    entry["spend_inr"] += stored_amount // 100
-                else:
-                    entry["spend_inr"] += order_amount_paise({"payload": payload}) // 100
-        customers = []
-        testers = []
-        for e in all_phones.values():
-            has_pay = e.pop("_has_real_pay")
-            if has_pay:
-                customers.append(e)
-            else:
-                testers.append(e)
+        note = ("" if out or kind != "name" else
+                "No match. Name search checks account names only; try the phone, email or a report id.")
+        return {"cat": cat, "rows": out, "page": page,
+                "has_next": len(rows) > _PAGE, "note": note}
+
+    @app.get("/api/admin/developers")
+    def admin_developers(request: Request, key: str = ""):
+        """Team members with the money they spent (exact phone match)."""
+        _gate(request, key)
+        team_data = store.team_all(db)
+        tphones = sorted({p["value"] for p in team_data.get("phones", [])})
         dev_spend = {}
-        if team_phones:
-            likes = []
-            params = []
-            for tp in team_phones:
-                likes.append("(deliver_phone LIKE %s OR pay_phone LIKE %s)")
-                params.extend([f"%{tp}%", f"%{tp}%"])
-            # %% : escape the literal % — pymysql treats % as a param placeholder
-            # whenever args are passed.
-            rp = _v2_rows("(" + " OR ".join(likes) + ") AND payment_id LIKE 'pay_%%'",
-                          tuple(params))
-            for row in rp:
-                uph, pph, payload_json, dev_stored_amt = row[4], row[3], row[2], row[7]
-                matched = None
-                for tp in team_phones:
-                    if tp in (uph or "") or tp in (pph or ""):
-                        matched = tp
-                        break
+        if tphones:
+            ph = ",".join(["%s"] * len(tphones))
+            with _slot():
+                rp = _query(
+                    f"SELECT {_D10}, {_P10}, lp.amount_paise " + _FROM +
+                    "WHERE lp.razorpay_payment_id REGEXP '^pay_' "
+                    f"AND ({_D10} IN ({ph}) OR {_P10} IN ({ph}))", tuple(tphones * 2))
+            for d10, p10, amt in rp:
+                matched = next((tp for tp in tphones if tp in (d10, p10)), None)
                 if not matched:
                     continue
-                if dev_stored_amt is not None:
-                    amt = dev_stored_amt // 100
-                else:
-                    try:
-                        pl = json.loads(payload_json) if payload_json else {}
-                    except (TypeError, ValueError):
-                        pl = {}
-                    amt = order_amount_paise({"payload": pl}) // 100
-                entry = dev_spend.setdefault(matched, {"spend_inr": 0, "paid_count": 0})
-                entry["spend_inr"] += amt
-                entry["paid_count"] += 1
+                e = dev_spend.setdefault(matched, {"spend_inr": 0, "paid_count": 0})
+                e["spend_inr"] += (amt or 0) // 100
+                e["paid_count"] += 1
         linked_map = {}
         for p in team_data.get("phones", []):
             lt = p.get("linked_to", "")
             if lt:
                 linked_map.setdefault(lt, []).append(p["value"])
         developers = []
-        seen_linked = set()
         for p in team_data.get("phones", []):
             val = p["value"]
-            lt = p.get("linked_to", "")
-            if lt:
-                seen_linked.add(val)
+            if p.get("linked_to", ""):
                 continue
             sp = dev_spend.get(val) or {}
             total_spend = sp.get("spend_inr", 0)
             total_paid = sp.get("paid_count", 0)
             linked_phones = linked_map.get(val, [])
             for lp in linked_phones:
-                seen_linked.add(lp)
                 lsp = dev_spend.get(lp) or {}
                 total_spend += lsp.get("spend_inr", 0)
                 total_paid += lsp.get("paid_count", 0)
             entry = {
                 "value": val, "kind": "phone",
                 "label": p.get("label", ""), "added_at": p.get("added_at", ""),
-                "spend_inr": total_spend,
-                "paid_count": total_paid,
+                "spend_inr": total_spend, "paid_count": total_paid,
             }
             if linked_phones:
-                linked_labels = []
-                for lp in linked_phones:
-                    ll = next((x.get("label", "") for x in team_data["phones"]
-                               if x["value"] == lp), "")
-                    linked_labels.append({"value": lp, "label": ll,
-                                          "spend_inr": (dev_spend.get(lp) or {}).get("spend_inr", 0),
-                                          "paid_count": (dev_spend.get(lp) or {}).get("paid_count", 0)})
-                entry["linked"] = linked_labels
+                entry["linked"] = [{
+                    "value": lp,
+                    "label": next((x.get("label", "") for x in team_data["phones"]
+                                   if x["value"] == lp), ""),
+                    "spend_inr": (dev_spend.get(lp) or {}).get("spend_inr", 0),
+                    "paid_count": (dev_spend.get(lp) or {}).get("paid_count", 0)}
+                    for lp in linked_phones]
             developers.append(entry)
         for e in team_data.get("emails", []):
             developers.append({
@@ -571,58 +692,60 @@ def install(app, ctx):
                 "label": e.get("label", ""), "added_at": e.get("added_at", ""),
                 "spend_inr": 0, "paid_count": 0,
             })
-        return {
-            "customers": customers,
-            "testers": testers,
-            "developers": developers,
-        }
+        return {"developers": developers}
 
     @app.get("/api/admin/customer")
     def admin_customer(request: Request, key: str = "", phone: str = ""):
+        """Report history for ONE exact lookup: a full phone number (10 digits, or with
+        a country code up to 15 digits), an email, or a report / payment id. Anything
+        looser is a 422. At most 200 rows."""
         _gate(request, key)
         phone = (phone or "").strip()
         if not phone:
             raise HTTPException(422, "phone required")
-        like = f"%{phone}%"
+        kind, val = store.parse_query(phone)
+        if kind == "phone_full" and len(val) > 15:      # E.164 max
+            kind = "too_long"
+        if kind not in ("phone_exact", "phone_full", "email", "payment_id", "report_id"):
+            raise HTTPException(422, "use a full phone number, email, report id or payment id")
+        sw = _search_where(kind, val)
         team_data = store.team_all(db)
         team_phones = {p["value"] for p in team_data["phones"]}
         team_emails = {e["value"] for e in team_data["emails"]}
         team_labels = _team_label_map_from(team_data)
         statuses = store.all_statuses(db)
-        rows = _v2_rows("deliver_phone LIKE %s OR pay_phone LIKE %s", (like, like))
+        with _slot():
+            rows = _query(
+                "SELECT r.id, r.created_at, r.status, r.product, " + _DELIVER + ", "
+                "lp.payment_contact, " + _PAYID + ", lp.amount_paise, r.variant, "
+                "lp.payment_email " + _FROM + "WHERE " + sw[0]
+                + " ORDER BY r.created_at DESC, r.id DESC LIMIT 200", tuple(sw[1]))
+            names = _names([r[0] for r in rows])
         history = []
-        for row in rows:
-            rid, created_at, payload_json, pay_phone, deliver_phone, paid, payment_id = row[:7]
-            stored_amount = row[7] if len(row) > 7 else None
-            try:
-                payload = json.loads(payload_json) if payload_json else {}
-            except (TypeError, ValueError):
-                payload = {}
-            if stored_amount is not None:
-                amount_inr = stored_amount // 100
+        for (rid, ca, rstatus, product, deliver_phone, pay_phone, payment_id, amt,
+             variant, pay_email) in rows:
+            created_at = _iso(ca)
+            paid = rstatus == "paid"
+            payload = {"name": names.get(rid, ""), "meta": {"variant": variant or "direct"}}
+            if amt is not None:
+                amount_inr = amt // 100
+            elif paid:
+                amount_inr = order_amount_paise({"product": product, "payload": payload}) // 100
             else:
-                amount_inr = order_amount_paise({"payload": payload}) // 100
+                amount_inr = 0
             st = statuses.get(rid) or {}
             reason = _classify_exclusion(created_at, deliver_phone, pay_phone,
-                                         _payload_email(payload),
-                                         team_phones, team_emails,
+                                         pay_email, team_phones, team_emails,
                                          payment_id) if paid else ""
-            tag = _phone_tag(deliver_phone, pay_phone, team_labels, team_phones)
             history.append({
-                "rid": rid,
-                "created_at": created_at or "",
-                "product": _product_label(payload),
-                "amount_inr": amount_inr,
-                "paid": bool(paid),
-                "is_test": bool(reason),
-                "exclude_reason": reason,
-                "payment_id": payment_id or "",
-                "pay_phone": pay_phone or "",
+                "rid": rid, "created_at": created_at,
+                "product": _product_label(payload), "amount_inr": amount_inr,
+                "paid": paid, "is_test": bool(reason), "exclude_reason": reason,
+                "payment_id": payment_id or "", "pay_phone": pay_phone or "",
                 "deliver_phone": deliver_phone or "",
-                "team_tag": tag,
+                "team_tag": _phone_tag(deliver_phone, pay_phone, team_labels, team_phones),
                 "status": st.get("status") or ("pending" if paid else "unpaid"),
-                "report_url": f"/report/{rid}",
-                "pdf_url": f"/report/{rid}.pdf",
+                "report_url": f"/report/{rid}", "pdf_url": f"/report/{rid}.pdf",
                 "forward_message": _forward_message(payload, rid, amount_inr),
             })
         return {"phone": phone, "history": history}
@@ -635,11 +758,68 @@ def install(app, ctx):
         note = (body or {}).get("note", "")
         if not rid or not status:
             raise HTTPException(422, "rid and status required")
+        if not isinstance(rid, str) or not isinstance(status, str) or not isinstance(note, (str, type(None))):
+            raise HTTPException(422, "rid, status and note must be text")
         # verify the report exists (don't create orphan status rows)
         rec = get_report(rid)
         if not rec:
             raise HTTPException(404, "report not found")
-        return {"ok": True, "row": store.set_status(db, rid, status, note)}
+        try:
+            status, note = store.validate_delivery_status(status, note)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        if not rec.get("paid"):
+            raise HTTPException(422, "report is not paid")
+        row = store.set_status(db, rid, status, note)
+        _clear_cache()
+        return {"ok": True, "row": row}
+
+    @app.get("/api/admin/payments_list")
+    def admin_payments_list(request: Request, key: str = "", page: int = 1,
+                            who: str = "all", range_: str = Query("all", alias="range")):
+        """Paid reports with their real payment details, 50 per page. Cards and the
+        product funnel come from the same cached summary (all time, not filtered)."""
+        _gate(request, key)
+        page = _page_no(page)
+        rows = _paid_light()
+        now_ist = datetime.utcnow() + _IST
+        start = None
+        if range_ == "today":
+            start = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
+        elif range_ == "week":
+            start = now_ist - timedelta(days=7)
+        elif range_ == "month":
+            start = now_ist.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        start_iso = (start - _IST).isoformat() if start else ""
+        sel = [r for r in rows
+               if (who != "real" or not r["is_test"]) and (who != "team" or r["is_test"])
+               and r["paid_time"] >= start_iso]
+        sel.sort(key=lambda r: (r["paid_time"], r["rid"]), reverse=True)
+        chunk = sel[(page - 1) * _PAGE: page * _PAGE]
+        real = [r for r in rows if not r["is_test"]]
+        test = [r for r in rows if r["is_test"]]
+        funnel = {}
+        for r in rows:
+            f = funnel.setdefault(r["product"], {"page": r["product"], "kundlis_created": 0,
+                                                 "paid_reports": 0, "revenue_inr": 0})
+            f["kundlis_created"] += 1
+            if not r["is_test"]:
+                f["paid_reports"] += 1
+                f["revenue_inr"] += r["amount_inr"]
+        rv, tv = sum(r["amount_inr"] for r in real), sum(r["amount_inr"] for r in test)
+        return {
+            "page": page, "has_next": page * _PAGE < len(sel),
+            "rows": [{
+                "time": r["paid_time"], "amount_paise": r["amount_paise"],
+                "amount_inr": r["amount_paise"] // 100, "method": r["method"],
+                "contact": r["pay_phone"], "payment_id": r["payment_id"],
+                "report_id": r["rid"], "is_test": r["is_test"], "is_team": r["is_test"],
+                "team_tag": r["team_tag"]} for r in chunk],
+            "cards": {"real_count": len(real), "real_revenue_inr": rv,
+                      "team_count": len(test), "team_revenue_inr": tv,
+                      "total_count": len(rows), "total_revenue_inr": rv + tv},
+            "funnel": list(funnel.values()),
+        }
 
     @app.get("/api/admin/config")
     def admin_config(request: Request, key: str = ""):
@@ -919,6 +1099,7 @@ def install(app, ctx):
             row = store.team_add(db, kind, value, label)
         except ValueError as e:
             raise HTTPException(422, str(e))
+        _clear_cache()
         return {"ok": True, "row": row}
 
     @app.post("/api/admin/team/remove")
@@ -927,7 +1108,9 @@ def install(app, ctx):
         value = (body or {}).get("value", "")
         if not value:
             raise HTTPException(422, "value required")
-        return {"ok": True, "removed": store.team_remove(db, value)}
+        removed = store.team_remove(db, value)
+        _clear_cache()
+        return {"ok": True, "removed": removed}
 
     @app.post("/api/admin/team/link")
     def admin_team_link(request: Request, body: dict, key: str = "", passcode: str = Query("", alias="pass")):

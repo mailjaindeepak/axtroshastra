@@ -26,6 +26,19 @@ def _new_report(client, **overrides):
     return r.json()["report_id"]
 
 
+def _fresh():
+    """The paid summary is cached for 60 s; drop it after any data change."""
+    from dashboard import routes
+    routes._clear_cache()
+
+
+def _hist_row(client, rid):
+    """One report's history row via the exact report-id lookup (the overview and
+    deliveries lists are paged and omit team/test rows, so they cannot be scanned)."""
+    h = client.get(f"/api/admin/customer?key={KEY}&phone={rid}").json()["history"]
+    return next(x for x in h if x["rid"] == rid)
+
+
 def _make_paid(rid, deliver_phone, pay_phone="9111100001", variant="/milan",
                method="upi"):
     """v2: attach the popup/deliver user (the account/delivery number), tag the
@@ -84,11 +97,13 @@ def test_admin_endpoints_ok_with_key(client):
     ov = client.get(f"/api/admin/overview?key={KEY}")
     assert ov.status_code == 200
     body = ov.json()
-    assert "totals" in body and "reports" in body
+    assert "totals" in body and "undelivered" in body
+    assert {"undelivered_total", "undelivered_has_next"} <= set(body)
     assert {"paid_count", "revenue_inr", "pending_count"} <= set(body["totals"])
 
     dl = client.get(f"/api/admin/deliveries?key={KEY}")
     assert dl.status_code == 200 and "deliveries" in dl.json()
+    assert {"total_real", "delivered", "pending", "team_excluded"} <= set(dl.json()["counts"])
 
     cfg = client.get(f"/api/admin/config?key={KEY}")
     assert cfg.status_code == 200 and "config" in cfg.json()
@@ -102,8 +117,9 @@ def test_admin_endpoints_ok_with_key(client):
 def test_paid_report_uses_popup_number_for_delivery(client):
     rid = _new_report(client)
     _make_paid(rid, deliver_phone="9967124332", pay_phone="9812345678")
+    _fresh()
     ov = client.get(f"/api/admin/overview?key={KEY}").json()
-    row = next(r for r in ov["reports"] if r["rid"] == rid)
+    row = _hist_row(client, rid)
     assert row["deliver_phone"] == "+919967124332"  # normalised popup number
     assert row["pay_phone"] == "9812345678"          # Razorpay number, kept separate
     assert row["deliver_phone"] != row["pay_phone"]
@@ -120,24 +136,23 @@ def test_manual_delivery_status_roundtrip(client):
     rid = _new_report(client)
     _make_paid(rid, deliver_phone="9700000005")
     # starts pending
-    ov = client.get(f"/api/admin/overview?key={KEY}").json()
-    assert next(r for r in ov["reports"] if r["rid"] == rid)["status"] == "pending"
+    assert _hist_row(client, rid)["status"] == "pending"
     # mark delivered
     r = client.post(f"/api/admin/delivery_status?key={KEY}",
                     json={"rid": rid, "status": "delivered", "note": "sent by hand"})
     assert r.status_code == 200 and r.json()["ok"] is True
-    ov2 = client.get(f"/api/admin/overview?key={KEY}").json()
-    assert next(x for x in ov2["reports"] if x["rid"] == rid)["status"] == "delivered"
+    assert _hist_row(client, rid)["status"] == "delivered"
 
 
 def test_customer_lookup_matches_both_numbers(client):
     rid = _new_report(client)
     _make_paid(rid, deliver_phone="9700000006", pay_phone="9600000006")
     # match on the popup number
-    cs = client.get(f"/api/admin/customers?key={KEY}&q=9700000006").json()["customers"]
+    _fresh()
+    cs = client.get(f"/api/admin/customers?key={KEY}&q=9700000006").json()["rows"]
     assert any("9700000006" in c["phone"] for c in cs)
     # match on the Razorpay number
-    cs2 = client.get(f"/api/admin/customers?key={KEY}&q=9600000006").json()["customers"]
+    cs2 = client.get(f"/api/admin/customers?key={KEY}&q=9600000006").json()["rows"]
     assert cs2, "expected a match on the Razorpay number too"
     # full history for the popup number
     hist = client.get(f"/api/admin/customer?key={KEY}&phone=9700000006").json()["history"]
@@ -163,8 +178,9 @@ def test_revenue_cutoff_excludes_team_test_payments(client):
     with api._lock, api.db() as c:  # force one before and one after the cutoff
         c.execute("UPDATE reports SET created_at=? WHERE id=?", ("2000-01-01 00:00:00", r_old))
         c.execute("UPDATE reports SET created_at=? WHERE id=?", ("2999-01-01 00:00:00", r_new))
+    _fresh()
     ov = client.get(f"/api/admin/overview?key={KEY}").json()
-    rows = {r["rid"]: r for r in ov["reports"]}
+    rows = {r_old: _hist_row(client, r_old), r_new: _hist_row(client, r_new)}
     assert rows[r_old]["is_test"] is True     # pre go-live team verification
     assert rows[r_new]["is_test"] is False    # real customer
     assert ov["totals"]["revenue_inr"] >= 499        # real ₹499 counted
@@ -179,8 +195,9 @@ def test_team_allowlist_excludes_by_phone(client):
     # force clearly AFTER the cutoff so only the allowlist can exclude it
     with api._lock, api.db() as c:
         c.execute("UPDATE reports SET created_at=? WHERE id=?", ("2999-06-01 00:00:00", rid))
+    _fresh()
     before = client.get(f"/api/admin/overview?key={KEY}").json()
-    row_before = next(r for r in before["reports"] if r["rid"] == rid)
+    row_before = _hist_row(client, rid)
     assert row_before["is_test"] is False           # a real customer, for now
     rev_before = before["totals"]["revenue_inr"]
     # add the delivery number to the team allowlist (formatting-insensitive)
@@ -188,8 +205,9 @@ def test_team_allowlist_excludes_by_phone(client):
                     json={"kind": "phone", "value": "+91 93123-00071", "label": "Dev"})
     assert r.status_code == 200 and r.json()["ok"] is True
     try:
+        _fresh()
         after = client.get(f"/api/admin/overview?key={KEY}").json()
-        row = next(r for r in after["reports"] if r["rid"] == rid)
+        row = _hist_row(client, rid)
         assert row["is_test"] is True
         assert row["exclude_reason"] == "team"
         assert after["totals"]["revenue_inr"] == rev_before - 499
@@ -525,8 +543,7 @@ def test_config_ledger_merge_does_not_mutate_global(client):
 def test_forward_message_contains_https_links(client):
     rid = _new_report(client)
     _make_paid(rid, deliver_phone="9700000301")
-    ov = client.get(f"/api/admin/overview?key={KEY}").json()
-    row = next(r for r in ov["reports"] if r["rid"] == rid)
+    row = _hist_row(client, rid)
     assert "https://" in row["forward_message"], \
         "forward_message should contain https:// links"
     assert f"https://axtroshastra.com/report/{rid}" in row["forward_message"]
@@ -538,7 +555,8 @@ def test_customer_empty_query_includes_pay_phone_only(client):
     # v2 orphan capture: no popup number, so the user is attached from the Razorpay
     # contact — the account/delivery number == the pay number (9700000401).
     _make_paid(rid, deliver_phone="9700000401", pay_phone="9700000401")
-    cs = client.get(f"/api/admin/customers?key={KEY}").json()["customers"]
+    _fresh()
+    cs = client.get(f"/api/admin/customers?key={KEY}").json()["rows"]
     phones = [c["phone"] for c in cs]
     assert any("9700000401" in p for p in phones), \
         "reports with only a Razorpay phone (no popup number) should appear"
@@ -670,12 +688,16 @@ def test_payments_endpoint_locked(client):
 def test_customers_returns_three_categories(client):
     rid = _new_report(client, phone="9877700001")
     _make_paid(rid, deliver_phone="9877700002")
-    r = client.get(f"/api/admin/customers?key={KEY}")
-    assert r.status_code == 200
-    d = r.json()
-    assert "customers" in d
-    assert "testers" in d
-    assert "developers" in d
+    # the old customers/testers/developers triple is now two paged categories
+    # plus a separate developers endpoint
+    for cat in ("customers", "testers"):
+        r = client.get(f"/api/admin/customers?key={KEY}&cat={cat}")
+        assert r.status_code == 200
+        d = r.json()
+        assert d["cat"] == cat
+        assert {"rows", "page", "has_next"} <= set(d)
+    r = client.get(f"/api/admin/developers?key={KEY}")
+    assert r.status_code == 200 and "developers" in r.json()
 
 
 def test_customers_pass_users_appear_as_testers(client):
@@ -684,9 +706,9 @@ def test_customers_pass_users_appear_as_testers(client):
     # paying customer, so it lands in "testers" (pass = excluded from revenue).
     _make_paid(rid, deliver_phone="9877700011", pay_phone="9877700010",
                method="free_pass")
-    r = client.get(f"/api/admin/customers?key={KEY}")
-    d = r.json()
-    testers = d["testers"]
+    _fresh()
+    r = client.get(f"/api/admin/customers?key={KEY}&cat=testers&q=9877700011")
+    testers = r.json()["rows"]
     assert any("9877700011" in t["phone"] for t in testers)
 
 
@@ -694,7 +716,7 @@ def test_customers_team_exclusion_in_developers(client):
     from dashboard import store
     store.team_add(api.db, "phone", "9877700020", "TestDev")
     try:
-        r = client.get(f"/api/admin/customers?key={KEY}")
+        r = client.get(f"/api/admin/developers?key={KEY}")
         d = r.json()
         dev_values = [dev["value"] for dev in d["developers"]]
         assert "9877700020" in dev_values
@@ -708,10 +730,16 @@ def test_deliveries_include_team_tag(client):
     try:
         rid = _new_report(client, phone="9877700030")
         _make_paid(rid, deliver_phone="9877700030", pay_phone="9877700030")
-        r = client.get(f"/api/admin/deliveries?key={KEY}")
-        rows = r.json()["deliveries"]
-        tagged = [d for d in rows if d.get("team_tag") == "QA-lead"]
-        assert len(tagged) >= 1
+        _fresh()
+        d = client.get(f"/api/admin/deliveries?key={KEY}").json()
+        # by design the deliveries list holds NON-test rows only; team rows are
+        # left out of it and reported in counts.team_excluded instead
+        assert d["counts"]["team_excluded"] >= 1
+        assert all(x["rid"] != rid for x in d["deliveries"])
+        # the row itself is still tagged where it can be looked up
+        row = _hist_row(client, rid)
+        assert row["team_tag"] == "QA-lead"
+        assert row["is_test"] is True and row["exclude_reason"] == "team"
     finally:
         store.team_remove(api.db, "9877700030")
 
@@ -862,23 +890,22 @@ def test_team_email_exclusion_from_revenue(client):
     _make_paid(rid, deliver_phone="9312300081", pay_phone="9312300082")
     import db_v2
     conn = db_v2.get_conn()
-    try:                                  # v2: email lives in report_data.meta._email
-        rec = db_v2.get_report(conn, rid)
-        data = (rec or {}).get("report_data") or {}
-        data.setdefault("meta", {})["_email"] = "teamtest@example.com"
+    try:                                  # team email = the email Razorpay had on the payment
         with conn.cursor() as c:
-            c.execute("UPDATE reports SET report_data=%s, created_at=%s WHERE id=%s",
-                      (json.dumps(data), "2999-07-01 00:00:00", rid))
+            c.execute("UPDATE payments SET payment_email=%s WHERE report_id=%s",
+                      ("teamtest@example.com", rid))
+            c.execute("UPDATE reports SET created_at=%s WHERE id=%s",
+                      ("2999-07-01 00:00:00", rid))
         conn.commit()
     finally:
         conn.close()
-    before = client.get(f"/api/admin/overview?key={KEY}").json()
-    row_b = next(r for r in before["reports"] if r["rid"] == rid)
+    _fresh()
+    row_b = _hist_row(client, rid)
     assert row_b["is_test"] is False
     store.team_add(api.db, "email", "teamtest@example.com", "QA email")
     try:
-        after = client.get(f"/api/admin/overview?key={KEY}").json()
-        row_a = next(r for r in after["reports"] if r["rid"] == rid)
+        _fresh()
+        row_a = _hist_row(client, rid)
         assert row_a["is_test"] is True
         assert row_a["exclude_reason"] == "team"
     finally:
