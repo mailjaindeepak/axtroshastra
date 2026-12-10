@@ -396,6 +396,7 @@ CAREER_INTEL_V2_PRICE_PAISE = 49900       # ₹499 — Career Intelligence v2
 VYAPAR_PRICE_PAISE = 19900                # ₹199 — Business Growth (vyapar)
 _MILAN_VARIANTS = ("/milan", "/match", "/en/compatibility", "/hi/compatibility")
 MARRIAGE_V4_PRICE_PAISE = 19900           # ₹199 — marriage-v4 price variant
+MARRIAGE_V2_PRICE_PAISE = 9900            # ₹99 (MRP ₹499) — marriage-v2 price variant, EN + HI (owner, 10 Dec 2026)
 LIFE_BLUEPRINT_PRICE_PAISE = 99900        # ₹999 — Life Blueprint only
 IQ_TEST_PRICE_PAISE = 4900                # ₹49 — IQ Test report
 DIWALI_PRICE_PAISE = 29900                # ₹299 — Diwali Wealth & Prosperity Report (by product, never by variant)
@@ -442,6 +443,8 @@ def _order_amount_paise(rec: dict) -> int:
         return LIFE_BLUEPRINT_PRICE_PAISE
     if variant in ("/en/marriage-v4", "/hi/marriage-v4"):
         return MARRIAGE_V4_PRICE_PAISE
+    if variant in ("/en/marriage-v2", "/hi/marriage-v2"):
+        return MARRIAGE_V2_PRICE_PAISE
     return PRICE_PAISE
 
 
