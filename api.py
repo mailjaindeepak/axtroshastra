@@ -241,31 +241,62 @@ def _display_name(payload: dict) -> str:
     return "ji"
 
 
-def _mark_sent(rid: str):
+def _mark_sent(rid: str, note: str = "auto: WhatsApp accepted"):
     """Auto-record 'sent' in dash_delivery so the dashboard doesn't show 'pending'
     for reports a WhatsApp sender actually accepted."""
     try:
         from dashboard.store import set_status
-        set_status(db, rid, "sent", "auto: WhatsApp accepted")
+        set_status(db, rid, "sent", note)
     except Exception:
         pass
 
 
-def send_whatsapp_report(phone: str, rid: str, name: str, product: str = "marriage") -> bool:
+def _mark_failed(rid: str, reason: str):
+    try:
+        from dashboard.store import set_status
+        set_status(db, rid, "failed", f"auto: WhatsApp failed {reason}"[:200])
+    except Exception:
+        pass
+
+
+def _wa_params(rid: str, name: str, view_url: str, pdf_url: str) -> list:
+    """The 4 report_message template params, in order. Amount = what was actually charged
+    (payments.amount_paise), so a free pass or an admin unlock with no payment is '0'."""
+    paise = 0
+    try:
+        conn = db_v2.get_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT amount_paise FROM payments WHERE report_id=%s AND status='captured' "
+                            "ORDER BY created_at DESC LIMIT 1", (rid,))
+                row = cur.fetchone()
+                paise = int(row[0]) if row else 0
+        finally:
+            conn.close()
+    except Exception:
+        pass
+    return [name, str(paise // 100), view_url, pdf_url]
+
+
+def send_whatsapp_report(phone: str, rid: str, name: str, product: str = "marriage",
+                         view_url: str | None = None) -> bool:
     """Fire-and-forget WhatsApp delivery after payment. Never raises; returns True only if sent.
 
-    Hands the report link (and the PDF url when a PDF is cached) to whatsapp_sender.
-    A False result means no sender is configured: a quiet skip, nothing is marked sent."""
+    Sends the AiSensy report_message template (name, amount, view link, PDF link) via whatsapp_sender.
+    Sender not configured = quiet skip. Configured but failed = dash_delivery 'failed'."""
     if not (phone and PUBLIC_BASE_URL):
         return False
     try:
         to = phone if phone.startswith("+") else "+91" + phone[-10:]
-        pdf_url = f"{PUBLIC_BASE_URL}/report/{rid}.pdf" if pdfgen.get_cached(rid) else None
-        text = (f"Namaste {name}! Your Axtroshastra {PRODUCT_LABEL.get(product, 'Marriage Timing')} "
-                f"report is ready: {PUBLIC_BASE_URL}/report/{rid}\nLogin anytime: {PUBLIC_BASE_URL}/login")
-        if whatsapp_sender.send_whatsapp(to, text=text, pdf_url=pdf_url, rid=rid):
-            _mark_sent(rid)
+        view_url = view_url or f"{PUBLIC_BASE_URL}/report/{rid}"
+        if whatsapp_sender.send_whatsapp(
+                to, rid=rid, name=name,
+                params=_wa_params(rid, name, view_url, f"{PUBLIC_BASE_URL}/report/{rid}.pdf")):
+            mid = whatsapp_sender.last_result().get("id")
+            _mark_sent(rid, f"auto: AiSensy accepted {mid}" if mid else "auto: WhatsApp accepted")
             return True
+        if whatsapp_sender.aisensy_ready():
+            _mark_failed(rid, whatsapp_sender.last_result().get("error", "unknown"))
     except Exception as e:                            # delivery must never break the webhook
         logger.error("[whatsapp] send failed for %s: %s", rid, e)
     return False
@@ -2098,66 +2129,26 @@ class OrderIn(BaseModel):
     model_config = {"populate_by_name": True, "extra": "ignore"}
 
 
-DIWALI_STILL_COMING_S = 120.0   # O-10 (4): "still on its way" WhatsApp if not ready by then
-
-
-def send_whatsapp_text(phone: str, rid: str, name: str) -> None:
-    """Diwali/annual instant 'being prepared' message and its 2-minute 'still on its way' nudge (O-10):
-    a text with the report link, through whatsapp_sender. Never raises; does not mark the
-    report sent (only the final report message does)."""
-    if not (phone and PUBLIC_BASE_URL):
-        return
-    try:
-        to = phone if phone.startswith("+") else "+91" + phone[-10:]
-        whatsapp_sender.send_whatsapp(
-            to, text=f"Namaste {name}! Your report is on its way: {PUBLIC_BASE_URL}/report/{rid}", rid=rid)
-    except Exception as e:
-        logger.error("[whatsapp] text send failed for %s: %s", rid, e)
-
-
 def _deliver_diwali_task(rid: str, wa_phone: str, name: str) -> None:
-    """Diwali only (bugs.md #1, O-10): an instant WhatsApp text (report link) right
-    after payment; then AI text, then drop any stale PDF and build it from the final
-    text, THEN the report WhatsApp (send_whatsapp_report). If that isn't done
-    within DIWALI_STILL_COMING_S, a 'still on its way' text with the link goes out.
-    Sequential on purpose; each step never raises, so a failed step can't block the next."""
-    timer = None
-    if wa_phone:
-        send_whatsapp_text(wa_phone, rid, name)
-        timer = threading.Timer(DIWALI_STILL_COMING_S, send_whatsapp_text,
-                                (wa_phone, rid, name))
-        timer.daemon = True
-        timer.start()
-    try:
-        _generate_narrative_task(rid)
-        pdfgen.invalidate(rid)
-        _pregenerate_pdf_task(rid)
-    finally:
-        if timer:
-            timer.cancel()
+    """Diwali only (bugs.md #1): AI text, then drop any stale PDF and build it from the final
+    text, THEN the report WhatsApp (send_whatsapp_report). Sequential on purpose; each step
+    never raises, so a failed step can't block the next. The old instant 'being prepared' text
+    and 120s 'still on its way' nudge are gone: the one approved template says 'report is ready',
+    so it is sent once, at the end (owner can re-add a separate 'preparing' template later)."""
+    _generate_narrative_task(rid)
+    pdfgen.invalidate(rid)
+    _pregenerate_pdf_task(rid)
     if wa_phone:
         send_whatsapp_report(wa_phone, rid, name, "diwali")
 
 
 def _deliver_annual_task(rid: str, wa_phone: str, name: str) -> None:
-    """Annual Report: same order as Diwali. Instant WhatsApp text (report link) -> text
-    step (deterministic, no AI) -> drop stale PDF -> build it -> report WhatsApp
-    (send_whatsapp_report). wa_phone is the POPUP number only (§1). Each step never
-    raises; if not done within DIWALI_STILL_COMING_S a 'still on its way' text goes out."""
-    timer = None
-    if wa_phone:
-        send_whatsapp_text(wa_phone, rid, name)
-        timer = threading.Timer(DIWALI_STILL_COMING_S, send_whatsapp_text,
-                                (wa_phone, rid, name))
-        timer.daemon = True
-        timer.start()
-    try:
-        _generate_narrative_task(rid)
-        pdfgen.invalidate(rid)
-        _pregenerate_pdf_task(rid)
-    finally:
-        if timer:
-            timer.cancel()
+    """Annual Report: same order as Diwali. Text step (deterministic, no AI) -> drop stale PDF ->
+    build it -> report WhatsApp (send_whatsapp_report), sent once. wa_phone is the POPUP number
+    only (§1)."""
+    _generate_narrative_task(rid)
+    pdfgen.invalidate(rid)
+    _pregenerate_pdf_task(rid)
     if wa_phone:
         send_whatsapp_report(wa_phone, rid, name, "annual_report")
 
@@ -3435,8 +3426,9 @@ def resend_whatsapp(rid: str, key: str = ""):
     _pregenerate_pdf_task(rid)                     # sync: admin call, fine to wait
     if not send_whatsapp_report(phone, rid, _display_name(rec["payload"]),
                                 rec["payload"].get("product", "marriage")):
-        return {"ok": False, "error": "no_whatsapp_sender_configured",
-                "pdf_cached": bool(pdfgen.get_cached(rid))}
+        err = (whatsapp_sender.last_result().get("error") or "whatsapp_send_failed"
+               if whatsapp_sender.aisensy_ready() else "no_whatsapp_sender_configured")
+        return {"ok": False, "error": err, "pdf_cached": bool(pdfgen.get_cached(rid))}
     return {"ok": True, "pdf_cached": bool(pdfgen.get_cached(rid))}
 
 

@@ -606,7 +606,7 @@ def test_failed_payment_leaves_it_locked_and_a_retry_then_succeeds_once(client, 
 
 def test_whatsapp_link_is_sent_once_after_the_report_is_ready_and_only_when_a_sender_accepts(client, rz, eligible, pdfs, fulfilled, monkeypatch):
     sent = []
-    monkeypatch.setattr(whatsapp_sender, "send_whatsapp", lambda phone, *, text=None, pdf_url=None, rid=None: sent.append((phone, text)) or True)
+    monkeypatch.setattr(whatsapp_sender, "send_whatsapp", lambda phone, *, params=None, **kw: sent.append((phone, f"{kw.get('name')} {params[2]}")) or True)
     monkeypatch.setattr(api, "PUBLIC_BASE_URL", "")
     rid, oid = _make(client)
     assert _verify(client, rz, oid).json()["ok"] is True and not sent                      # no public base url: nothing is sent
