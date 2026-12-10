@@ -1157,32 +1157,12 @@ function renderTeaser(t){
     if(t.lagna_line) whoTraits.push('<div class="ps-prev-trait"><b>लग्न राशि:</b> ' + t.lagna_line + '</div>');
     if(t.moon_line) whoTraits.push('<div class="ps-prev-trait"><b>चंद्र राशि:</b> ' + t.moon_line + '</div>');
     if(t.nak_nature) whoTraits.push('<div class="ps-prev-trait"><b>' + (TV_NAK_HI[t.nakshatra] || t.nakshatra) + ' नक्षत्र:</b> ' + t.nak_nature + '</div>');
-    var patternHtml = '';
-    if(t.pattern_card){
-      var pc = t.pattern_card;
-      var lSignHi = TV_SIGN_HI[pc.lagna_sign] || pc.lagna_sign;
-      var mSignHi = TV_SIGN_HI[pc.moon_sign] || pc.moon_sign;
-      patternHtml += '<div style="padding:14px 16px;background:rgba(201,163,78,.04);border:1px solid rgba(201,163,78,.12);border-radius:10px;margin-bottom:14px">';
-      patternHtml += '<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--pgold);margin-bottom:10px">आपका आंतरिक पैटर्न</div>';
-      patternHtml += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">';
-      patternHtml += '<div style="background:rgba(201,163,78,.06);border-radius:8px;padding:10px 12px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--pmuted);margin-bottom:4px">लग्न राशि · ' + lSignHi + '</div><div style="font-size:13px;color:var(--phead);line-height:1.5">' + pc.lagna_desc + '</div></div>';
-      patternHtml += '<div style="background:rgba(201,163,78,.06);border-radius:8px;padding:10px 12px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--pmuted);margin-bottom:4px">चंद्र राशि · ' + mSignHi + '</div><div style="font-size:13px;color:var(--phead);line-height:1.5">' + pc.moon_desc + '</div></div>';
-      patternHtml += '</div>';
-      patternHtml += '<div style="font-size:12.5px;color:var(--pmuted);line-height:1.5;font-style:italic">दुनिया ' + lSignHi + ' देखती है — ' + pc.lagna_desc.split('—')[0].trim().toLowerCase() + '। लेकिन अंदर से, आपका चंद्रमा ' + mSignHi + ' में है — ' + pc.moon_desc.split('—')[0].trim().toLowerCase() + '। यह विरोधाभास तय करता है कि आप फ़ैसले कैसे लेते हैं, क्या आपको थकाता है, और आपकी असली ताकत कहाँ है।</div>';
-      patternHtml += '</div>';
-    }
-    var dashaHtml = '';
-    if(t.dasha_explained){
-      dashaHtml += '<div style="padding:10px 14px;background:rgba(62,125,90,.06);border-radius:8px;border-left:3px solid var(--pgreen);margin-bottom:14px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--pgreen);margin-bottom:4px">वर्तमान दशा</div><div style="font-size:13px;color:var(--pmuted);line-height:1.5">' + t.dasha_explained + '</div></div>';
-    }
     prevHtml += '<div class="ps-prev">' +
       '<img class="ps-deity-img" src="/static/deity-surya.jpg" alt="सूर्य देव" loading="lazy">' +
       '<div class="ps-prev-eyebrow">खंड 1</div>' +
       '<div class="ps-prev-title">आपकी कुंडली आपके बारे में क्या कहती है</div>' +
       '<div style="margin-bottom:14px">' + whoTraits.join('') + '</div>' +
-      patternHtml +
-      dashaHtml +
-      '<div class="ps-prev-dw" style="background:rgba(201,163,78,.06);border-radius:10px;padding:12px 14px;margin-bottom:16px"><h4 style="font-size:11px;font-weight:700;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:5px;color:var(--pgold)">'+userSvg+' व्यक्तित्व विश्लेषण</h4><div class="ps-prev-dw-lines-visible">आपका मूल स्वभाव, स्वभाव और वह दृष्टिकोण जिससे आप हर फ़ैसले पर विचार करते हैं। दूसरे आपको कैसे देखते हैं बनाम आप अंदर से वास्तव में कौन हैं।</div></div>' +
+      '<div class="ps-prev-dw" style="background:rgba(201,163,78,.06);border-radius:10px;padding:12px 14px;margin-bottom:16px"><h4 style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:5px;color:var(--pgold)">'+userSvg+' व्यक्तित्व विश्लेषण</h4><div class="ps-prev-dw-lines-visible">आपका मूल स्वभाव, स्वभाव और वह दृष्टिकोण जिससे आप हर फ़ैसले पर विचार करते हैं। दूसरे आपको कैसे देखते हैं बनाम आप अंदर से वास्तव में कौन हैं।</div></div>' +
       '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' अनलॉक — <s>₹1999</s> ₹999</div>' +
     '</div>';
     // Favorable areas callout (Hindi)
@@ -1256,57 +1236,14 @@ function renderTeaser(t){
       basisHtml += '<div class="ps-astro-explain">' + explainSentence + '</div>';
       basisHtml += '</div>';
       var deityImgHtml = DEITY_IMG[ac.key] ? '<img class="ps-deity-img" src="'+DEITY_IMG[ac.key]+'" alt="'+(DEITY_ALT_HI[ac.key]||'')+'" loading="lazy">' : '';
-
-      // Career section: show full free reading instead of locked content
-      if(ac.key === 'career' && t.career_reading){
-        var cr = t.career_reading;
-        var arch = cr.archetype || {};
-        var careerBody = '';
-        careerBody += '<div class="ps-prev-curiosity" style="font-size:14px;line-height:1.6;margin-bottom:14px">' + (cr.direction || '') + '</div>';
-        if(arch.name){
-          careerBody += '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(201,163,78,.06);border:1px solid rgba(201,163,78,.15);border-radius:10px;margin-bottom:14px">';
-          careerBody += '<span style="font-size:28px">' + (arch.emoji || '') + '</span>';
-          careerBody += '<div><div style="font-weight:700;font-size:14px;color:var(--phead)">' + arch.name + '</div>';
-          if(arch.tagline) careerBody += '<div style="font-size:12px;color:var(--pgold);font-weight:600">' + arch.tagline + '</div>';
-          if(arch.body) careerBody += '<div style="font-size:12.5px;color:var(--pmuted);margin-top:3px;line-height:1.5">' + arch.body + '</div>';
-          careerBody += '</div></div>';
-        }
-        if(cr.means) careerBody += '<div style="padding:10px 14px;background:rgba(201,163,78,.06);border-radius:8px;border-left:3px solid var(--pgold);font-size:13px;color:var(--pmuted);line-height:1.5;margin-bottom:14px">' + cr.means + '</div>';
-        careerBody += basisHtml;
-        var doItems = cr.do || [], watchItems = cr.watch_items || [];
-        if(doItems.length || watchItems.length){
-          careerBody += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">';
-          if(doItems.length){
-            careerBody += '<div style="background:rgba(62,125,90,.06);border-radius:10px;padding:12px 14px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--pgreen);margin-bottom:8px">✓ करें</div><ul style="list-style:none;padding:0;margin:0;font-size:12.5px;color:var(--pmuted);line-height:1.5">';
-            doItems.forEach(function(d){ careerBody += '<li style="padding:4px 0">' + d + '</li>'; });
-            careerBody += '</ul></div>';
-          }
-          if(watchItems.length){
-            careerBody += '<div style="background:rgba(180,87,43,.06);border-radius:10px;padding:12px 14px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--pterra);margin-bottom:8px">⚠ ध्यान रखें</div><ul style="list-style:none;padding:0;margin:0;font-size:12.5px;color:var(--pmuted);line-height:1.5">';
-            watchItems.forEach(function(w){ careerBody += '<li style="padding:4px 0">' + w + '</li>'; });
-            careerBody += '</ul></div>';
-          }
-          careerBody += '</div>';
-        }
-        if(cr.reflect) careerBody += '<div style="padding:14px 16px;background:#FAF6ED;border:1px dashed rgba(201,163,78,.3);border-radius:10px;text-align:center;margin-bottom:14px"><div style="font-family:var(--disp);font-style:italic;font-size:14px;color:var(--phead);line-height:1.4;margin-bottom:4px">"' + cr.reflect + '"</div><div style="font-size:10px;color:var(--pmuted);text-transform:uppercase;font-weight:600">आपकी कुंडली से एक सवाल</div></div>';
-        if(cr.balance) careerBody += '<div style="font-size:13px;color:var(--pmuted);line-height:1.5;padding:10px 14px;background:rgba(201,163,78,.04);border-radius:8px;margin-bottom:14px">' + cr.balance + '</div>';
-        prevHtml += '<div class="ps-prev">' +
-          deityImgHtml +
-          '<div class="ps-prev-eyebrow" style="color:var(--pgreen)">खंड '+ac.num+' — मुफ़्त रीडिंग</div>' +
-          '<div class="ps-prev-title">'+ac.title+'</div>' +
-          careerBody +
-          '<div class="ps-prev-unlock" onclick="startPayment()" style="background:rgba(62,125,90,.08);border-color:var(--pgreen);color:var(--pgreen)">✓ करियर खंड — आपके लिए मुफ़्त। <b>सभी 10 खंड पाएं — <s>₹1999</s> ₹999</b></div>' +
-        '</div>';
-      } else {
-        prevHtml += '<div class="ps-prev">' +
-          deityImgHtml +
-          '<div class="ps-prev-eyebrow">खंड '+ac.num+'</div>' +
-          '<div class="ps-prev-title">'+ac.title+'</div>' +
-          (curiosityText ? '<div class="ps-prev-curiosity">'+curiosityText+'</div>' : '') +
-          basisHtml +
-          '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' सटीक तारीखें, क्या करें-क्या न करें और उपाय — <s>₹1999</s> ₹999</div>' +
-        '</div>';
-      }
+      prevHtml += '<div class="ps-prev">' +
+        deityImgHtml +
+        '<div class="ps-prev-eyebrow">खंड '+ac.num+'</div>' +
+        '<div class="ps-prev-title">'+ac.title+'</div>' +
+        (curiosityText ? '<div class="ps-prev-curiosity">'+curiosityText+'</div>' : '') +
+        basisHtml +
+        '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' सटीक तारीखें, क्या करें-क्या न करें और उपाय — <s>₹1999</s> ₹999</div>' +
+      '</div>';
     });
     prevHtml += '<div class="ps-prev-also"><div class="ps-prev-also-head">आपकी रिपोर्ट में यह भी शामिल है:</div>' +
       '<div class="ps-prev-also-grid">' +
@@ -1495,7 +1432,7 @@ document.getElementById('stickyBtn').addEventListener('click', function(e){
   function render(){
     if(!items.length){list.classList.remove('open');list.innerHTML='';return;}
     list.innerHTML=items.map(function(c,i){
-      return '<div class="ci'+(i===active?' active':'')+'" data-i="'+i+'">'+c.name+' <small>'+c.country+'</small></div>';
+      return '<div class="ci'+(i===active?' active':'')+'" data-i="'+i+'">'+c.name+' <small>'+(c.region||c.country)+'</small></div>';
     }).join('');
     list.classList.add('open');
   }
