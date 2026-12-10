@@ -17,7 +17,6 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
-from starlette.concurrency import run_in_threadpool
 
 import db_v2
 import mulank_content
@@ -191,24 +190,6 @@ def mulank_verify(body: dict, background_tasks: BackgroundTasks):
     return {"ok": out["status"] == "paid", "status": out["status"], "report_id": out["report_id"]}
 
 
-def _mulank_webhook_sync(ent, oid, pid, event):
-    """Blocking DB half of the webhook; run in a worker thread. None = nothing to do; a dict without "deliver" = early response."""
-    conn = db_v2.get_conn()
-    try:
-        try:
-            out = mp.settle(conn, ent, order_id=oid, payment_id=pid,
-                            event_id=payments.event_id_of(event), event_type="payment.captured")
-        except mp.MulankPaymentError as e:
-            conn.rollback()
-            if e.code == "order_not_found":     # not a Mulank order: the shared webhook's job
-                return None
-            logger.error("[mulank] webhook rejected code=%s", e.code)
-            return {"ok": False, "error": e.code}   # 200 so Razorpay does not retry a bad payment forever
-    finally:
-        conn.close()
-    return out
-
-
 @router.post("/api/mulank/webhook")
 async def mulank_webhook(request: Request, background_tasks: BackgroundTasks):
     import api
@@ -228,11 +209,19 @@ async def mulank_webhook(request: Request, background_tasks: BackgroundTasks):
     oid, pid = ent.get("order_id") or "", ent.get("id") or ""
     if not (oid and pid):
         return {"ok": True}
-    out = await run_in_threadpool(_mulank_webhook_sync, ent, oid, pid, event)
-    if out is None:
-        return {"ok": True}
-    if "deliver" not in out:
-        return out
+    conn = db_v2.get_conn()
+    try:
+        try:
+            out = mp.settle(conn, ent, order_id=oid, payment_id=pid,
+                            event_id=payments.event_id_of(event), event_type="payment.captured")
+        except mp.MulankPaymentError as e:
+            conn.rollback()
+            if e.code == "order_not_found":     # not a Mulank order: the shared webhook's job
+                return {"ok": True}
+            logger.error("[mulank] webhook rejected code=%s", e.code)
+            return {"ok": False, "error": e.code}   # 200 so Razorpay does not retry a bad payment forever
+    finally:
+        conn.close()
     if out["deliver"]:
         FULFIL(out["report_id"], background_tasks)
     return {"ok": True}

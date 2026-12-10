@@ -111,18 +111,8 @@ class MySQLConn:
         return False
 
 
-def env_seconds(name, default):
-    """Timeout from env: default unless it is a positive whole number (0/negative/huge/'abc' must not break connects)."""
-    try:
-        v = int(os.getenv(name) or default)
-    except ValueError:
-        return default
-    return v if 0 < v <= 3600 else default    # out of range (0, negative, huge) -> default
-
-
 def _mysql_connect() -> MySQLConn:
     import pymysql
-    t = env_seconds("DB_TIMEOUT_S", 15)
     conn = pymysql.connect(
         host=os.environ["DB_HOST"],
         port=int(os.getenv("DB_PORT", "3306")),
@@ -131,7 +121,7 @@ def _mysql_connect() -> MySQLConn:
         database=os.environ["DB_NAME"],
         charset="utf8mb4",
         autocommit=False,
-        connect_timeout=t, read_timeout=t, write_timeout=t,
+        connect_timeout=10,
     )
     return MySQLConn(conn)
 
