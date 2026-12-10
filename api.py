@@ -28,7 +28,6 @@ except ImportError:
 import dbcompat
 from datetime import datetime, timedelta
 from fastapi import FastAPI, HTTPException, Request, BackgroundTasks
-from starlette.concurrency import run_in_threadpool
 from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
                                PlainTextResponse, RedirectResponse, Response)
 from pydantic import BaseModel, Field, field_validator
@@ -457,10 +456,7 @@ def rzp_client():
         if not (RZP_KEY and RZP_SECRET):
             raise HTTPException(503, "Payment not configured")
         import razorpay
-        c = razorpay.Client(auth=(RZP_KEY, RZP_SECRET))
-        _orig, _t = c.session.request, dbcompat.env_seconds("RZP_TIMEOUT_S", 10)
-        c.session.request = lambda *a, **k: _orig(*a, **{"timeout": _t, **k})
-        _rzp = c    # cache only after the timeout is installed
+        _rzp = razorpay.Client(auth=(RZP_KEY, RZP_SECRET))
     return _rzp
 
 # ----------------------------------------------------------------- storage
@@ -1600,7 +1596,7 @@ def healthz_db():
     now = datetime.utcnow().isoformat()
     try:
         # (1) write on one connection; `with` commits and closes on exit.
-        with db() as c:
+        with _lock, db() as c:
             c.execute("""CREATE TABLE IF NOT EXISTS health_check(
                 token TEXT PRIMARY KEY, ts TEXT)""")
             c.execute("INSERT INTO health_check(token, ts) VALUES(?,?)", (token, now))
@@ -1618,7 +1614,7 @@ def healthz_db():
     finally:
         # (3) best-effort cleanup so the table stays tiny; never fails the probe.
         try:
-            with db() as c:
+            with _lock, db() as c:
                 c.execute("DELETE FROM health_check WHERE token=?", (token,))
         except Exception as e:
             logger.warning("healthz/db cleanup failed for %s: %s", token, e)
@@ -2356,8 +2352,25 @@ def _paid_product_problem(conn, rid: str, *, product, status, amount, currency, 
     return None
 
 
-def _webhook_capture_sync(event, ent, rid, eid, pay_phone, pay_email):
-    """Blocking DB half of the payment webhook; run in a worker thread. None = nothing to deliver/exit early."""
+@app.post("/api/webhook")
+async def razorpay_webhook(request: Request, background_tasks: BackgroundTasks):
+    body = await request.body()
+    sig = request.headers.get("X-Razorpay-Signature", "")
+    if not RZP_WEBHOOK_SECRET:
+        raise HTTPException(503, "webhook secret not configured")
+    expected = hmac.new(RZP_WEBHOOK_SECRET.encode(), body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        raise HTTPException(400, "bad signature")
+    event = json.loads(body)
+    if event.get("event") != "payment.captured":
+        return {"ok": True}
+    ent = event["payload"]["payment"]["entity"]
+    rid = (ent.get("notes") or {}).get("report_id")
+    if not rid:
+        return {"ok": True}
+    eid = payments.event_id_of(event)
+    pay_phone = ent.get("contact") or ""       # Razorpay's PAYMENT contact
+    pay_email = ent.get("email") or ""
     conn = db_v2.get_conn()
     try:
         # A payment row needs a user (NOT NULL). The popup normally attached one at
@@ -2365,16 +2378,16 @@ def _webhook_capture_sync(event, ent, rid, eid, pay_phone, pay_email):
         # contact so capture can record. Delivery still goes to the popup number ONLY.
         urec = db_v2.get_report(conn, rid)
         if not urec:
-            return None
+            return {"ok": True}
         if _is_mulank_report(urec):          # verified by /api/mulank/webhook, never by notes.report_id
             logger.warning("[webhook] ignored a payment event for a Mulank report")
-            return None
+            return {"ok": True}
         if urec.get("product") in _PAYMENT_GUARDED_PRICES:
             bad = _paid_product_problem(conn, rid, product=urec.get("product"), status=ent.get("status"), amount=ent.get("amount"),
                                         currency=ent.get("currency"), order_id=ent.get("order_id"))
             if bad:                          # 200 so Razorpay does not retry forever; the reason is logged for the owner
                 logger.error("[webhook] %s payment %s NOT applied to %s: %s", urec.get("product"), ent.get("id"), rid, bad)
-                return None
+                return {"ok": True}
         # Delivery number = the popup user attached at ORDER. Read it BEFORE any orphan
         # fallback, so a Razorpay-sourced user can NEVER leak into WhatsApp delivery (§1).
         popup_phone = reports_v2.user_phone(conn, urec.get("user_id"))
@@ -2398,32 +2411,6 @@ def _webhook_capture_sync(event, ent, rid, eid, pay_phone, pay_email):
         conn.commit()
     finally:
         conn.close()
-    return should_deliver, popup_phone
-
-
-@app.post("/api/webhook")
-async def razorpay_webhook(request: Request, background_tasks: BackgroundTasks):
-    body = await request.body()
-    sig = request.headers.get("X-Razorpay-Signature", "")
-    if not RZP_WEBHOOK_SECRET:
-        raise HTTPException(503, "webhook secret not configured")
-    expected = hmac.new(RZP_WEBHOOK_SECRET.encode(), body, hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, sig):
-        raise HTTPException(400, "bad signature")
-    event = json.loads(body)
-    if event.get("event") != "payment.captured":
-        return {"ok": True}
-    ent = event["payload"]["payment"]["entity"]
-    rid = (ent.get("notes") or {}).get("report_id")
-    if not rid:
-        return {"ok": True}
-    eid = payments.event_id_of(event)
-    pay_phone = ent.get("contact") or ""       # Razorpay's PAYMENT contact
-    pay_email = ent.get("email") or ""
-    res = await run_in_threadpool(_webhook_capture_sync, event, ent, rid, eid, pay_phone, pay_email)
-    if res is None:
-        return {"ok": True}
-    should_deliver, popup_phone = res
     if should_deliver:
         _deliver_paid_report(rid, popup_phone=popup_phone, pay_phone=pay_phone,
                              pay_email=pay_email, background=background_tasks)
