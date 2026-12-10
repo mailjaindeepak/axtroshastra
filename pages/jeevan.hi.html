@@ -1495,7 +1495,7 @@ document.getElementById('stickyBtn').addEventListener('click', function(e){
   function render(){
     if(!items.length){list.classList.remove('open');list.innerHTML='';return;}
     list.innerHTML=items.map(function(c,i){
-      return '<div class="ci'+(i===active?' active':'')+'" data-i="'+i+'">'+c.name+' <small>'+c.country+'</small></div>';
+      return '<div class="ci'+(i===active?' active':'')+'" data-i="'+i+'">'+c.name+' <small>'+(c.region||c.country)+'</small></div>';
     }).join('');
     list.classList.add('open');
   }
