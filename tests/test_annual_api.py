@@ -53,8 +53,6 @@ def wired(monkeypatch):
     monkeypatch.setattr(api, "send_whatsapp_report",
                         lambda phone, rid, name, product="marriage":
                         events.append(("wa", rid, phone, product)))
-    monkeypatch.setattr(api, "send_whatsapp_text",
-                        lambda phone, rid, name: events.append(("text", rid, phone)))
     return events
 
 
@@ -218,33 +216,16 @@ def test_delivery_order_and_popup_number_only(client, wired):
     rid = _kundli(client, name="Delivery One")["report_id"]
     _pay(client, rid, "9988000321", "deliv")
     ev = [e for e in wired if e[1] == rid]
-    assert [e[0] for e in ev] == ["text", "invalidate", "pdf", "wa"]
+    assert [e[0] for e in ev] == ["invalidate", "pdf", "wa"]
     wa = next(e for e in ev if e[0] == "wa")
     assert wa[2] == "+919988000321" and wa[3] == "annual_report"
-    assert next(e for e in ev if e[0] == "text")[2] == "+919988000321"
     assert all(PAYER not in str(e) and "9999900001" not in str(e) for e in ev)
-
-
-def test_delivery_still_on_its_way(client, wired, monkeypatch):
-    monkeypatch.setattr(api, "DIWALI_STILL_COMING_S", 0.05)
-    monkeypatch.setattr(narrative, "generate_narrative", lambda p: time.sleep(0.4) or {})
-    rid = _kundli(client, name="Slow One")["report_id"]
-    _pay(client, rid, "9988000322", "slow")
-    assert [e[0] for e in wired if e[1] == rid] == ["text", "text", "invalidate", "pdf", "wa"]
-
-
-def test_delivery_fast_sends_no_nudge(client, wired, monkeypatch):
-    monkeypatch.setattr(api, "DIWALI_STILL_COMING_S", 0.3)
-    rid = _kundli(client, name="Fast One")["report_id"]
-    _pay(client, rid, "9988000323", "fast")
-    time.sleep(0.5)
-    assert [e[0] for e in wired if e[1] == rid].count("text") == 1
 
 
 @pytest.mark.parametrize("cached,phone", [(True, "9988000324"), (False, "9988000325")])
 def test_real_send_functions_call_the_whatsapp_sender(client, monkeypatch, cached, phone):
-    """The real send functions through the real paid path hand every message to
-    whatsapp_sender.send_whatsapp, popup number only; pdf_url only when a PDF is cached."""
+    """The real send function through the real paid path hands the one message to
+    whatsapp_sender.send_whatsapp, popup number only, with the 4 template params."""
     calls = []
     monkeypatch.setattr(whatsapp_sender, "send_whatsapp",
                         lambda to, **kw: calls.append((to, kw)) or False)
@@ -257,7 +238,7 @@ def test_real_send_functions_call_the_whatsapp_sender(client, monkeypatch, cache
     _pay(client, rid, phone, "wa" + str(cached))
     assert calls, "no WhatsApp handed to the sender"
     assert all(to == "+91" + phone for to, _ in calls), calls
-    assert (calls[-1][1]["pdf_url"] == f"https://axtroshastra.example/report/{rid}.pdf") == cached
+    assert len(calls) == 1 and calls[0][1]["params"][3] == f"https://axtroshastra.example/report/{rid}.pdf"
 
 
 # ------------------------------------------------------------------ (6) report chrome

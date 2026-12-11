@@ -65,6 +65,10 @@ product. A new product follows it by default:
 
 - The popup is where we capture contact details — *before* payment, not after.
   Its phone number is what WhatsApp delivery actually uses (`tests/test_contact_capture.py`).
+- WhatsApp is sent by `whatsapp_sender.py` through AiSensy template `report_message`
+  (params: name, amount, view URL, PDF URL). It needs `AISENSY_API_KEY` + `AISENSY_CAMPAIGN`,
+  which the owner sets with `eb setenv`; unset = quiet skip. Configured-but-failed writes
+  dash_delivery status `failed`; success writes `sent` with the AiSensy message id.
 - **WhatsApp delivery always goes to that popup number, never to Razorpay's own
   payment-contact number** — confirmed in code: `phone = rec.get("user_phone") or
   pay_phone` (`api.py:1214`) explicitly prefers the popup number and only falls back

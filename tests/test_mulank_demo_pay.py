@@ -179,7 +179,7 @@ def mulank_tracking_run(rid):
 
 def test_a_demo_unlock_never_messages_the_number_on_the_report_but_a_real_payment_does(client, rz, eligible, monkeypatch):
     sent = []
-    monkeypatch.setattr(whatsapp_sender, "send_whatsapp", lambda phone, *, text=None, pdf_url=None, rid=None: sent.append((phone, text)) or True)
+    monkeypatch.setattr(whatsapp_sender, "send_whatsapp", lambda phone, *, params=None, **kw: sent.append((phone, f"{kw.get('name')} {params[2]}")) or True)
     monkeypatch.setattr(pdfgen, "get_cached", lambda rid: b"%PDF-1.4 cached")     # skip rendering: this test is about the message
     monkeypatch.setattr(api, "PUBLIC_BASE_URL", "https://example.test")
     demo, _ = _lead(client)

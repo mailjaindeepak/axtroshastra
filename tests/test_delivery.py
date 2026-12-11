@@ -21,54 +21,48 @@ def _spy(monkeypatch, result=False):
     return calls
 
 
-def test_report_send_passes_link_and_pdf_url_when_pdf_cached(client, monkeypatch):
+def test_report_send_passes_the_four_template_params(client, monkeypatch):
     calls = _spy(monkeypatch)
-    monkeypatch.setattr(api.pdfgen, "get_cached", lambda rid: b"%PDF-1.4 fake")
     api.send_whatsapp_report("+919812340071", "rid_wa_1", "Asha", "marriage")
     assert len(calls) == 1
     to, kw = calls[0]
     assert to == "+919812340071" and kw["rid"] == "rid_wa_1"
-    assert kw["pdf_url"] == f"{BASE}/report/rid_wa_1.pdf"
-    assert f"{BASE}/report/rid_wa_1" in kw["text"] and "Asha" in kw["text"]
+    # no payment row for this report: amount is '0'
+    assert kw["params"] == ["Asha", "0", f"{BASE}/report/rid_wa_1", f"{BASE}/report/rid_wa_1.pdf"]
 
 
-def test_report_send_has_no_pdf_url_when_pdf_not_ready(client, monkeypatch):
+def test_phone_without_plus_gets_91_and_last_ten_digits(client, monkeypatch):
     calls = _spy(monkeypatch)
-    monkeypatch.setattr(api.pdfgen, "get_cached", lambda rid: None)
     api.send_whatsapp_report("9812340072", "rid_wa_2", "Vikram", "marriage")
-    assert calls[0][0] == "+919812340072" and calls[0][1]["pdf_url"] is None
-
-
-def test_text_send_calls_sender_with_report_link(client, monkeypatch):
-    calls = _spy(monkeypatch)
-    api.send_whatsapp_text("9812340073", "rid_wa_3", "Asha")
-    assert len(calls) == 1 and f"{BASE}/report/rid_wa_3" in calls[0][1]["text"]
+    assert calls[0][0] == "+919812340072"
 
 
 def test_false_from_sender_is_a_quiet_skip(client, monkeypatch, caplog):
     _spy(monkeypatch, result=False)
-    monkeypatch.setattr(api, "_mark_sent", lambda rid: (_ for _ in ()).throw(AssertionError("marked sent")))
+    monkeypatch.delenv("AISENSY_API_KEY", raising=False)
+    monkeypatch.setattr(api, "_mark_sent", lambda *a: (_ for _ in ()).throw(AssertionError("marked sent")))
+    monkeypatch.setattr(api, "_mark_failed", lambda *a: (_ for _ in ()).throw(AssertionError("marked failed")))
     with caplog.at_level(logging.DEBUG):
         assert api.send_whatsapp_report("9812340074", "rid_wa_4", "Asha") is False
-        api.send_whatsapp_text("9812340074", "rid_wa_4", "Asha")
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
 def test_true_from_sender_marks_sent(client, monkeypatch):
     _spy(monkeypatch, result=True)
     marked = []
-    monkeypatch.setattr(api, "_mark_sent", marked.append)
+    monkeypatch.setattr(api, "_mark_sent", lambda rid, note="": marked.append(rid))
     assert api.send_whatsapp_report("9812340075", "rid_wa_5", "Asha") is True
     assert marked == ["rid_wa_5"]
 
 
-def test_real_noop_sender_returns_false_and_logs_once(caplog):
+def test_real_noop_sender_returns_false_and_logs_once(caplog, monkeypatch):
+    monkeypatch.delenv("AISENSY_API_KEY", raising=False)
     monkey_noted = whatsapp_sender._noted
     whatsapp_sender._noted = False
     try:
         with caplog.at_level(logging.DEBUG):
-            assert whatsapp_sender.send_whatsapp("+919812340076", text="x") is False
-            assert whatsapp_sender.send_whatsapp("+919812340076", text="x") is False
+            assert whatsapp_sender.send_whatsapp("+919812340076", params=["a", "0", "u", "p"]) is False
+            assert whatsapp_sender.send_whatsapp("+919812340076", params=["a", "0", "u", "p"]) is False
         msgs = [r for r in caplog.records if r.name == "whatsapp_sender"]
         assert len(msgs) == 1 and msgs[0].levelno == logging.INFO
     finally:
@@ -79,6 +73,7 @@ def test_paid_report_delivery_completes_without_sender(client, monkeypatch, capl
     """Paid report with the real no-op sender: PDF + email steps run, the sender is called
     for the popup number only, and nothing errors, retries or alerts."""
     sender_calls = []
+    monkeypatch.delenv("AISENSY_API_KEY", raising=False)
     real = whatsapp_sender.send_whatsapp
     monkeypatch.setattr(whatsapp_sender, "send_whatsapp",
                         lambda to, **kw: sender_calls.append(to) or real(to, **kw))
@@ -142,6 +137,7 @@ def test_resend_wa_reports_no_sender_configured(client, monkeypatch):
     monkeypatch.setattr(api, "_pregenerate_pdf_task", lambda rid: None)
     monkeypatch.setattr(api, "PUBLIC_BASE_URL", BASE)
     monkeypatch.setattr(api, "STATS_KEY", "test-stats-key")
+    monkeypatch.delenv("AISENSY_API_KEY", raising=False)
     real = api.get_report
     monkeypatch.setattr(api, "get_report", lambda r: {**real(r), "paid": True, "user_phone": "+919876500056"})
     r = client.post(f"/api/resend_wa/{rid}?key=test-stats-key")

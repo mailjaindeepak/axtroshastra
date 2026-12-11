@@ -78,7 +78,8 @@ def _ready(conn, rid: str, rec: dict, prepared: str) -> dict:
     name = (rec["payload"].get("name") or "").strip() or "there"
     link = f"{api.PUBLIC_BASE_URL}/en/numerology/report/{rid}"
     try:
-        sent = whatsapp_sender.send_whatsapp(rec["user_phone"], text=f"Namaste {name}! Your report is ready: {link}", rid=rid)
+        sent = whatsapp_sender.send_whatsapp(rec["user_phone"], rid=rid, name=name,
+                                             params=api._wa_params(rid, name, link, f"{link}.pdf"))
     except Exception as e:
         logger.error("[mulank] whatsapp delivery failed: %s", e.__class__.__name__)
         return state
