@@ -76,6 +76,8 @@ Served through `_serve_page_with_nav` (analytics, nav, footer injected centrally
 - Funnel events (exactly as Vastu Career, the shared contract in the code; CLAUDE.md §9): on first form `focusin` (once) `gtag('event','form_start',{method:'relationship_harmony'})` and `fbq('trackCustom','FormStart')`; after the create call `fbq('track','Lead',{},{eventID:RID})` and `gtag('event','generate_lead',{method:'relationship_harmony_preview'})`; on checkout open `fbq('track','InitiateCheckout',{value:299,currency:'INR'})` and `gtag('event','begin_checkout',{currency:'INR',value:299})`; after verified payment (not for a free pass) `fbq('track','Purchase',{value:299,currency:'INR'},{eventID:RID})` and `gtag('event','purchase',{transaction_id:RID,currency:'INR',value:299})`. The page source must contain the literal `fbq('track','Lead'` and `fbq('init'`, and the standard analytics block (GA4, Meta Pixel, Clarity) in the head.
 - Never send a name, date of birth, report text or raw phone number to a third party.
 
+- Buttons (owner, 2 Dec 2026): the floating bar and the page-end button both read 'Check My Bedroom Vastu'; the bar is at most 420 px wide, centred. Once a preview is open, tapping the bar opens payment; only page four's button names the price. This replaces the earlier 'Unlock my Full Report for Rs. 299' bar text.
+
 ## 6. Reviews (owner text, rephrased; no em-dashes)
 1. "We had a rough patch. Fights happen, but getting back to normal was taking us too long. I found this report by chance and tried a few of the changes it listed, and it really helped us." Mannat Kohli, 29.
 2. "Good report. It gives the reasoning behind every suggestion, so it doesn't feel like random rules." Raghav Saxena, 33.
