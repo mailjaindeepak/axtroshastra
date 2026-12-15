@@ -31,11 +31,11 @@ test('offer timer does not reset to 30:00 on refresh', async ({ page }) => {
   expect(secs(after)).toBeLessThanOrEqual(secs(before) + 1); // moved forward in time
 });
 
-test('compat keeps the ₹999 -> ₹249 cut on the sticky bar', async ({ page }) => {
+test('compat keeps the ₹999 -> ₹499 cut on the sticky bar', async ({ page }) => {
   await page.goto('/en/compatibility');
   const l2 = page.locator('.sticky .l2');
   await expect(l2).toContainText('₹999');
-  await expect(l2).toContainText('₹249');
+  await expect(l2).toContainText('₹499');
 });
 
 // Annual Report: before the preview the sticky bar has no price and no countdown (the struck price appears on its button only after the preview; see annual.spec.js).

@@ -421,13 +421,13 @@ import demo_guard
 DEMO_MODE = demo_guard.enforce(os.getenv("DEMO_MODE") == "1")   # forced OFF when this looks like production (live key, public URL, Elastic Beanstalk...)
 STATS_KEY = os.getenv("STATS_KEY", "")    # gates /api/stats and /api/make_pass admin routes
 PRICE_PAISE = 49900                       # ₹499 — server-side only, never trust client
-MILAN_PRICE_PAISE = 24900                 # ₹249 — milan landing price (/milan and /match funnels)
+MILAN_PRICE_PAISE = 49900                 # ₹499 (MRP ₹999) — milan landing price (/milan and /match funnels) (owner, 15 Dec 2026)
 CAREER_INTEL_PRICE_PAISE = 49900          # ₹499 — Career Intelligence report
 CAREER_INTEL_V2_PRICE_PAISE = 49900       # ₹499 — Career Intelligence v2
 VYAPAR_PRICE_PAISE = 19900                # ₹199 — Business Growth (vyapar)
 _MILAN_VARIANTS = ("/milan", "/match", "/en/compatibility", "/hi/compatibility")
 MARRIAGE_V4_PRICE_PAISE = 19900           # ₹199 — marriage-v4 price variant
-MARRIAGE_V2_PRICE_PAISE = 9900            # ₹99 (MRP ₹499) — marriage-v2 price variant, EN + HI (owner, 10 Dec 2026)
+MARRIAGE_V2_PRICE_PAISE = 49900           # ₹499 (MRP ₹999) — marriage-v2, EN + HI (owner, 15 Dec 2026)
 LIFE_BLUEPRINT_PRICE_PAISE = 99900        # ₹999 — Life Blueprint only
 IQ_TEST_PRICE_PAISE = 4900                # ₹49 — IQ Test report
 DIWALI_PRICE_PAISE = 29900                # ₹299 — Diwali Wealth & Prosperity Report (by product, never by variant)
