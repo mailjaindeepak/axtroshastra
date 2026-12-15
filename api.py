@@ -2330,9 +2330,10 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
         # into the report body so the server-side CAPI Purchase can attribute the
         # click. li_fat_id and twclid come from cookies so they work on every
         # funnel page with no checkout edits.
+        capi_ctx = _capi_request_ctx(request)
         try:
-            reports_v2.store_attribution(
-                conn, rid, fbc=body.fbc, fbp=body.fbp,
+            reports_v2.store_attribution(   # the page sends fbc/fbp; fall back to the cookies if it did not
+                conn, rid, fbc=body.fbc or capi_ctx.get("fbc"), fbp=body.fbp or capi_ctx.get("fbp"),
                 ua=request.headers.get("user-agent", ""),
                 ip=(request.headers.get("x-forwarded-for", "").split(",")[0].strip()
                     or (request.client.host if request.client else "")),
@@ -2356,7 +2357,6 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
         _identify_visitor(conn, request, uid)   # popup funnels attach the user here at order
 
         tok = (body.pass_token or "").strip()
-        capi_ctx = _capi_request_ctx(request)
         if not tok:   # a free-pass unlock is a tester, not a shopper: no AddToCart / InitiateCheckout
             background_tasks.add_task(_meta_capi_task, "AddToCart", rid, capi_ctx)   # popup confirmed, unlock tapped
         if tok:
