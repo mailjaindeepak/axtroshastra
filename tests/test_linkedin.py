@@ -269,7 +269,7 @@ def test_missing_click_id_is_not_stored(client):
 # ------------------------------------------------ the bridge's one dependency
 
 FUNNEL_EVENTS = ("fbq('track','Lead'",
-                 "fbq('track','InitiateCheckout')",
+                 "fbq('track','InitiateCheckout'",
                  "fbq('track','Purchase'")
 
 PAGES_ROOT = os.path.join(

@@ -643,7 +643,7 @@ fbq('track', 'PageView');
   window._vcFormStarted=false;
   f.addEventListener('focusin',function(){ if(window._vcFormStarted) return; window._vcFormStarted=true; if(window.gtag) gtag('event','form_start',{method:'vastu_career'}); if(window.fbq) fbq('trackCustom','FormStart'); });
   function trackLead(){ try{ if(window.fbq) fbq('track','Lead',{},{eventID:RID}); if(window.gtag) gtag('event','generate_lead',{method:'vastu_career_preview'}); }catch(e){} }
-  function trackCheckout(){ try{ if(window.fbq) fbq('track','InitiateCheckout',{value:PRICE,currency:'INR'}); if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:PRICE}); }catch(e){} }
+  function trackCheckout(){ try{ if(window.fbq) fbq('track','InitiateCheckout',{value:PRICE,currency:'INR'},{eventID:RID}); if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:PRICE}); }catch(e){} }
   function trackPurchase(){ try{ if(window.fbq) fbq('track','Purchase',{value:PRICE,currency:'INR'},{eventID:RID}); if(window.gtag) gtag('event','purchase',{transaction_id:RID,currency:'INR',value:PRICE}); }catch(e){} }
 
   /* ---------- the preview, drawn from the real computed teaser (free data only; the rest stays locked on the server) ---------- */

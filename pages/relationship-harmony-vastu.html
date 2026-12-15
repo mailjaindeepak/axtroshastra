@@ -647,7 +647,7 @@ fbq('track', 'PageView');
   window._rhFormStarted=false;
   f.addEventListener('focusin',function(){ if(window._rhFormStarted) return; window._rhFormStarted=true; if(window.gtag) gtag('event','form_start',{method:'relationship_harmony'}); if(window.fbq) fbq('trackCustom','FormStart'); });
   function trackLead(){ try{ if(window.fbq) fbq('track','Lead',{},{eventID:RID}); if(window.gtag) gtag('event','generate_lead',{method:'relationship_harmony_preview'}); }catch(e){} }
-  function trackCheckout(){ try{ if(window.fbq) fbq('track','InitiateCheckout',{value:PRICE,currency:'INR'}); if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:PRICE}); }catch(e){} }
+  function trackCheckout(){ try{ if(window.fbq) fbq('track','InitiateCheckout',{value:PRICE,currency:'INR'},{eventID:RID}); if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:PRICE}); }catch(e){} }
   function trackPurchase(){ try{ if(window.fbq) fbq('track','Purchase',{value:PRICE,currency:'INR'},{eventID:RID}); if(window.gtag) gtag('event','purchase',{transaction_id:RID,currency:'INR',value:PRICE}); }catch(e){} }
 
   /* ---------- the four-page preview, drawn from the real teaser (free data only) ---------- */

@@ -40,6 +40,11 @@ ACTIVATION (owner's step — set these on Elastic Beanstalk)
                                 across them on eventId. See docs/linkedin_ads.md.
     OAIQ_CAPI_TOKEN     OpenAI Ads Manager -> Tools -> Conversions -> (data
                         source) -> Conversions API -> API Key. Dormant until set.
+    META_CAPI_TOKEN_IN Same, for the axtroshastra.in pixel. Without it .in events are skipped.
+    META_SEND_DOB      "1" also sends the hashed date of birth. Off by default: the privacy
+                       policy says birth details are not sent to advertising platforms.
+    META_TEST_EVENT_CODE  Optional. While set, Meta events go to Events Manager ->
+                       Test Events only (use the code shown there). Unset it for live.
     (Optional overrides: META_PIXEL_ID, GA4_MEASUREMENT_ID, META_API_VERSION,
      LINKEDIN_API_VERSION, OAIQ_PIXEL_ID — they default to the site's live IDs.)
 
@@ -56,6 +61,7 @@ import json
 import time
 import hashlib
 import logging
+import unicodedata
 import urllib.request
 import urllib.parse
 import urllib.error
@@ -64,7 +70,13 @@ logger = logging.getLogger("uvicorn.error")
 
 META_PIXEL_ID = os.getenv("META_PIXEL_ID", "1133766182500475")
 META_CAPI_TOKEN = os.getenv("META_CAPI_TOKEN", "")
-META_API_VERSION = os.getenv("META_API_VERSION", "v19.0")
+# axtroshastra.in has its own pixel (api._pixel_by_domain) and so needs its own token.
+META_PIXEL_ID_IN = os.getenv("META_PIXEL_ID_IN", "4575834769362738")
+META_CAPI_TOKEN_IN = os.getenv("META_CAPI_TOKEN_IN", "")
+# Date of birth is NOT sent to Meta unless this is "1". The privacy policy (section 6) says birth
+# details are not sent to advertising platforms: change the policy first, then set this.
+META_SEND_DOB = os.getenv("META_SEND_DOB", "0").strip() == "1"
+META_API_VERSION = os.getenv("META_API_VERSION", "v23.0")
 GA4_MEASUREMENT_ID = os.getenv("GA4_MEASUREMENT_ID", "G-NKRQM1HJ97")
 GA4_API_SECRET = os.getenv("GA4_API_SECRET", "")
 LINKEDIN_CAPI_TOKEN = os.getenv("LINKEDIN_CAPI_TOKEN", "")
@@ -82,10 +94,28 @@ PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "https://www.axtroshastra.com").r
 _TIMEOUT = 5   # seconds; a slow ad-network call must never hold a request
 
 
+def meta_site(host) -> str:
+    """'in' for axtroshastra.in (and subdomains), else 'com' - same rule as api._pixel_by_domain."""
+    h = (host or "").split(":")[0].strip().lower()
+    return "in" if h == "axtroshastra.in" or h.endswith(".axtroshastra.in") else "com"
+
+
+def meta_dest(site=None):
+    """(pixel id, token) for a site. A .in event with no .in token gets an empty token, so it is
+    skipped: it must never be sent to the .com dataset instead."""
+    if site == "in":
+        return META_PIXEL_ID_IN, META_CAPI_TOKEN_IN
+    return META_PIXEL_ID, META_CAPI_TOKEN
+
+
+def meta_enabled() -> bool:
+    return bool(META_CAPI_TOKEN or META_CAPI_TOKEN_IN)
+
+
 def enabled() -> bool:
     """True if at least one destination is configured. Cheap gate so callers
     (and tests) can skip work entirely when the feature is dormant."""
-    return bool(META_CAPI_TOKEN or GA4_API_SECRET or LINKEDIN_CAPI_TOKEN
+    return bool(meta_enabled() or GA4_API_SECRET or LINKEDIN_CAPI_TOKEN
                 or OAIQ_CAPI_TOKEN or X_PIXEL_TOKEN)
 
 
@@ -114,45 +144,112 @@ def _post_json(url: str, payload: dict, headers: dict = None):
         return resp.status, resp.read().decode("utf-8", "replace")
 
 
-def _meta_purchase(rid, value, currency, phone, email,
-                   fbc=None, fbp=None, client_user_agent=None,
-                   client_ip_address=None, source_url=None):
-    if not META_CAPI_TOKEN:
+META_EVENTS = ("ViewContent", "AddToCart", "InitiateCheckout", "Purchase")
+
+
+def _norm_first_name(name: str):
+    """Meta `fn`: the first word, lower-cased, with punctuation removed. Unicode letters are kept,
+    so a Devanagari name hashes as typed (Meta asks for UTF-8). Returns None when nothing is left."""
+    first = (name or "").strip().split()[0] if (name or "").strip() else ""
+    # keep letters, digits AND combining marks: Devanagari matras (category M*) are not
+    # isalnum(), and dropping them would hash "आशा" as "आश" and never match
+    first = "".join(ch for ch in first
+                    if unicodedata.category(ch)[0] in ("L", "N", "M")).lower()
+    return first or None
+
+
+def _norm_dob(dob: str):
+    """Meta `db`: YYYYMMDD. Accepts the YYYY-MM-DD the funnel forms send; anything else -> None."""
+    digits = "".join(ch for ch in (dob or "") if ch.isdigit())
+    return digits if len(digits) == 8 and digits[:2] in ("19", "20") else None
+
+
+def _norm_gender(gender: str):
+    """Meta `ge`: 'm' or 'f'. Anything else (empty, 'other') -> None, never a guess."""
+    g = (gender or "").strip().lower()
+    return {"male": "m", "m": "m", "female": "f", "f": "f"}.get(g)
+
+
+def meta_user_data(phone=None, email=None, first_name=None, dob=None, gender=None,
+                   fbc=None, fbp=None, client_user_agent=None, client_ip_address=None) -> dict:
+    """Build Meta CAPI `user_data`. PII (ph/em/fn/db/ge) is normalised then SHA-256 hashed;
+    client_user_agent, client_ip_address, fbc and fbp are sent as-is (Meta requires them
+    unhashed). Empty values are left out."""
+    ud = {}
+    for key, val in (("ph", _norm_phone(phone)), ("em", email),
+                     ("fn", _norm_first_name(first_name)), ("db", _norm_dob(dob) if META_SEND_DOB else None),
+                     ("ge", _norm_gender(gender))):
+        h = _sha256(val)
+        if h:
+            ud[key] = [h]
+    for key, val in (("fbc", fbc), ("fbp", fbp), ("client_user_agent", client_user_agent),
+                     ("client_ip_address", client_ip_address)):
+        if val:
+            ud[key] = val
+    return ud
+
+
+def send_meta_event(event_name, event_id, *, value=None, currency="INR", order_id=None,
+                    source_url=None, content_type="product", user_data=None,
+                    site=None):
+    """Send one event to Meta's Conversions API. Never raises; no-op without a token
+    for `site` (see meta_dest).
+
+    `event_id` is the dedup key: Meta keeps one event per (event_name, event_id), so the same
+    report id can be used for all four funnel events, and a repeat (a second "Unlock" tap, the
+    webhook and /api/verify both settling one payment) is counted once. Set META_TEST_EVENT_CODE
+    to route events to Events Manager -> Test Events while verifying; unset it for production."""
+    pixel_id, token = meta_dest(site)
+    if not token or event_name not in META_EVENTS:
         return
-    user_data = {}
-    ph = _sha256(_norm_phone(phone))
-    if ph:
-        user_data["ph"] = [ph]
-    em = _sha256(email)
-    if em:
-        user_data["em"] = [em]
-    if fbc:
-        user_data["fbc"] = fbc
-    if fbp:
-        user_data["fbp"] = fbp
-    if client_user_agent:
-        user_data["client_user_agent"] = client_user_agent
-    if client_ip_address:
-        user_data["client_ip_address"] = client_ip_address
+    custom = {"content_type": content_type, "currency": currency}
+    if value is not None:
+        custom["value"] = float(value)
+    if order_id:
+        custom["order_id"] = str(order_id)
     payload = {
         "data": [{
-            "event_name": "Purchase",
+            "event_name": event_name,
             "event_time": int(time.time()),
-            "event_id": rid,                       # dedup key vs the browser Pixel
+            "event_id": event_id,
             "action_source": "website",
-            "event_source_url": source_url or f"{PUBLIC_BASE_URL}/report/{rid}",
-            "user_data": user_data,
-            "custom_data": {"currency": currency, "value": float(value)},
+            "event_source_url": source_url or f"{PUBLIC_BASE_URL}/report/{event_id}",
+            "user_data": user_data or {},
+            "custom_data": custom,
         }],
     }
-    url = (f"https://graph.facebook.com/{META_API_VERSION}/{META_PIXEL_ID}/events"
-           f"?access_token={urllib.parse.quote(META_CAPI_TOKEN)}")
+    test_code = os.getenv("META_TEST_EVENT_CODE", "")
+    if test_code:
+        payload["test_event_code"] = test_code
+    url = f"https://graph.facebook.com/{META_API_VERSION}/{pixel_id}/events"
+    headers = {"Content-Type": "application/json",
+               "Authorization": f"Bearer {token}"}   # header, not ?access_token=, so it never lands in a URL log
     try:
-        status, body = _post_json(url, payload)
+        status, body = _post_json(url, payload, headers)
         if status >= 300:
-            logger.error("[capi] Meta purchase %s -> %s %s", rid, status, body[:300])
+            logger.error("[capi] Meta %s %s -> %s %s", event_name, event_id, status, body[:300])
+    except urllib.error.HTTPError as e:
+        detail = ""
+        try:
+            detail = e.read().decode("utf-8", "replace")[:400]   # Meta explains a 400 in the body
+        except Exception:
+            pass
+        logger.error("[capi] Meta %s %s -> %s %s", event_name, event_id, e.code, detail)
     except Exception as e:
-        logger.error("[capi] Meta purchase failed for %s: %s", rid, e)
+        logger.error("[capi] Meta %s failed for %s: %s", event_name, event_id, e)
+
+
+def _meta_purchase(rid, value, currency, phone, email,
+                   fbc=None, fbp=None, client_user_agent=None,
+                   client_ip_address=None, source_url=None,
+                   first_name=None, dob=None, gender=None, order_id=None, site=None):
+    send_meta_event(
+        "Purchase", rid, value=value, currency=currency, order_id=order_id,
+        source_url=source_url, site=site,
+        user_data=meta_user_data(phone=phone, email=email, first_name=first_name,
+                                 dob=dob, gender=gender, fbc=fbc, fbp=fbp,
+                                 client_user_agent=client_user_agent,
+                                 client_ip_address=client_ip_address))
 
 
 def _ga4_client_id(rid, ga_client_id):
@@ -338,7 +435,8 @@ def _x_purchase(rid, phone=None, email=None, twclid=None,
 def track_purchase(rid, value=499, currency="INR", phone=None, email=None,
                    ga_client_id=None, fbc=None, fbp=None,
                    client_user_agent=None, client_ip_address=None,
-                   li_fat_id=None, twclid=None, source_url=None):
+                   li_fat_id=None, twclid=None, source_url=None,
+                   first_name=None, dob=None, gender=None, order_id=None, site=None):
     """Fire a Purchase to Meta CAPI + GA4 MP + LinkedIn CAPI + OpenAI CAPI + X CAPI.
     No-op unless a secret is set. Never raises — safe to hand to a payment
     background task. Do NOT call for free-pass unlocks (no real revenue; the
@@ -359,7 +457,8 @@ def track_purchase(rid, value=499, currency="INR", phone=None, email=None,
                                fbc=fbc, fbp=fbp,
                                client_user_agent=client_user_agent,
                                client_ip_address=client_ip_address,
-                               source_url=source_url),
+                               source_url=source_url, first_name=first_name,
+                               dob=dob, gender=gender, order_id=order_id, site=site),
         lambda: _ga4_purchase(rid, value, currency, ga_client_id),
         lambda: _linkedin_purchase(rid, value, currency, email,
                                    li_fat_id=li_fat_id,

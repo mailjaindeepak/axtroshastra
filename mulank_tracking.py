@@ -49,7 +49,7 @@ def run(rid: str) -> bool:
             fbc=meta.get("_fbc"), fbp=meta.get("_fbp"),
             client_user_agent=meta.get("_ua"), client_ip_address=meta.get("_ip"),
             li_fat_id=meta.get("_li_fat_id"), twclid=meta.get("_twclid"),
-            source_url=source_url())
+            source_url=source_url(), **({"site": "in"} if meta.get("_site") == "in" else {}))
         return True
     except Exception as e:                      # a tracking problem must never touch the customer's report
         logger.error("[mulank] server purchase not sent: %s", e.__class__.__name__)

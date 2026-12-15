@@ -921,8 +921,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
       try{
         if(arguments[0] === 'track'){
           var id = CONV[arguments[1]];
-          /* 4th arg is Meta's {eventID: rid} on Lead/Purchase; undefined on
-             InitiateCheckout, which simply means that one is not deduped. */
+          /* 4th arg is Meta's {eventID: rid} on Lead/InitiateCheckout/Purchase. */
           if(id) fire(id, arguments[3] && arguments[3].eventID);
         }
       }catch(e){}
@@ -1743,7 +1742,7 @@ def _identify_visitor(conn, request, user_id):
 
 
 @app.post("/api/kundli")
-def create_kundli(inp: KundliIn, request: Request):
+def create_kundli(inp: KundliIn, request: Request, background_tasks: BackgroundTasks):
     if not captcha_ok(inp.captcha_token or "", ""):   # (#4)
         raise HTTPException(400, "captcha_failed")
     if inp.product == "diwali":                       # explicit errors, never a guessed default (§1)
@@ -1912,6 +1911,7 @@ def create_kundli(inp: KundliIn, request: Request):
         conn.commit()
     finally:
         conn.close()
+    background_tasks.add_task(_meta_capi_task, "ViewContent", rid, _capi_request_ctx(request))   # teaser shown
     return {"report_id": rid, "teaser": report["teaser"]}
 
 
@@ -1931,7 +1931,7 @@ class IqTestIn(BaseModel):
     variant: str | None = None
 
 @app.post("/api/iq-test")
-def create_iq_test(inp: IqTestIn, request: Request):
+def create_iq_test(inp: IqTestIn, request: Request, background_tasks: BackgroundTasks):
     if not captcha_ok(inp.captcha_token or "", ""):
         raise HTTPException(400, "captcha_failed")
     if not (16 <= inp.age <= 100):
@@ -1972,6 +1972,7 @@ def create_iq_test(inp: IqTestIn, request: Request):
             raise
         logger.warning("[demo] MySQL unavailable — storing IQ report %s in memory", rid)
         _demo_save(rid, report, inp.phone)
+    background_tasks.add_task(_meta_capi_task, "ViewContent", rid, _capi_request_ctx(request))   # teaser shown
     return {"report_id": rid, "teaser": report["teaser"]}
 
 
@@ -1994,7 +1995,7 @@ class RelationshipHarmonyIn(BaseModel):
 
 
 @app.post("/api/relationship-harmony")
-def create_relationship_harmony(inp: RelationshipHarmonyIn, request: Request):
+def create_relationship_harmony(inp: RelationshipHarmonyIn, request: Request, background_tasks: BackgroundTasks):
     """Validate, compute the FREE teaser, save the lead and report, return {report_id, teaser}.
     Modelled on /api/vastu-career. The report id is secrets.token_urlsafe(12): opaque, no personal data (it is also the
     private access link). The teaser carries free data only; the fixes, colours and home corner stay locked."""
@@ -2040,6 +2041,7 @@ def create_relationship_harmony(inp: RelationshipHarmonyIn, request: Request):
             raise
         logger.warning("[demo] MySQL unavailable — storing Relationship Harmony report %s in memory", rid)
         _demo_save(rid, report, phone)
+    background_tasks.add_task(_meta_capi_task, "ViewContent", rid, _capi_request_ctx(request))   # teaser shown
     return {"report_id": rid, "teaser": report["teaser"]}
 
 
@@ -2062,7 +2064,7 @@ class VastuCareerIn(BaseModel):
 
 
 @app.post("/api/vastu-career")
-def create_vastu_career(inp: VastuCareerIn, request: Request):
+def create_vastu_career(inp: VastuCareerIn, request: Request, background_tasks: BackgroundTasks):
     """Validate, compute the FREE teaser, save the lead and report, return {report_id, teaser}.
     Modelled on /api/iq-test. The report id is secrets.token_urlsafe(12): opaque, no personal data (it is also the
     private access link). The teaser carries free data only; the fixes and the five segment cards stay locked."""
@@ -2110,6 +2112,7 @@ def create_vastu_career(inp: VastuCareerIn, request: Request):
             raise
         logger.warning("[demo] MySQL unavailable — storing Vastu report %s in memory", rid)
         _demo_save(rid, report, phone)
+    background_tasks.add_task(_meta_capi_task, "ViewContent", rid, _capi_request_ctx(request))   # teaser shown
     return {"report_id": rid, "teaser": report["teaser"]}
 
 
@@ -2150,6 +2153,75 @@ def _deliver_annual_task(rid: str, wa_phone: str, name: str) -> None:
     _pregenerate_pdf_task(rid)
     if wa_phone:
         send_whatsapp_report(wa_phone, rid, name, "annual_report")
+
+
+def _capi_request_ctx(request) -> dict:
+    """Browser context for a Meta CAPI event, read while the request is still live (a
+    background task must not touch `request`). Never raises."""
+    try:
+        ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+              or (request.client.host if request.client else ""))
+        ref = request.headers.get("referer", "") or ""
+        fbc = request.cookies.get("_fbc", "")
+        if not fbc and "fbclid=" in ref:   # Pixel blocked/late: build fbc from the ad click id (Meta's documented format)
+            import urllib.parse
+            clid = urllib.parse.parse_qs(urllib.parse.urlsplit(ref).query).get("fbclid", [""])[0]
+            if clid:
+                fbc = f"fb.1.{int(time.time() * 1000)}.{clid}"
+        return {"ua": request.headers.get("user-agent", ""), "ip": ip,
+                "site": tracking.meta_site(request.headers.get("host")),
+                "fbc": fbc, "fbp": request.cookies.get("_fbp", ""),
+                # the funnel page the event happened on; clean_page_url drops a one-time ?pass= token
+                "source_url": clean_page_url(ref) if ref.startswith(("https://", "http://")) else ""}
+    except Exception:
+        return {}
+
+
+def _meta_capi_task(event_name: str, rid: str, ctx: dict | None = None, *,
+                    order_id: str | None = None) -> None:
+    """Background task: send one Meta Conversions API funnel event (ViewContent / AddToCart /
+    InitiateCheckout) for report `rid`. event_id = rid, so Meta counts each event once per
+    report however often the page retries. Value = the product's real price; match keys
+    (phone, email, first name, DOB, gender) come from the stored report and are hashed in
+    tracking.py. No-op unless the site's token is set. Never raises."""
+    if not tracking.meta_dest((ctx or {}).get("site"))[1]:
+        return
+    try:
+        conn = db_v2.get_conn()
+        try:
+            rec = reports_v2.read_report(conn, rid)
+            subj = reports_v2.first_subject(conn, rid) if rec else {}
+        finally:
+            conn.close()
+        if not rec:
+            return
+        meta = (rec.get("payload") or {}).get("meta") or {}
+        ctx = ctx or {}
+        tracking.send_meta_event(
+            event_name, rid, value=_order_amount_paise(rec) / 100, currency="INR",
+            order_id=order_id or rid, source_url=ctx.get("source_url") or None, site=ctx.get("site"),
+            user_data=tracking.meta_user_data(
+                phone=rec.get("user_phone") or "", email=meta.get("_email") or "",
+                first_name=subj.get("name") or meta.get("name") or meta.get("p1") or "",
+                dob=subj.get("dob") or (meta.get("_birth") or {}).get("dob") or "",
+                gender=subj.get("gender") or meta.get("_gender") or "",
+                fbc=ctx.get("fbc") or meta.get("_fbc"), fbp=ctx.get("fbp") or meta.get("_fbp"),
+                client_user_agent=ctx.get("ua") or meta.get("_ua"),
+                client_ip_address=ctx.get("ip") or meta.get("_ip")))
+    except Exception as e:
+        logger.error("[capi] %s failed for %s: %s", event_name, rid, e)
+
+
+def _capi_subject(rid: str) -> dict:
+    """{name, gender, dob} of the report's main person for the Purchase match keys; {} on any error."""
+    try:
+        conn = db_v2.get_conn()
+        try:
+            return reports_v2.first_subject(conn, rid)
+        finally:
+            conn.close()
+    except Exception:
+        return {}
 
 
 def _deliver_paid_report(rid: str, *, popup_phone: str = "", pay_phone: str = "",
@@ -2208,11 +2280,16 @@ def _deliver_paid_report(rid: str, *, popup_phone: str = "", pay_phone: str = ""
     # it against the client fire. NEVER for a free-pass unlock: that is not a sale
     # (tracking.track_purchase: "Do NOT call for free-pass unlocks"; CLAUDE.md section 13).
     if not free_pass:
+        subj = _capi_subject(rid) if tracking.meta_enabled() else {}
         _run(tracking.track_purchase, rid, _order_amount_paise(rec) / 100, "INR",
              (wa_phone or pay_phone), (pay_email or form_email or ""),
              fbc=meta.get("_fbc"), fbp=meta.get("_fbp"),
              client_user_agent=meta.get("_ua"), client_ip_address=meta.get("_ip"),
-             li_fat_id=meta.get("_li_fat_id"), twclid=meta.get("_twclid"))
+             li_fat_id=meta.get("_li_fat_id"), twclid=meta.get("_twclid"),
+             first_name=subj.get("name") or meta.get("name") or meta.get("p1") or "",
+             dob=subj.get("dob") or (meta.get("_birth") or {}).get("dob") or "",
+             gender=subj.get("gender") or meta.get("_gender") or "",
+             order_id=rec.get("order_id") or None, site=meta.get("_site"))
 
 
 @app.post("/api/order")
@@ -2260,7 +2337,8 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
                 ip=(request.headers.get("x-forwarded-for", "").split(",")[0].strip()
                     or (request.client.host if request.client else "")),
                 li_fat_id=request.cookies.get("ax_li_fat", ""),
-                twclid=request.cookies.get("ax_twclid", ""))
+                twclid=request.cookies.get("ax_twclid", ""),
+                site=tracking.meta_site(request.headers.get("host")))
         except Exception as e:
             logger.error("[attribution] persist failed for %s: %s", rid, e)
         conn.commit()   # contact + attribution persist even on retries/free passes
@@ -2278,6 +2356,9 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
         _identify_visitor(conn, request, uid)   # popup funnels attach the user here at order
 
         tok = (body.pass_token or "").strip()
+        capi_ctx = _capi_request_ctx(request)
+        if not tok:   # a free-pass unlock is a tester, not a shopper: no AddToCart / InitiateCheckout
+            background_tasks.add_task(_meta_capi_task, "AddToCart", rid, capi_ctx)   # popup confirmed, unlock tapped
         if tok:
             if payments_v2.redeem_free_pass(conn, token=tok, report_id=rid, user_id=uid):
                 # popup number = the order-popup user (uid) — genuine popup contact.
@@ -2312,12 +2393,14 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
                 reuse = cur.fetchone()
             if reuse:
                 conn.rollback()                      # nothing was written in this transaction; the advisory lock goes with conn.close()
+                background_tasks.add_task(_meta_capi_task, "InitiateCheckout", rid, capi_ctx, order_id=reuse[0])
                 return {"razorpay_order_id": reuse[0], "amount": amount_paise, "currency": "INR", "key_id": RZP_KEY}
         order = rzp_client().order.create({
             "amount": amount_paise, "currency": "INR",
             "receipt": rid, "notes": {"report_id": rid}})
         payments_v2.record_order(conn, rid, uid, amount_paise, order["id"])
         conn.commit()
+        background_tasks.add_task(_meta_capi_task, "InitiateCheckout", rid, capi_ctx, order_id=order["id"])   # Razorpay opens next
         return {"razorpay_order_id": order["id"], "amount": order["amount"],
                 "currency": "INR", "key_id": RZP_KEY}
     finally:
@@ -3187,7 +3270,7 @@ class MilanIn(BaseModel):
     consent_v: str | None = None       # policy version tag (e.g. "2026-09")
 
 @app.post("/api/milan")
-def create_milan(inp: MilanIn, request: Request):
+def create_milan(inp: MilanIn, request: Request, background_tasks: BackgroundTasks):
     if not captcha_ok(inp.captcha_token or "", ""):   # (#4)
         raise HTTPException(400, "captcha_failed")
     lat1, lon1, tz1 = geocode(inp.p1_place)
@@ -3224,6 +3307,7 @@ def create_milan(inp: MilanIn, request: Request):
         conn.commit()
     finally:
         conn.close()
+    background_tasks.add_task(_meta_capi_task, "ViewContent", rid, _capi_request_ctx(request))   # teaser shown
     return {"report_id": rid, "teaser": report["teaser"]}
 
 

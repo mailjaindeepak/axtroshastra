@@ -87,8 +87,21 @@ def user_phone(conn, user_id: str) -> str:
     return f"{r[0] or ''}{r[1] or ''}" if r else ""
 
 
+def first_subject(conn, rid: str) -> dict:
+    """The report's main person (role 'self', else the first one added) as
+    {name, gender, dob}; dob is 'YYYY-MM-DD' or ''. {} when the report has no subject.
+    Used only for Meta CAPI match keys, which tracking.py hashes before sending."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT name, gender, dob FROM report_subjects WHERE report_id=%s "
+                    "ORDER BY role<>'self', id LIMIT 1", (rid,))
+        r = cur.fetchone()
+    if not r:
+        return {}
+    return {"name": r[0] or "", "gender": r[1] or "", "dob": str(r[2]) if r[2] else ""}
+
+
 def store_attribution(conn, rid: str, *, fbc=None, fbp=None, ua=None, ip=None,
-                      li_fat_id=None, twclid=None) -> None:
+                      li_fat_id=None, twclid=None, site=None) -> None:
     """Persist ad-click attribution + request context INTO the report body (report_data
     .meta), so the server-side CAPI purchase can forward them. v2 has no dedicated
     columns for these — they live in the JSON body exactly as v1's meta._fbc/_fbp/
@@ -97,7 +110,8 @@ def store_attribution(conn, rid: str, *, fbc=None, fbp=None, ua=None, ip=None,
     vals = {"_fbc": (fbc or "").strip(), "_fbp": (fbp or "").strip(),
             "_ua": (ua or "").strip(), "_ip": (ip or "").strip(),
             "_li_fat_id": (li_fat_id or "").strip(),
-            "_twclid": (twclid or "").strip()}
+            "_twclid": (twclid or "").strip(),
+            "_site": site if site == "in" else ""}     # only .in is stored; absent = .com
     vals = {k: v for k, v in vals.items() if v}
     if not vals:
         return

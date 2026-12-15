@@ -35,6 +35,7 @@ import payments
 import payments_v2
 import ratelimit
 import reports_v2
+import tracking
 
 logger = logging.getLogger("axtroshastra")
 router = APIRouter()
@@ -71,7 +72,8 @@ def _store_attribution(conn, request: Request, body: MulankOrderIn) -> None:
             ua=request.headers.get("user-agent", "")[:300],
             ip=(request.headers.get("x-forwarded-for", "").split(",")[0].strip()
                 or (request.client.host if request.client else "")),
-            li_fat_id=clean(request.cookies.get("ax_li_fat")), twclid=clean(request.cookies.get("ax_twclid")))
+            li_fat_id=clean(request.cookies.get("ax_li_fat")), twclid=clean(request.cookies.get("ax_twclid")),
+            site=tracking.meta_site(request.headers.get("host")))
         conn.commit()
     except Exception as e:
         conn.rollback()

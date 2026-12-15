@@ -308,7 +308,7 @@ n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
 n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
 document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '2417544725436982');
+fbq('init', '1133766182500475');
 fbq('track', 'PageView');
 </script>
 <script type="text/javascript">
@@ -1422,7 +1422,7 @@ async function startPayment(){
   if(order.free){ window.FREE_UNLOCK = true; awaitReport(); return; }
   if(order.error === 'invalid_pass'){ alert('This free-pass link has already been used or is invalid.'); return; }
   try{ localStorage.setItem('axtro_rid', REPORT_ID); }catch(e){}
-  if(window.fbq) fbq('track','InitiateCheckout');
+  if(window.fbq) fbq('track','InitiateCheckout',{},{eventID:REPORT_ID});
   if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:499});
   var rzp = new Razorpay({
     key: order.key_id, order_id: order.razorpay_order_id,

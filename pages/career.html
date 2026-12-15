@@ -762,7 +762,7 @@ async function startPayment(){
   if(order.free){ window.FREE_UNLOCK = true; awaitReport(); return; }
   if(order.error === 'invalid_pass'){ alert('This free-pass link has already been used or is invalid.'); return; }
   try{ localStorage.setItem('axtro_rid', REPORT_ID); }catch(e){}
-  if(window.fbq) fbq('track','InitiateCheckout');
+  if(window.fbq) fbq('track','InitiateCheckout',{},{eventID:REPORT_ID});
   if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:499});
   var rzp = new Razorpay({
     key: order.key_id, order_id: order.razorpay_order_id,
