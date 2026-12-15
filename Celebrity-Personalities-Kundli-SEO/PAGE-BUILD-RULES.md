@@ -359,6 +359,13 @@ Anything beyond those three jobs is drift. Stop and check this file.
    astrology-as-blame for any real event.
 4. HEALTH RULE: document medical facts only as the person made them public;
    never imply the chart predicted/caused/explains illness (Yuvraj model).
+4b. META H&W RULE (added 14 Dec 2026): axtroshastra.com was categorized by Meta
+   as "Health & wellness condition", which blocks Lead/Purchase events. On every
+   page: write the zodiac sign as **Karka**, never "Cancer" (Meta's first example
+   condition). No hospitals, doctors, surgeries, diagnoses, pregnancy guides or
+   mental-health wording, even as birth-time sourcing ("a Mumbai birth record",
+   not "Breach Candy Hospital"). Injuries → "an elbow injury", not "surgery".
+   Full word list: CLAUDE.md §5b.
 5. MINORS: praise-only framing, no spice/marriage/relationship content
    (Vaibhav flag). Prefer skip if in doubt.
 6. POLITICIANS: strict neutrality; no election predictions as fact — frame

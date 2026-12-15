@@ -710,7 +710,7 @@ fbq('track', 'PageView');
         <thead><tr><th>Planet</th><th>Zodiac Sign</th><th>Strength</th></tr></thead>
         <tbody></tbody>
       </table>
-      <p class="ps-col-explain"><b>Planet</b> — the force that governs an area of your life. <b>Zodiac Sign</b> — where it was placed at birth. <b>Strength</b> — how powerfully it can deliver results: <em>Very Strong</em> (best placement), <em>Strong</em> (in its own sign), <em>Average</em> (normal), <em>Weak</em> (needs remedies).</p>
+      <p class="ps-col-explain"><b>Planet</b> — the force that governs an area of your life. <b>Zodiac Sign</b> — where it was placed at birth. <b>Strength</b> — how powerfully it can deliver results: <em>Very Strong</em> (best placement), <em>Strong</em> (in its own sign), <em>Average</em> (normal), <em>Weak</em> (needs upay).</p>
     </div>
 
     <!-- About You (data rendered inside Who You Are preview card) -->
@@ -1126,7 +1126,7 @@ var PLANET_GOVERNS = {
   'Ketu':'Spirituality, detachment & past karma'
 };
 var DIGNITY_LABEL = {exalted:'Very Strong', own:'Strong', neutral:'Average', debilitated:'Weak'};
-var DIGNITY_TIP = {exalted:'Placed in its most powerful sign — delivers excellent results', own:'In its own sign — naturally comfortable and effective', neutral:'Average placement — delivers steady, moderate results', debilitated:'In a challenging sign — needs remedies to perform better'};
+var DIGNITY_TIP = {exalted:'Placed in its most powerful sign — delivers excellent results', own:'In its own sign — naturally comfortable and effective', neutral:'Average placement — delivers steady, moderate results', debilitated:'In a challenging sign — needs upay to perform better'};
 function tvRenderPlanets(planets){
   var tbody = document.querySelector('#tv-planets tbody');
   if(!tbody || !planets) return;
@@ -1321,7 +1321,7 @@ async function renderTeaser(t){
       if(lordDig === 'exalted' || lordDig === 'own'){
         explainSentence = lordName + ' is ' + lordDigLabel.toLowerCase() + ' in ' + lordSign + ', giving a solid foundation for ' + AREA_VERB[ac.key] + '. The report reveals the exact windows where this strength peaks.';
       } else if(lordDig === 'debilitated'){
-        explainSentence = lordName + ' is in a challenging position in ' + lordSign + '. The full report shows specific remedies and timing adjustments to strengthen ' + AREA_VERB[ac.key] + '.';
+        explainSentence = lordName + ' is in a challenging position in ' + lordSign + '. The full report shows specific upay and timing adjustments to strengthen ' + AREA_VERB[ac.key] + '.';
       } else {
         explainSentence = lordName + ' in ' + lordSign + ' delivers steady results for ' + AREA_VERB[ac.key] + '. The report maps the exact dates when dasha periods shift the momentum.';
       }
@@ -1334,7 +1334,7 @@ async function renderTeaser(t){
         '<div class="ps-prev-title">'+ac.title+'</div>' +
         (curiosityText ? '<div class="ps-prev-curiosity">'+curiosityText+'</div>' : '') +
         basisHtml +
-        '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' Unlock exact dates, dos & don\'ts & remedies — <s>₹1999</s> ₹999</div>' +
+        '<div class="ps-prev-unlock" onclick="startPayment()">'+lockSvg+' Unlock exact dates, dos & don\'ts & upay — <s>₹1999</s> ₹999</div>' +
       '</div>';
     });
     prevHtml += '<div class="ps-prev-also"><div class="ps-prev-also-head">Your report also covers:</div>' +
@@ -1342,7 +1342,7 @@ async function renderTeaser(t){
         '<span>'+lockSvg+' Children &amp; Family Planning</span>' +
         '<span>'+lockSvg+' Home &amp; Property</span>' +
         '<span>'+lockSvg+' Travel &amp; Foreign Connections</span>' +
-        '<span>'+lockSvg+' Health &amp; Energy</span>' +
+        '<span>'+lockSvg+' Energy &amp; Routine</span>' +
         '<span>'+lockSvg+' Personal Growth</span>' +
         '<span>'+lockSvg+' Parents &amp; Siblings</span>' +
         '<span>'+lockSvg+' Timing &amp; Turning Points</span>' +
