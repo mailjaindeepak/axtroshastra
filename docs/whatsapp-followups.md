@@ -45,7 +45,7 @@ relationship-harmony.
 
 | | `checkout` | `lead_dropoff` |
 |---|---|---|
-| {{1}} | first name, or "there" | same |
+| {{1}} | first name, or "there" when it is missing or not a plain name (a link, digits) | same |
 | {{2}} | product name, for example "Life Blueprint" | same |
 | {{3}} | button: text after `https://axtroshastra.com/` | same |
 
@@ -62,9 +62,10 @@ relationship-harmony.
 
 `message_log` holds one row per person per message: `claimed`, `sent`, `skipped` or `failed`.
 - A clear rejection is retried up to 3 times, at least 10 minutes apart.
-- A timeout is not retried: the message may have gone out.
+- A timeout or a 5xx server error is not retried: the message may have gone out.
 - Opted-out and invalid numbers are not retried.
-- An account problem (bad key, no credits, campaign not live, wrong parameters) stops that run after one person.
+- An account problem (bad key, no credits, campaign not live, wrong parameters) or an AiSensy outage stops that run
+  after one person. Credits, key and connection problems do not use up a person's tries.
 - A row stuck on `claimed` means the app stopped mid-send. It is never resent.
 
 ## Admin routes (STATS_KEY)

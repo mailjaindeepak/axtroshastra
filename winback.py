@@ -8,6 +8,7 @@ database's own NOW(), whatever its time zone is. Quiet hours use UTC_TIMESTAMP()
 """
 import os
 import re
+import unicodedata
 from datetime import datetime, time, timedelta
 from pathlib import Path
 
@@ -72,10 +73,19 @@ PRODUCT_NAMES = {
 
 class SendError(Exception):
     """A message that was not accepted. retry: it surely did not go out, so it may be tried again.
-    stop: the cause is our account or campaign, not this person, so the run ends here."""
-    def __init__(self, detail, *, retry=False, stop=False):
+    stop: the next person would fail too (account, campaign, AiSensy down), so the run ends here.
+    free: plainly not about this person (credits, key, no connection), so it uses up none of their tries."""
+    def __init__(self, detail, *, retry=False, stop=False, free=False):
         super().__init__(detail)
-        self.detail, self.retry, self.stop = detail, retry, stop
+        self.detail, self.retry, self.stop, self.free = detail, retry, stop, free
+
+
+def greeting(name):
+    """{{1}}: the typed first name, or "there". The name is free text from a public form, so anything
+    that is not a plain name (a link, digits, symbols) must never reach someone's WhatsApp."""
+    n = ((name or "").split() or [""])[0].rstrip(".")
+    ok = all(c.isalpha() or unicodedata.category(c)[0] == "M" or c in "'’-" for c in n)
+    return n if n and ok and n[0].isalpha() and len(n) <= 25 else "there"
 
 
 def build_path(product, variant, rid):
@@ -259,13 +269,14 @@ def claim(conn, flow, report_id, phone, now) -> bool:
         return cur.rowcount == 1
 
 
-def mark(conn, flow, phone, status, note, now, *, final=False):
+def mark(conn, flow, phone, status, note, now, *, final=False, free=False):
     """Set the outcome of THIS person's row (same key the claim used). final=True: never try again.
-    Caller commits."""
+    free=True: give this try back. Caller commits."""
     with conn.cursor() as cur:
         cur.execute("UPDATE message_log SET status=%s, note=%s, updated_at=%s, "
-                    "attempts=CASE WHEN %s=1 THEN %s ELSE attempts END WHERE dedupe_key=%s",
-                    (status, (note or "")[:200] or None, now, 1 if final else 0, MAX_ATTEMPTS, _key(flow, phone)))
+                    "attempts=CASE WHEN %s=1 THEN %s ELSE attempts-%s END WHERE dedupe_key=%s",
+                    (status, (note or "")[:200] or None, now, 1 if final else 0, MAX_ATTEMPTS,
+                     1 if free else 0, _key(flow, phone)))
 
 
 def _reason_not_to_send(conn, flow, c, start):
@@ -336,17 +347,18 @@ def run_once(conn, flow, send, *, now=None, utc_now=None, team_phones=(), team_e
             continue
         stop = False
         try:
-            note = send(phone, [c["first_name"] or "there", PRODUCT_NAMES[c["product"]]],
+            note = send(phone, [greeting(c["first_name"]), PRODUCT_NAMES[c["product"]]],
                         c["path"].lstrip("/"), rid=c["report_id"])
             mark(conn, flow, phone, "sent", note, now, final=True)
             n["sent"] += 1
         except SendError as e:
-            mark(conn, flow, phone, "failed", e.detail, now, final=not e.retry)
+            mark(conn, flow, phone, "failed", e.detail, now, final=not e.retry, free=e.free)
             n["failed"] += 1
             stop = e.stop
         except Exception as e:
             mark(conn, flow, phone, "failed", "unknown outcome: " + e.__class__.__name__, now, final=True)
             n["failed"] += 1
+            stop = True
         conn.commit()
         if stop:
             n["stopped"] = True

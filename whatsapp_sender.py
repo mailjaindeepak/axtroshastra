@@ -83,8 +83,8 @@ def followup_ready(flow) -> bool:
 
 def _post(body) -> str:
     """POST one campaign message. Returns AiSensy's message id, or raises winback.SendError.
-    retry=True only when the message surely did not go out; stop=True when the cause is our account
-    or campaign (bad key, credits, campaign not live, wrong parameters), not this person."""
+    retry=True only when the message surely did not go out. stop=True when the next person would fail
+    too: our account or campaign (key, credits, not live, wrong parameters), or AiSensy is down."""
     req = urllib.request.Request(AISENSY_URL, json.dumps(body).encode(), {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
@@ -102,20 +102,20 @@ def _post(body) -> str:
             raise SendError("opted out " + detail) from None
         if e.code == 400 and ("destination" in low or "phone" in low or "number is invalid" in low):
             raise SendError("invalid number " + detail) from None
-        if e.code in (502, 504):                        # a gateway gave up waiting: it may have gone out
-            raise SendError("unknown outcome " + detail) from None
-        # 5xx / 429 are AiSensy being busy; every other 4xx is our key, credits, campaign or parameters
-        raise SendError(detail, retry=True, stop=True) from None
+        if e.code >= 500:                               # it may have been accepted before the error
+            raise SendError("unknown outcome " + detail, stop=True) from None
+        # 400 here = campaign or parameters (or something about this person we do not recognise)
+        raise SendError(detail, retry=True, stop=True, free=e.code != 400) from None
     except urllib.error.URLError as e:
         if isinstance(e.reason, (socket.gaierror, ConnectionRefusedError)):     # never connected
-            raise SendError("no connection", retry=True, stop=True) from None
-        raise SendError("unknown outcome " + e.reason.__class__.__name__) from None
+            raise SendError("no connection", retry=True, stop=True, free=True) from None
+        raise SendError("unknown outcome " + e.reason.__class__.__name__, stop=True) from None
     except Exception as e:                              # e.g. a timeout while reading the reply
-        raise SendError("unknown outcome " + e.__class__.__name__) from None
+        raise SendError("unknown outcome " + e.__class__.__name__, stop=True) from None
     try:
         info = json.loads(raw or b"{}")
     except ValueError:
-        raise SendError("unknown outcome: unreadable reply") from None
+        raise SendError("unknown outcome: unreadable reply", stop=True) from None
     if str(info.get("success")).lower() == "true":
         return str(info.get("submitted_message_id") or "accepted without id")
     raise SendError(f"rejected errorCode={info.get('errorCode')}", retry=True, stop=True)
@@ -125,7 +125,7 @@ def send_followup(flow, to_phone: str, params: list, path: str, *, rid: str | No
     """Send one follow-up. params = [first name, product name] = {{1}}, {{2}}; path = {{3}}, the button's
     text after https://axtroshastra.com/. Raises winback.SendError."""
     if not followup_ready(flow):
-        raise SendError("not configured", retry=True, stop=True)
+        raise SendError("not configured", retry=True, stop=True, free=True)
     values = [_clean(p) for p in params] + [path]
     try:
         return _post({"apiKey": os.environ["AISENSY_API_KEY"].strip(),

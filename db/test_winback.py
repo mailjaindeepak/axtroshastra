@@ -75,6 +75,14 @@ def test_mask():
     assert winback.mask("+919812345678") == "******5678"
 
 
+@pytest.mark.parametrize("typed,shown", [
+    ("Asha", "Asha"), ("आशीष", "आशीष"), ("D'Souza", "D'Souza"), ("A. Rao", "A"), ("Anne-Marie", "Anne-Marie"),
+    (None, "there"), ("", "there"), ("...", "there"), ("'", "there"), ("http://evil.example/x", "there"),
+    ("evil.com", "there"), ("9876543210", "there"), ("x" * 26, "there")])
+def test_only_a_plain_name_is_ever_put_in_a_message(typed, shown):
+    assert winback.greeting(typed) == shown
+
+
 # --------------------------------------------------------------- helpers ---
 @pytest.fixture()
 def wb(conn):
@@ -439,6 +447,23 @@ def test_an_account_problem_stops_the_run_after_one_person(wb):
         raise SendError("http_402", retry=True, stop=True)
     n, _ = _run(wb, LEAD, send)
     assert n["failed"] == 1 and n["stopped"] and _row(wb, r2, LEAD) is None
+
+
+def test_running_out_of_credits_does_not_use_up_anyones_tries(wb):
+    rid = _lead(wb, "9300000014")
+    def send(*a, **k):
+        raise SendError("http_402", retry=True, stop=True, free=True)
+    for i in range(5):
+        assert _run(wb, LEAD, send, now=NOW + timedelta(minutes=15 * i))[0]["failed"] == 1
+    assert _run(wb, LEAD, now=NOW + timedelta(hours=2))[0]["sent"] == 1 and _row(wb, rid, LEAD)[0] == "sent"
+
+
+def test_an_outage_stops_the_run_so_only_one_person_is_lost(wb):
+    _lead(wb, "9300000015", at=D(2026, 12, 8, 9, 31))
+    r2 = _lead(wb, "9300000016", at=D(2026, 12, 8, 9, 32))
+    def send(*a, **k):
+        raise TimeoutError()
+    assert _run(wb, LEAD, send)[0]["failed"] == 1 and _row(wb, r2, LEAD) is None
 
 
 def test_a_claim_left_by_a_crash_is_never_resent_and_is_listed_as_a_problem(wb):

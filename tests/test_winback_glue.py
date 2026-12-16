@@ -57,14 +57,15 @@ def test_request_uses_the_flows_own_campaign_and_the_three_template_values(on, m
     (_http(400, "Destination phone number is invalid"), False, False),
     (_http(400, "templateParams length mismatch"), True, True),
     (_http(401, "bad key"), True, True), (_http(402, "insufficient credits"), True, True),
-    (_http(500), True, True), (_http(504), False, False),
+    (_http(500), False, True), (_http(504), False, True), (_http(429), True, True),
     (urllib.error.URLError(socket.gaierror()), True, True),
-    (urllib.error.URLError(TimeoutError()), False, False), (TimeoutError(), False, False)])
+    (urllib.error.URLError(TimeoutError()), False, True), (TimeoutError(), False, True)])
 def test_failures_are_classified(on, monkeypatch, caplog, exc, retry, stop):
     _reply(monkeypatch, exc=exc)
     with pytest.raises(SendError) as e:
         ws.send_followup(LEAD, "+919810000002", ["A", "B"], "p", rid="r9")
     assert (e.value.retry, e.value.stop) == (retry, stop)
+    assert e.value.free is (retry and "http_400" not in e.value.detail)
     for text in (caplog.text, e.value.detail):
         assert "k-secret" not in text and "9810000002" not in text
 
@@ -132,7 +133,7 @@ def test_timer_stays_off_without_a_campaign(off, monkeypatch):
 def test_admin_routes_need_the_key():
     c = TestClient(api.app)
     assert c.get("/api/admin/followups").status_code == 403
-    assert c.post("/api/admin/followups/test?key=wrong&flow=lead&phone=9810000005").status_code == 403
+    assert c.post("/api/admin/followups/test?key=wrong&flow=lead&last4=0005").status_code == 403
 
 
 def test_test_send_only_goes_to_a_team_number(on, monkeypatch):
@@ -140,10 +141,10 @@ def test_test_send_only_goes_to_a_team_number(on, monkeypatch):
     monkeypatch.setattr(store, "team_sets", lambda db: ({"9810000006"}, set()))
     c = TestClient(api.app)
     url = f"/api/admin/followups/test?key={KEY}&flow="
-    assert c.post(url + "lead&phone=9810000007").status_code == 400
-    assert c.post(url + "other&phone=9810000006").status_code == 400
-    assert c.post(url + "lead&phone=").status_code == 400 and sent == []
-    r = c.post(url + "lead&phone=9810000006")
+    assert c.post(url + "lead&last4=0007").status_code == 400
+    assert c.post(url + "other&last4=0006").status_code == 400
+    assert c.post(url + "lead&last4=").status_code == 400 and sent == []
+    r = c.post(url + "lead&last4=0006")
     assert r.json() == {"sent": True, "to": "******0006", "id": "m1"}
     assert sent[0]["campaignName"] == "camp_lead" and sent[0]["destination"] == "919810000006"
 
@@ -151,7 +152,7 @@ def test_test_send_only_goes_to_a_team_number(on, monkeypatch):
 def test_test_send_shows_why_it_failed(on, monkeypatch):
     _reply(monkeypatch, exc=_http(402))
     monkeypatch.setattr(store, "team_sets", lambda db: ({"9810000006"}, set()))
-    r = TestClient(api.app).post(f"/api/admin/followups/test?key={KEY}&flow=checkout&phone=9810000006")
+    r = TestClient(api.app).post(f"/api/admin/followups/test?key={KEY}&flow=checkout&last4=0006")
     assert r.status_code == 502 and "http_402" in r.json()["reason"]
 
 

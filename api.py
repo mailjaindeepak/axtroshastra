@@ -2780,17 +2780,19 @@ def followups_dry_run(key: str = ""):
 
 
 @app.post("/api/admin/followups/test")
-def followups_test_send(key: str = "", flow: str = "", phone: str = ""):
-    """Admin: one REAL message with sample values, only to a number on the dashboard Team list."""
+def followups_test_send(key: str = "", flow: str = "", last4: str = ""):
+    """Admin: one REAL message with sample values, only to a number on the dashboard Team list. It is
+    picked by its last 4 digits, so no full phone number lands in the web server's access log."""
     if not _valid_admin_key(key):
         raise HTTPException(403, "forbidden")
     flow = {"checkout": winback.CHECKOUT, "lead": winback.LEAD}.get(flow)
     if not flow:
         raise HTTPException(400, "flow must be checkout or lead")
     from dashboard import store as _store
-    digits = _store.norm_phone(phone)
-    if len(digits) != 10 or digits not in _store.team_sets(db)[0]:
-        raise HTTPException(400, "phone must be a 10-digit number on the dashboard Team list")
+    match = [p for p in _store.team_sets(db)[0] if len(p) == 10 and len(last4) == 4 and p.endswith(last4)]
+    if len(match) != 1:
+        raise HTTPException(400, "last4 must match exactly one 10-digit number on the dashboard Team list")
+    digits = match[0]
     try:
         msg_id = whatsapp_sender.send_followup(flow, "91" + digits, ["Test", "Life Blueprint"], "en/life-blueprint", rid="test")
     except winback.SendError as e:
