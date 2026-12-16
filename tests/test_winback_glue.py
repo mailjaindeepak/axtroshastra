@@ -54,7 +54,8 @@ def test_request_uses_the_flows_own_campaign_and_the_three_template_values(on, m
 
 @pytest.mark.parametrize("exc,retry,stop", [
     (_http(400, "This Contact is Opted-out"), False, False),
-    (_http(400, "Destination phone number is invalid"), False, False),
+    (_http(400, "Destination phone number is invalid"), True, True),
+    (_http(400, "Your WhatsApp phone number is not connected"), True, True),
     (_http(400, "templateParams length mismatch"), True, True),
     (_http(401, "bad key"), True, True), (_http(402, "insufficient credits"), True, True),
     (_http(500), False, True), (_http(504), False, True), (_http(429), True, True),

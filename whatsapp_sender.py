@@ -98,13 +98,11 @@ def _post(body) -> str:
         msg = str(info.get("errorMessage") or info.get("message") or "")
         detail = f"http_{e.code} errorCode={info.get('errorCode')} aisTraceId={info.get('aisTraceId')}"
         low = msg.lower()
-        if e.code == 400 and ("opted" in low or "blocked" in low):
+        if e.code == 400 and "opted" in low:            # "This Contact is Opted-out": the one documented personal refusal
             raise SendError("opted out " + detail) from None
-        if e.code == 400 and ("destination" in low or "phone" in low or "number is invalid" in low):
-            raise SendError("invalid number " + detail) from None
         if e.code >= 500:                               # it may have been accepted before the error
             raise SendError("unknown outcome " + detail, stop=True) from None
-        # 400 here = campaign or parameters (or something about this person we do not recognise)
+        # any other 400 is the account, the campaign, the parameters or a bad number: stop, at most 3 tries
         raise SendError(detail, retry=True, stop=True, free=e.code != 400) from None
     except urllib.error.URLError as e:
         if isinstance(e.reason, (socket.gaierror, ConnectionRefusedError)):     # never connected

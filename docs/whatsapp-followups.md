@@ -9,7 +9,7 @@ Code: `winback.py` (who and when), `whatsapp_sender.py` (AiSensy call), `api.py`
 |---|---|
 | Templates | Checkout: `checkout`. Lead: `lead_dropoff`. Both English, also for Hindi visitors. |
 | Timing | Runs every 15 minutes. The 10:00 run handles events from 9:30 to 9:45. |
-| Maximum age | 24 hours |
+| Maximum age | 24 hours. A checkout made after a lead message waits 24 hours first, so its 24 hours start after that wait. |
 | Frequency | Each message once per person, ever. A person = last 10 digits of the mobile. |
 | Buyers | Anyone who ever paid (or was refunded) is never messaged. Checked again just before each send. |
 | Qualifies for both | Checkout only. After a lead message, a checkout message waits 24 hours. |
@@ -45,7 +45,7 @@ relationship-harmony.
 
 | | `checkout` | `lead_dropoff` |
 |---|---|---|
-| {{1}} | first name, or "there" when it is missing or not a plain name (a link, digits) | same |
+| {{1}} | first name, or "there" when it is missing, not a plain name (a link, digits), or a Compatibility report (two people) | same |
 | {{2}} | product name, for example "Life Blueprint" | same |
 | {{3}} | button: text after `https://axtroshastra.com/` | same |
 
@@ -63,7 +63,7 @@ relationship-harmony.
 `message_log` holds one row per person per message: `claimed`, `sent`, `skipped` or `failed`.
 - A clear rejection is retried up to 3 times, at least 10 minutes apart.
 - A timeout or a 5xx server error is not retried: the message may have gone out.
-- Opted-out and invalid numbers are not retried.
+- Opted-out numbers are not retried.
 - An account problem (bad key, no credits, campaign not live, wrong parameters) or an AiSensy outage stops that run
   after one person. Credits, key and connection problems do not use up a person's tries.
 - A row stuck on `claimed` means the app stopped mid-send. It is never resent.

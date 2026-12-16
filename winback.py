@@ -71,6 +71,10 @@ PRODUCT_NAMES = {
 }
 
 
+# Compatibility has two people on the form and does not say whose number it is, so use no name
+NO_NAME = {"milan"}
+
+
 class SendError(Exception):
     """A message that was not accepted. retry: it surely did not go out, so it may be tried again.
     stop: the next person would fail too (account, campaign, AiSensy down), so the run ends here.
@@ -183,7 +187,7 @@ def find(conn, flow, start, end, now, limit=MAX_PER_RUN):
     be messaged at `now`. Never bought anything, not messaged before in this flow (except a retryable
     failure), no message from the other flow in the last FLOW_GAP, submitted under a consent text in
     CONSENT_VERSIONS, active user with a phone, in-scope funnel, not a robot/test name.
-    Checkout: has a 'created' payment; newer payment activity on ANY report means still checking out.
+    Checkout: has a 'created' payment (up to FLOW_GAP older when it had to wait after a lead message); newer payment activity on ANY report means still checking out.
     Lead: an unpaid report with no checkout by this person since `start`; a newer report postpones it.
     The phone is the REPORT OWNER's (typed in the form or popup), never Razorpay's contact.
     The cap applies to PEOPLE after the dedupe; each dict carries _capped=True when people were cut.
@@ -196,10 +200,14 @@ def find(conn, flow, start, end, now, limit=MAX_PER_RUN):
     if flow == CHECKOUT:
         at = "p.created_at"
         src = "payments p JOIN reports r ON r.id=p.report_id JOIN users u ON u.id=r.user_id "
-        event = ("p.status='created' AND p.created_at >= %s AND p.created_at < %s "
+        # a checkout made after a lead message has to wait FLOW_GAP, so its 24 hours start when that wait ends
+        event = ("p.status='created' AND p.created_at < %s AND (p.created_at >= %s OR (p.created_at >= %s "
+                 "     AND EXISTS (SELECT 1 FROM message_log w WHERE BINARY w.phone10 = BINARY " + me +
+                 "                 AND w.template=%s AND w.status IN ('sent','claimed') "
+                 "                 AND w.updated_at <= p.created_at AND w.updated_at >= %s))) "
                  "AND NOT EXISTS (SELECT 1 FROM payments n JOIN users nu ON nu.id=n.user_id "
                  "                WHERE RIGHT(nu.mobile,10)=" + me + " AND n.created_at >= %s) ")
-        eparams = [start, end, end]
+        eparams = [end, start, start - FLOW_GAP, LEAD, start - FLOW_GAP, end]
     else:
         at = "r.created_at"
         src = "reports r JOIN users u ON u.id=r.user_id "
@@ -347,7 +355,7 @@ def run_once(conn, flow, send, *, now=None, utc_now=None, team_phones=(), team_e
             continue
         stop = False
         try:
-            note = send(phone, [greeting(c["first_name"]), PRODUCT_NAMES[c["product"]]],
+            note = send(phone, [greeting(c["first_name"] if c["product"] not in NO_NAME else None), PRODUCT_NAMES[c["product"]]],
                         c["path"].lstrip("/"), rid=c["report_id"])
             mark(conn, flow, phone, "sent", note, now, final=True)
             n["sent"] += 1

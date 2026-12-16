@@ -360,6 +360,38 @@ def test_checkout_message_waits_24_hours_after_a_lead_message(wb):
     assert _ids(wb, CHECKOUT, now=NOW + timedelta(hours=24)) == [rid]
 
 
+@pytest.mark.parametrize("lead_at,checkout_at,first_free_run,utc", [
+    # tapped Pay 5 minutes after the message: both clocks run out together
+    (D(2026, 12, 8, 10, 0, 20), D(2026, 12, 8, 10, 5), D(2026, 12, 9, 10, 15, 10), D(2026, 12, 9, 6, 0)),
+    # the wait ends inside quiet hours, so it goes out the morning after
+    (D(2026, 12, 8, 20, 45, 20), D(2026, 12, 8, 21, 0), D(2026, 12, 10, 9, 0, 5), D(2026, 12, 10, 3, 30))])
+def test_checkout_soon_after_a_lead_message_is_still_reminded(wb, lead_at, checkout_at, first_free_run, utc):
+    u = _usr(wb, "9200000207")
+    rid = _rep(wb, u, at=lead_at - timedelta(minutes=20))
+    assert _run(wb, LEAD, now=lead_at)[0]["sent"] == 1
+    _pay(wb, rid, u, at=checkout_at)
+    assert _ids(wb, CHECKOUT, now=lead_at + timedelta(hours=23, minutes=59)) == []
+    n, sent = _run(wb, CHECKOUT, now=first_free_run, utc=utc)
+    assert [s[3] for s in sent] == [rid]
+    assert _run(wb, CHECKOUT, now=first_free_run + timedelta(minutes=15), utc=utc)[1] == []
+
+
+def test_the_longer_age_limit_is_only_for_people_who_had_to_wait(wb):
+    _checkout(wb, "9200000208", at=NOW - timedelta(hours=30))
+    u = _usr(wb, "9200000209")                                    # message came AFTER this checkout
+    _rep(wb, u, pay="created", at=NOW - timedelta(hours=40))
+    assert winback.claim(wb, LEAD, "r", "+919200000209", NOW - timedelta(hours=26)); wb.commit()
+    v = _usr(wb, "9200000210")                                    # waited, but that was over a day ago
+    assert winback.claim(wb, LEAD, "r", "+919200000210", NOW - timedelta(hours=49)); wb.commit()
+    _rep(wb, v, pay="created", at=NOW - timedelta(hours=47))
+    assert _ids(wb, CHECKOUT) == []
+
+
+def test_compatibility_uses_no_name(wb):
+    _lead(wb, "9200000211", product="milan", variant="/en/compatibility", name="Priya Shah")
+    assert _run(wb, LEAD)[1][0][1] == ["there", "Kundli Milan"]
+
+
 def test_missing_name_becomes_there(wb):
     _lead(wb, "9200000206", name=None)
     assert _run(wb, LEAD)[1][0][1][0] == "there"
