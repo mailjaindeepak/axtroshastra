@@ -2692,7 +2692,12 @@ def _start_reconcile_poll():
 
 
 # --- WhatsApp follow-ups: abandoned checkout and abandoned lead (winback.py, docs/whatsapp-followups.md) ---
-# Each one is off until the owner sets its campaign name: AISENSY_CHECKOUT_CAMPAIGN / AISENSY_LEAD_CAMPAIGN.
+# The timer needs WINBACK_ENABLED=1 plus the flow's campaign name (AISENSY_CHECKOUT_CAMPAIGN /
+# AISENSY_LEAD_CAMPAIGN). With only the names set, the admin test send works and no customer is messaged.
+def _followup_on(flow) -> bool:
+    return (os.getenv("WINBACK_ENABLED") or "").strip() == "1" and whatsapp_sender.followup_ready(flow)
+
+
 _winback_started = False
 _winback_table_ok = False
 
@@ -2717,7 +2722,7 @@ def _winback_run_once():
     conn = _winback_conn()
     try:
         for flow in winback.FLOWS:                    # checkout first
-            if not whatsapp_sender.followup_ready(flow):
+            if not _followup_on(flow):
                 continue
             n = winback.run_once(conn, flow, functools.partial(whatsapp_sender.send_followup, flow),
                                  team_phones=team_phones, team_emails=team_emails)
@@ -2746,9 +2751,9 @@ def _start_winback():
     global _winback_started
     if _winback_started:
         return
-    on = [f for f in winback.FLOWS if whatsapp_sender.followup_ready(f)]
+    on = [f for f in winback.FLOWS if _followup_on(f)]
     if not on:
-        logger.info("[winback] off (no follow-up campaign is set)")
+        logger.info("[winback] off (needs WINBACK_ENABLED=1 and a campaign name)")
         return
     _winback_started = True
     threading.Thread(target=_winback_loop, name="winback", daemon=True).start()
@@ -2768,7 +2773,7 @@ def followups_dry_run(key: str = ""):
         flows = {}
         for flow in winback.FLOWS:
             people, skipped, capped = winback.targets(conn, flow, now, team_phones=team_phones, team_emails=team_emails)
-            flows[flow] = {"on": whatsapp_sender.followup_ready(flow), "would_message": len(people),
+            flows[flow] = {"on": _followup_on(flow), "would_message": len(people),
                            "team_or_test_skipped": skipped, "more_waiting": capped,
                            "people": [{"phone": winback.mask(c["phone"]), "product": c["product"],
                                        "page": c["variant"], "at": str(c["created_at"])} for c in people]}

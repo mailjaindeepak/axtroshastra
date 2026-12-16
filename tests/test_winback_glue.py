@@ -18,6 +18,7 @@ KEY = "test-stats-key"
 
 @pytest.fixture()
 def on(monkeypatch):
+    monkeypatch.setenv("WINBACK_ENABLED", "1")
     monkeypatch.setenv("AISENSY_API_KEY", "k-secret")
     monkeypatch.setenv("AISENSY_CHECKOUT_CAMPAIGN", "camp_checkout")
     monkeypatch.setenv("AISENSY_LEAD_CAMPAIGN", "camp_lead")
@@ -129,6 +130,32 @@ def test_timer_stays_off_without_a_campaign(off, monkeypatch):
     monkeypatch.setattr(api, "_winback_started", False)
     api._start_winback()
     assert api._winback_started is False
+
+
+def test_campaign_names_without_the_switch_message_nobody_but_allow_the_test_send(on, monkeypatch):
+    monkeypatch.setenv("WINBACK_ENABLED", "")
+    monkeypatch.setattr(api, "_winback_started", False)
+    api._start_winback()
+    assert api._winback_started is False
+    ran = []
+    monkeypatch.setattr(store, "team_sets", lambda db: ({"9810000006"}, set()))
+    monkeypatch.setattr(api, "_winback_conn", _Conn)
+    monkeypatch.setattr(api.winback, "run_once", lambda *a, **k: ran.append(1))
+    api._winback_run_once()
+    assert ran == []
+    sent = _reply(monkeypatch)
+    assert TestClient(api.app).post(f"/api/admin/followups/test?key={KEY}&flow=lead&last4=0006").json()["sent"] and len(sent) == 1
+
+
+def test_timer_starts_once_when_switched_on(on, monkeypatch):
+    started = []
+    class T:
+        def __init__(self, **k): started.append(k["name"])
+        def start(self): pass
+    monkeypatch.setattr(api, "_winback_started", False)
+    monkeypatch.setattr(api.threading, "Thread", T)
+    api._start_winback(); api._start_winback()
+    assert started == ["winback"]
 
 
 def test_admin_routes_need_the_key():

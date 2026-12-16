@@ -14,6 +14,11 @@ Base `origin/aws-mysql` @ 9840c2f, branch `feature/whatsapp-followups`. Each rou
 | 2 | Any 400 mentioning "phone" or "blocked" was treated as personal | Confirmed, fixed: only opt-out is |
 | 3 | Someone who paid under another number, giving this one only to Razorpay, could be messaged | Confirmed, fixed |
 | 3 | The round 2 checkout fix missed lead messages with an unknown outcome | Confirmed, fixed: one shared rule |
+| 4 | Clean, no findings | |
+
+The 4-round cap is reached with one clean round, not the two in a row that CLAUDE.md section 20b asks for.
+After round 4 the author added a separate on switch (`WINBACK_ENABLED`), so a test send does not also start
+real sending. It has tests but no separate review.
 
 ## Not verified
 - The SQL has not run on MySQL. The logic passed on a SQLite stand-in. CI has MySQL 8.4 and runs `pytest db/`.

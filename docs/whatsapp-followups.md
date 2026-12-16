@@ -54,6 +54,7 @@ relationship-harmony.
 | Variable | Effect |
 |---|---|
 | `AISENSY_API_KEY` | Already used for paid report delivery |
+| `WINBACK_ENABLED` | `1` starts the timer. Anything else = no customer is messaged; the test send still works |
 | `AISENSY_CHECKOUT_CAMPAIGN` | Campaign name. Empty = checkout messages off |
 | `AISENSY_LEAD_CAMPAIGN` | Campaign name. Empty = lead messages off |
 | `WINBACK_BLOCKLIST` | Optional comma-separated numbers never to message |
