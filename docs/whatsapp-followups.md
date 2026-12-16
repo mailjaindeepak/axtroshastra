@@ -11,7 +11,7 @@ Code: `winback.py` (who and when), `whatsapp_sender.py` (AiSensy call), `api.py`
 | Timing | Runs every 15 minutes. The 10:00 run handles events from 9:30 to 9:45. |
 | Maximum age | 24 hours. A checkout made after a lead message waits 24 hours first, so its 24 hours start after that wait. |
 | Frequency | Each message once per person, ever. A person = last 10 digits of the mobile. |
-| Buyers | Anyone who ever paid (or was refunded) is never messaged. Checked again just before each send. |
+| Buyers | Anyone who ever paid (or was refunded) is never messaged, also when that number was only used at Razorpay. Checked again just before each send. |
 | Qualifies for both | Checkout only. After a lead message, a checkout message waits 24 hours. |
 | Quiet hours | No sends from 9 pm to 9 am IST. Held messages go after 9 am if still under 24 hours old. |
 | Link | The person's own saved preview, with the Pay button |

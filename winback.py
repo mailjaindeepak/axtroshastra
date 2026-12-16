@@ -175,8 +175,13 @@ def _scope_sql():
 # "this person" = same last 10 digits, so +91 / +1 or a 0-prefix cannot make one human two people
 _BOUGHT = ("EXISTS (SELECT 1 FROM payments x JOIN users ux ON ux.id=x.user_id "
            "        WHERE x.status IN ('captured','refunded') AND RIGHT(ux.mobile,10)={p}) "
+           # they may have bought under another number and typed this one only into Razorpay
+           "OR EXISTS (SELECT 1 FROM payments xc "
+           "        WHERE xc.status IN ('captured','refunded') AND RIGHT(xc.payment_contact,10)={p}) "
            "OR EXISTS (SELECT 1 FROM reports xr JOIN users xu ON xu.id=xr.user_id "
            "        WHERE xr.status='paid' AND RIGHT(xu.mobile,10)={p})")
+# a log row {m} whose message reached, or may have reached, the person
+_MAY_HAVE_GOT = "({m}.status IN ('sent','claimed') OR ({m}.status='failed' AND {m}.attempts >= " + str(MAX_ATTEMPTS) + "))"
 _CHECKED_OUT = ("EXISTS (SELECT 1 FROM payments cp JOIN users cu ON cu.id=cp.user_id "
                 "        WHERE RIGHT(cu.mobile,10)={p} AND cp.created_at >= %s) "
                 "OR EXISTS (SELECT 1 FROM payments cq WHERE cq.report_id={r})")
@@ -203,7 +208,7 @@ def find(conn, flow, start, end, now, limit=MAX_PER_RUN):
         # a checkout made after a lead message has to wait FLOW_GAP, so its 24 hours start when that wait ends
         event = ("p.status='created' AND p.created_at < %s AND (p.created_at >= %s OR (p.created_at >= %s "
                  "     AND EXISTS (SELECT 1 FROM message_log w WHERE BINARY w.phone10 = BINARY " + me +
-                 "                 AND w.template=%s AND w.status IN ('sent','claimed') "
+                 "                 AND w.template=%s AND " + _MAY_HAVE_GOT.format(m="w") + " "
                  "                 AND w.updated_at <= p.created_at AND w.updated_at >= %s))) "
                  "AND NOT EXISTS (SELECT 1 FROM payments n JOIN users nu ON nu.id=n.user_id "
                  "                WHERE RIGHT(nu.mobile,10)=" + me + " AND n.created_at >= %s) ")
@@ -229,12 +234,12 @@ def find(conn, flow, start, end, now, limit=MAX_PER_RUN):
         "AND NOT EXISTS (SELECT 1 FROM message_log m WHERE BINARY m.phone10 = BINARY " + me + " AND ("
         "  (m.template=%s AND NOT (m.status='failed' AND m.attempts < %s AND m.updated_at <= %s)) "
         "  OR (m.template=%s AND m.updated_at > %s "
-        "      AND (m.status IN ('sent','claimed') OR (m.status='failed' AND m.attempts >= %s))))) "
+        "      AND " + _MAY_HAVE_GOT.format(m="m") + "))) "
         "AND NOT EXISTS (SELECT 1 FROM report_subjects rs WHERE rs.report_id=r.id AND rs.role='self' "
         "                AND (LOWER(TRIM(rs.name)) IN ('test','robot','smoke') OR " + robot + ")) "
         "GROUP BY r.id, r.product, r.variant ORDER BY MAX(" + at + "), r.id")
     params = [*eparams, *sparams, *CONSENT_VERSIONS,
-              flow, MAX_ATTEMPTS, now - RETRY_AFTER, other, now - FLOW_GAP, MAX_ATTEMPTS, *pats]
+              flow, MAX_ATTEMPTS, now - RETRY_AFTER, other, now - FLOW_GAP, *pats]
     with conn.cursor() as cur:
         cur.execute(sql, params)
         rows = cur.fetchall()
@@ -292,7 +297,7 @@ def _reason_not_to_send(conn, flow, c, start):
     p = _tail(c["phone"])
     with conn.cursor() as cur:
         cur.execute("SELECT EXISTS(SELECT 1 FROM reports WHERE id=%s AND status='paid') OR " + _BOUGHT.format(p="%s"),
-                    (c["report_id"], p, p))
+                    (c["report_id"], p, p, p))
         if cur.fetchone()[0]:
             return "paid"
         if flow == LEAD:

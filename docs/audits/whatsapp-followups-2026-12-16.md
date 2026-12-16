@@ -12,6 +12,8 @@ Base `origin/aws-mysql` @ 9840c2f, branch `feature/whatsapp-followups`. Each rou
 | 2 | Checkout soon after a lead message was never reminded (24-hour wait against 24-hour age) | Confirmed, fixed: its 24 hours start after the wait |
 | 2 | Compatibility messages could greet the partner | Confirmed, fixed: "there" |
 | 2 | Any 400 mentioning "phone" or "blocked" was treated as personal | Confirmed, fixed: only opt-out is |
+| 3 | Someone who paid under another number, giving this one only to Razorpay, could be messaged | Confirmed, fixed |
+| 3 | The round 2 checkout fix missed lead messages with an unknown outcome | Confirmed, fixed: one shared rule |
 
 ## Not verified
 - The SQL has not run on MySQL. The logic passed on a SQLite stand-in. CI has MySQL 8.4 and runs `pytest db/`.

@@ -188,6 +188,16 @@ def test_anyone_who_ever_bought_is_excluded_even_under_another_country_code(wb, 
 
 
 @BOTH
+def test_a_buyer_who_gave_this_number_only_to_razorpay_is_excluded(wb, flow, make):
+    make(wb, "9100000022")
+    rid = _rep(wb, _usr(wb, "9100000023"), pay="captured", at=D(2026, 11, 1, 9, 0), rstatus="paid")
+    with wb.cursor() as c:
+        c.execute("UPDATE payments SET payment_contact='+919100000022' WHERE report_id=%s", (rid,))
+    wb.commit()
+    assert _ids(wb, flow) == []
+
+
+@BOTH
 def test_paid_report_without_a_payment_row_is_excluded(wb, flow, make):
     make(wb, "9100000021")
     _lead(wb, "9100000021", rstatus="paid", at=D(2026, 11, 1, 9, 0))      # free pass / demo unlock
@@ -360,15 +370,19 @@ def test_checkout_message_waits_24_hours_after_a_lead_message(wb):
     assert _ids(wb, CHECKOUT, now=NOW + timedelta(hours=24)) == [rid]
 
 
+@pytest.mark.parametrize("lead_outcome", ["sent", "unknown"])
 @pytest.mark.parametrize("lead_at,checkout_at,first_free_run,utc", [
     # tapped Pay 5 minutes after the message: both clocks run out together
     (D(2026, 12, 8, 10, 0, 20), D(2026, 12, 8, 10, 5), D(2026, 12, 9, 10, 15, 10), D(2026, 12, 9, 6, 0)),
     # the wait ends inside quiet hours, so it goes out the morning after
     (D(2026, 12, 8, 20, 45, 20), D(2026, 12, 8, 21, 0), D(2026, 12, 10, 9, 0, 5), D(2026, 12, 10, 3, 30))])
-def test_checkout_soon_after_a_lead_message_is_still_reminded(wb, lead_at, checkout_at, first_free_run, utc):
+def test_checkout_soon_after_a_lead_message_is_still_reminded(wb, lead_outcome, lead_at, checkout_at, first_free_run, utc):
     u = _usr(wb, "9200000207")
     rid = _rep(wb, u, at=lead_at - timedelta(minutes=20))
-    assert _run(wb, LEAD, now=lead_at)[0]["sent"] == 1
+    def unknown(*a, **k):
+        raise TimeoutError()
+    _run(wb, LEAD, unknown if lead_outcome == "unknown" else None, now=lead_at)
+    assert _row(wb, rid, LEAD)[:2] == (("sent", 3) if lead_outcome == "sent" else ("failed", 3))
     _pay(wb, rid, u, at=checkout_at)
     assert _ids(wb, CHECKOUT, now=lead_at + timedelta(hours=23, minutes=59)) == []
     n, sent = _run(wb, CHECKOUT, now=first_free_run, utc=utc)
