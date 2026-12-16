@@ -1,14 +1,15 @@
 """The Marriage / Business Growth sample reports: every page image is shown, none is missing, and the PDFs carry no health vocabulary."""
 import glob
+import importlib.util
 import os
 import re
-import sys
 
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
-import make_report_samples as ms  # noqa: E402
+_spec = importlib.util.spec_from_file_location("make_report_samples", os.path.join(ROOT, "tools", "make_report_samples.py"))
+ms = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ms)
 
 NAMES = ["mv2s-en", "mv2s-hi", "vyapar-sample", "vyapar-sample-hi"]
 
