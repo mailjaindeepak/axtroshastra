@@ -230,7 +230,8 @@ async def mulank_webhook(request: Request, background_tasks: BackgroundTasks):
 
 
 # =============================================================== customer journey (Piece 4)
-CONSENT_V = "2026-11-mulank"                  # policy/consent text version stored with each lead
+CONSENT_V = "2026-11-mulank"                  # the older form text, still sent by pages opened before a deploy
+CONSENT_V_WA = "2026-12-wa-mulank"            # the text that covers WhatsApp reminders (winback.CONSENT_VERSIONS)
 WAITLIST_CONSENT_TEXT = ""                    # owner-supplied wording; the waitlist box stays hidden while empty
 RID_RE = re.compile(r"[A-Za-z0-9_-]{8,40}")
 _PAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pages")
@@ -291,6 +292,7 @@ class MulankIn(BaseModel):
     country_code: str | None = "+91"
     phone: str | None = None
     consent_terms: bool = False
+    consent_v: str | None = None              # which consent text the page showed
     marketing_optin: bool = False
     website: str | None = None                # honeypot: real people never fill this
     captcha_token: str | None = None
@@ -315,7 +317,7 @@ def mulank_create(inp: MulankIn, request: Request):
     report = {
         "product": "numerology_blueprint", "name": f["name"], "dob": f["dob_iso"],
         "numbers": {"mulank": E["mulank"]["number"], "bhagyank": E["bhagyank"]["number"], "pair_key": E["pair_key"]},
-        "meta": {"variant": "/en/numerology", "lang": "english", "consent_ts": now, "consent_v": CONSENT_V,
+        "meta": {"variant": "/en/numerology", "lang": "english", "consent_ts": now, "consent_v": CONSENT_V_WA if inp.consent_v == CONSENT_V_WA else CONSENT_V,
                  "marketing_optin": f["marketing_optin"], "marketing_optin_ts": now if f["marketing_optin"] else None,
                  "gender_choice": f["gender"], "content_version": "blueprint_v1",
                  "eligible_at_creation": True},

@@ -910,7 +910,7 @@ $('kundliForm').addEventListener('submit',async function(e){
     var res=(await Promise.all([fetch('/api/kundli',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),minWait]))[0];
     if(!res.ok){ var j={}; try{ j=await res.json(); }catch(_){} throw new Error((j&&typeof j.detail==='string'&&j.detail)||'Something went wrong'); }
     var data=await res.json();
-    REPORT_ID=data.report_id; window.REPORT_ID=REPORT_ID;
+    REPORT_ID=data.report_id; window.REPORT_ID=REPORT_ID; window.__axRestored=false;
     AX_CONTACT={phone:v.phone,email:null};
     try{ sessionStorage.setItem('axtro_contact',JSON.stringify(AX_CONTACT)); }catch(_){}
     box.classList.remove('show');
@@ -1002,8 +1002,12 @@ function renderTeaser(t){
   var name=t.name||'', first=name.split(' ')[0]||'You', area=String((pv&&pv.start_area)||t.emphasis_area||'career').toLowerCase();
   var startArea=AREA_LABEL[area]||area;
   $('cvName').textContent=name;
-  var dd=$('f-dd').value.trim(), dob=('0'+dd).slice(-2)+'-'+$('f-mm').value+'-'+$('f-yy').value.trim();
-  $('cvDob').textContent=[dob,timeCheck().tob||'Time not sure',CITY&&CITY.name].filter(Boolean).join(' · ');
+  if(window.__axRestored){   // ?rid= link: the form is empty, so the birth date comes from the saved report
+    $('cvDob').textContent=((window.__axWho||{}).dob||'').split('-').reverse().join('-');
+  }else{
+    var dd=$('f-dd').value.trim(), dob=('0'+dd).slice(-2)+'-'+$('f-mm').value+'-'+$('f-yy').value.trim();
+    $('cvDob').textContent=[dob,timeCheck().tob||'Time not sure',CITY&&CITY.name].filter(Boolean).join(' · ');
+  }
   $('cvQlabel').textContent='Your 5 questions for the next 12 months';
   var qs=(t.questions||[]).slice(0,5);
   $('cvQs').innerHTML=qs.map(function(q,i){ return '<li><span class="qn">'+(i+1)+'</span><span class="qt">'+_esc(q)+'</span><span class="qlock" title="Answer inside the report">'+LOCK_SVG+'</span></li>'; }).join('');
@@ -1051,6 +1055,8 @@ function renderTeaser(t){
   if(!window.__axNoScroll) el.scrollIntoView({behavior:'smooth'});
 }
 
+window.__renderTeaser=renderTeaser;   // used by /static/ax-restore.js (?rid= link)
+
 /* month text: bottom sheet */
 var lastRm=null;
 function openSheet(i,btn){
@@ -1066,11 +1072,12 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('sheet')
 
 /* ---- unlock: /api/order -> Razorpay (same flow as career-intelligence.html) ---- */
 async function startPayment(){
-  if(!REPORT_ID||!AX_CONTACT){ $('kundliForm').scrollIntoView({behavior:'smooth'}); return; }
+  // window.__axRestored = ?rid= link: no phone in the browser, so send none; /api/order uses the number saved on the report.
+  if(!REPORT_ID||(!AX_CONTACT&&!window.__axRestored)){ $('kundliForm').scrollIntoView({behavior:'smooth'}); return; }
   var ub=$('unlockBtn'); ub.disabled=true;
   try{
     var res=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({report_id:REPORT_ID,pass:PASS||null,phone:AX_CONTACT.phone,email:null,fbc:_getCookie('_fbc'),fbp:_getCookie('_fbp')})});
+      body:JSON.stringify({report_id:REPORT_ID,pass:PASS||null,phone:AX_CONTACT?AX_CONTACT.phone:null,email:null,fbc:_getCookie('_fbc'),fbp:_getCookie('_fbp')})});
     if(!res.ok){ alert('Payment setup issue. Please try again in a moment.'); return; }
     var order=await res.json();
     if(order.already_paid){ location.href='/report/'+REPORT_ID; return; }
@@ -1083,7 +1090,7 @@ async function startPayment(){
     var rzp=new Razorpay({
       key:order.key_id, order_id:order.razorpay_order_id, amount:order.amount, currency:order.currency,
       name:'Axtroshastra', description:'Annual Report', theme:{color:'#C93B2E'},
-      prefill:{contact:AX_CONTACT.phone},
+      prefill:AX_CONTACT?{contact:AX_CONTACT.phone}:{},
       handler:function(resp){
         fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({razorpay_payment_id:resp.razorpay_payment_id,razorpay_order_id:resp.razorpay_order_id,razorpay_signature:resp.razorpay_signature})
@@ -1216,5 +1223,6 @@ $('unlockBtn').addEventListener('animationend',function(e){ if(e.animationName==
   if(document.readyState!=='loading')xrestore();else document.addEventListener('DOMContentLoaded',xrestore);
 })();
 </script>
+<script src="/static/ax-restore.js" defer></script>
 </body>
 </html>

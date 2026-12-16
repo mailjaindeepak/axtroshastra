@@ -1,4 +1,4 @@
-// ?rid= restore safety, on ALL 11 funnel pages (API fully mocked via page.route):
+// ?rid= restore safety, on ALL 16 funnel pages (API fully mocked via page.route):
 //  1. a phone/email left in this tab by an EARLIER visitor (sessionStorage axtro_contact) is never sent
 //     on a restored Pay (it would re-own the report and redirect delivery),
 //  2. a link for one product opened on another product's page does not restore,
@@ -15,7 +15,9 @@ const T = {
   career_intelligence: { name: 'A', dob: '1990-01-01', tob: '10:00', place: 'Delhi', archetype: 'X', archetype_blurb: 'y', chart: { lagna_en: 'Aries', ref_sign: 0, planets: { Sun: { sign_en: 'Aries', sign: 0, dignity: 'own', retro: false } } }, about_you: {}, dimensions: {}, current_md: 'Sun', md_ends: '2030' },
   iq_test: { iq_score: 110, classification: 'Hi', percentile: 70, highlight_1: 'a', highlight_2: 'b' },
   vyapar: { window_label: 'Jan 2027', window_sub: 's', fit_label: 'f', fit_sub: 's', type_label: 't', hard_ends: 'e', breath: 'b' },
-  marriage: { moon_sign_en: 'Aries', moon_sign: 'Aries', current_dasha: 'Sun Mahadasha — Moon Antardasha', name: 'N', place: 'P', dob: '1990-01-01', first_window_teaser: 'Jan 2027' },
+  marriage: { moon_sign_en: 'Aries', moon_sign: 'Aries', current_dasha: 'Sun Mahadasha — Moon Antardasha', name: 'N', place: 'P', dob: '1990-01-01', first_window_teaser: 'Jan 2027',
+    nakshatra: 'Ashwini', pada: 1, dasha_till: 'Jan 2027', windows_count: 1, horizon: [2026, 2036], timeline_hints: [{ left_pct: 10, width_pct: 20 }], chart: { ref_sign: 0, planets: { Sun: { sign: 0, sign_en: 'Aries' } } } },
+  annual_report: { name: 'Asha Rao', basis: 'lagna', moon_sign: 'Aries', lagna_sign: 'Leo', nakshatra: 'Ashwini', period: 'Sun', emphasis_area: 'career', kundli: { Aries: ['Su'] }, planets: [{ name: 'Sun', sign: 'Aries', dignity: 'exalted' }], questions: ['Q1', 'Q2'] },
 };
 T.career_intelligence_v2 = T.career_intelligence;
 const PAGES = [
@@ -24,7 +26,10 @@ const PAGES = [
   ['/en/career-intelligence', 'career_intelligence'], ['/en/career-intelligence-v2', 'career_intelligence_v2'],
   ['/en/business-growth', 'vyapar'], ['/hi/business-growth', 'vyapar'],
   ['/en/marriage-v3', 'marriage'], ['/hi/marriage-v3', 'marriage'], ['/en/iq-test', 'iq_test'],
+  ['/en/marriage-v2', 'marriage'], ['/hi/marriage-v2', 'marriage'], ['/en/annual-report', 'annual_report'],
+  ['/en/marriage', 'marriage'], ['/hi/marriage', 'marriage'],
 ];
+const POPUP = ['/en/marriage', '/hi/marriage'];   // Pay asks for the number in a popup first, so no order goes out on its own
 
 const RZP_STUB = 'window.Razorpay=function(o){window.__rzp=o;this.open=function(){}};';
 async function setup(page, product, orders, { delay = 0, calls } = {}) {
@@ -45,7 +50,22 @@ async function setup(page, product, orders, { delay = 0, calls } = {}) {
 }
 
 for (const [url, product] of PAGES) {
-  test(`${url}: a stale contact from an earlier visitor is not sent on a restored Pay`, async ({ page }) => {
+  if (POPUP.includes(url)) {
+    test(`${url}: a restored Pay asks for the number and never shows an earlier visitor's`, async ({ page }) => {
+      const orders = [];
+      await page.addInitScript(() => sessionStorage.setItem('axtro_contact', JSON.stringify({ phone: '+919999900001', email: 'b@x.com' })));
+      await setup(page, product, orders);
+      await page.goto(url + '?rid=' + RID);
+      await expect.poll(() => page.evaluate(() => !!window.__axRestored)).toBe(true);
+      await expect(page.locator('#t-name')).toContainText('Asha');
+      await page.evaluate(() => { startPayment().catch(() => {}); });
+      const phone = page.locator('input[type=tel]:visible').last();
+      await expect(phone).toBeVisible();
+      expect(await phone.inputValue()).toBe('');
+      expect(await page.content()).not.toContain('9999900001');
+      expect(orders).toEqual([]);
+    });
+  } else test(`${url}: a stale contact from an earlier visitor is not sent on a restored Pay`, async ({ page }) => {
     const orders = [];
     await page.addInitScript(() => sessionStorage.setItem('axtro_contact', JSON.stringify({ phone: '+919999900001', email: 'b@x.com' })));
     await setup(page, product, orders);
@@ -162,4 +182,11 @@ test('a response with no teaser does not restore; a response with no product sti
   await p2.route('**/api/report/**', (r) => r.fulfill({ json: { paid: false, teaser: T.blueprint, who: { name: 'Asha', dob: '1990-01-01' } } }));
   await p2.goto('/en/life-blueprint?rid=' + RID);
   await expect.poll(() => p2.evaluate(() => !!window.__axRestored)).toBe(true);
+});
+
+test('annual report: the cover shows the saved name and birth date', async ({ page }) => {
+  await setup(page, 'annual_report', []);
+  await page.goto('/en/annual-report?rid=' + RID);
+  await expect(page.locator('#cvDob')).toHaveText('01-01-1990');
+  await expect(page.locator('#cvName')).toHaveText('Asha Rao');
 });

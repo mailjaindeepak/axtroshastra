@@ -206,7 +206,7 @@ fbq('track', 'PageView');
       </div>
       <div class="consent" id="consentRow">
         <input type="checkbox" id="f-consent">
-        <span>I agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</span>
+        <span>I agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>. I also agree to receive WhatsApp messages about this report, including reminders if I leave it unfinished.</span>
       </div>
       <div class="field-hint" id="formErr"></div>
       <button class="btn" id="startBtn" type="submit">Start Test →</button>
@@ -554,7 +554,7 @@ async function submitQuiz(){
         name: name, age: age,
         phone: AX_CONTACT ? AX_CONTACT.phone : null,
         answers: answers, time_taken_seconds: elapsed,
-        consent_ts: consentTs, consent_v: '2026-10',
+        consent_ts: consentTs, consent_v: '2026-12-wa',
         variant: '/en/iq-test'
       })
     });
