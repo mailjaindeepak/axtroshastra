@@ -695,7 +695,7 @@ document.getElementById('kundliForm').addEventListener('submit', async function(
 });
 
 function renderTeaser(t){
-  var name = document.getElementById('f-name').value.trim();
+  var name = document.getElementById('f-name').value.trim() || (window.__axRestored && window.__axWho && window.__axWho.name) || '';
   if(name) document.getElementById('t-name').textContent = name + (window.__axlang==='en' ? "'s" : ' ki');
   document.getElementById('t-rashi').textContent = t.moon_sign + ' (' + t.moon_sign_en + ')';
   document.getElementById('t-nak').textContent = t.nakshatra + ' — Pada ' + t.pada;
@@ -1176,5 +1176,6 @@ window.addEventListener('scroll', function(){
   if(document.readyState!=='loading')xrestore();else document.addEventListener('DOMContentLoaded',xrestore);
 })();
 </script>
+<script src="/static/ax-restore.js" defer></script>
 </body>
 </html>

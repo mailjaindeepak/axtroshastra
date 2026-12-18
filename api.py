@@ -19,7 +19,7 @@ Razorpay dashboard prerequisites:
   1. Settings > Payment capture -> AUTO capture (else payment.captured never fires)
   2. Settings > Webhooks -> https://<your-domain>/api/webhook , event: payment.captured
 """
-import hashlib, hmac, json, logging, os, re, secrets, sqlite3, threading, time
+import functools, hashlib, hmac, json, logging, os, re, secrets, sqlite3, threading, time
 try:
     from dotenv import load_dotenv
     load_dotenv()
@@ -46,7 +46,7 @@ import pdfgen                # browser-quality PDF: pre-generated at payment, ca
 import users                 # account layer: create/link a user at payment time
 import auth                  # OTP login + session layer
 import whatsapp_sender
-import winback               # abandoned-checkout WhatsApp reminder (window + finder + claim)
+import winback               # abandoned-checkout / abandoned-lead WhatsApp messages (finder + claim)
 import narrative             # optional LLM prose layer (Claude/OpenAI), off by default
 import tracking              # server-side Purchase -> Meta CAPI + GA4 MP, env-gated OFF
 import gazetteer             # (#6) payments, (#7) delivery, endpoints
@@ -1470,7 +1470,8 @@ _CONSENT_EN = (
     '<label><input type="checkbox" id="axConsent">'
     '<span>I agree to the <a href="/terms" target="_blank">Terms of Service</a>, '
     '<a href="/privacy" target="_blank">Privacy Policy</a> '
-    'and understand this is an astrology-based report.</span></label>'
+    'and understand this is an astrology-based report. '
+    'I also agree to receive WhatsApp messages about this report, including reminders if I leave it unfinished.</span></label>'
     '<p id="axConsentErr" class="ax-consent-err">'
     'Please accept the Terms of Service to continue.</p></div>'
 )
@@ -1480,7 +1481,8 @@ _CONSENT_HI = (
     '<label><input type="checkbox" id="axConsent">'
     '<span>मैं <a href="/terms" target="_blank">सेवा की शर्तों</a>, '
     '<a href="/privacy" target="_blank">गोपनीयता नीति</a> '
-    'से सहमत हूँ और समझता/समझती हूँ कि यह ज्योतिष-आधारित रिपोर्ट है।</span></label>'
+    'से सहमत हूँ और समझता/समझती हूँ कि यह ज्योतिष-आधारित रिपोर्ट है। '
+    'मैं इस रिपोर्ट के बारे में WhatsApp संदेश पाने के लिए भी सहमत हूँ, जिनमें रिपोर्ट अधूरी रह जाने पर याद दिलाने वाले संदेश शामिल हैं।</span></label>'
     '<p id="axConsentErr" class="ax-consent-err">'
     'कृपया आगे बढ़ने के लिए सेवा की शर्तें स्वीकार करें।</p></div>'
 )
@@ -1515,7 +1517,7 @@ _CONSENT_JS = (
     '&&typeof u==="string"&&(u.indexOf("/api/kundli")!==-1||u.indexOf("/api/milan")!==-1)){'
     'try{var b=JSON.parse(o.body);'
     'b.consent_ts=new Date().toISOString();'
-    'b.consent_v="2026-09";'
+    'b.consent_v="2026-12-wa";'   # this text covers WhatsApp reminders: winback.CONSENT_VERSIONS
     'o=Object.assign({},o,{body:JSON.stringify(b)});'
     '}catch(x){}'
     '}'
@@ -2689,36 +2691,56 @@ def _start_reconcile_poll():
     logger.info("[reconcile] recovery poll started (every %ss)", RECONCILE_INTERVAL_SEC)
 
 
-# --- Win-back: WhatsApp reminder to people who started checkout but never paid (winback.py) --------
-# Off unless the owner sets WINBACK_ENABLED=1 + WINBACK_TEMPLATE (approved template name) AND a real
-# sender exists (whatsapp_sender.configured()). Needs the message_log table (db/message_log.sql).
-WINBACK_ENABLED = (os.getenv("WINBACK_ENABLED") or "").strip() == "1"
-WINBACK_TEMPLATE = (os.getenv("WINBACK_TEMPLATE") or "").strip()
+# --- WhatsApp follow-ups: abandoned checkout and abandoned lead (winback.py, docs/whatsapp-followups.md) ---
+# The timer needs WINBACK_ENABLED=1 plus the flow's campaign name (AISENSY_CHECKOUT_CAMPAIGN /
+# AISENSY_LEAD_CAMPAIGN). With only the names set, the admin test send works and no customer is messaged.
+def _followup_on(flow) -> bool:
+    return (os.getenv("WINBACK_ENABLED") or "").strip() == "1" and whatsapp_sender.followup_ready(flow)
+
+
 _winback_started = False
+_winback_table_ok = False
+
+
+def _winback_conn():
+    """Connection with the message_log table in place (checked once per process)."""
+    global _winback_table_ok
+    conn = db_v2.get_conn()
+    try:
+        if not _winback_table_ok:
+            winback.ensure_table(conn)
+            _winback_table_ok = True
+    except Exception:
+        conn.close()
+        raise
+    return conn
 
 
 def _winback_run_once():
     from dashboard import store as _store
     team_phones, team_emails = _store.team_sets(db)   # raises if unreadable => this run is skipped (never risk messaging the team)
-    conn = db_v2.get_conn()
+    conn = _winback_conn()
     try:
-        n = winback.run_once(conn, whatsapp_sender.send_template, PUBLIC_BASE_URL,
-                             template=WINBACK_TEMPLATE, team_phones=team_phones, team_emails=team_emails)
+        for flow in winback.FLOWS:                    # checkout first
+            if not _followup_on(flow):
+                continue
+            n = winback.run_once(conn, flow, functools.partial(whatsapp_sender.send_followup, flow),
+                                 team_phones=team_phones, team_emails=team_emails)
+            (logger.warning if n["capped"] or n["failed"] else logger.info)("[winback] %s", n)
     finally:
         conn.close()
-    (logger.warning if n.get("capped") else logger.info)("[winback] %s", n)
 
 
 def _winback_loop():
-    """Wake every 30s; handle each clock-grid window once (claim() makes a rerun harmless).
-    ponytail: single EB instance + in-process thread, so a deploy restart can skip a slot."""
+    """Wake every 30s; run once per 15-minute slot (claim() makes a rerun harmless, and the 24-hour
+    look-back picks up anything a restart missed)."""
     last = None
     while True:
         try:
-            w = winback.window()
-            if w != last:
+            slot = winback.window_end(datetime.utcnow())
+            if slot != last:
                 _winback_run_once()
-                last = w                      # only after success: an error retries inside the same slot
+                last = slot                   # only after success: an error retries inside the same slot
         except Exception as e:
             logger.error("[winback] cycle error: %s", e)
         time.sleep(30)
@@ -2729,12 +2751,58 @@ def _start_winback():
     global _winback_started
     if _winback_started:
         return
-    if not (WINBACK_ENABLED and WINBACK_TEMPLATE and PUBLIC_BASE_URL and whatsapp_sender.configured()):
-        logger.info("[winback] disabled (needs WINBACK_ENABLED=1, WINBACK_TEMPLATE, PUBLIC_BASE_URL and a configured sender)")
+    on = [f for f in winback.FLOWS if _followup_on(f)]
+    if not on:
+        logger.info("[winback] off (needs WINBACK_ENABLED=1 and a campaign name)")
         return
     _winback_started = True
     threading.Thread(target=_winback_loop, name="winback", daemon=True).start()
-    logger.info("[winback] started (window %s min, delay %s min)", winback.INTERVAL_MIN, winback.DELAY_MIN)
+    logger.info("[winback] started: %s", on)
+
+
+@app.get("/api/admin/followups")
+def followups_dry_run(key: str = ""):
+    """Admin dry run: who the next run would message, numbers masked, plus failures. Sends nothing."""
+    if not _valid_admin_key(key):
+        raise HTTPException(403, "forbidden")
+    from dashboard import store as _store
+    team_phones, team_emails = _store.team_sets(db)
+    conn = _winback_conn()
+    try:
+        now, utc_now = winback.db_times(conn)
+        flows = {}
+        for flow in winback.FLOWS:
+            people, skipped, capped = winback.targets(conn, flow, now, team_phones=team_phones, team_emails=team_emails)
+            flows[flow] = {"on": _followup_on(flow), "would_message": len(people),
+                           "team_or_test_skipped": skipped, "more_waiting": capped,
+                           "people": [{"phone": winback.mask(c["phone"]), "product": c["product"],
+                                       "page": c["variant"], "at": str(c["created_at"])} for c in people]}
+        return JSONResponse({"dry_run": True, "quiet_hours_now": winback.is_quiet(utc_now), "flows": flows,
+                             "totals": winback.totals(conn), "problems": winback.recent_problems(conn)},
+                            headers={"Cache-Control": "no-store"})
+    finally:
+        conn.close()
+
+
+@app.post("/api/admin/followups/test")
+def followups_test_send(key: str = "", flow: str = "", last4: str = ""):
+    """Admin: one REAL message with sample values, only to a number on the dashboard Team list. It is
+    picked by its last 4 digits, so no full phone number lands in the web server's access log."""
+    if not _valid_admin_key(key):
+        raise HTTPException(403, "forbidden")
+    flow = {"checkout": winback.CHECKOUT, "lead": winback.LEAD}.get(flow)
+    if not flow:
+        raise HTTPException(400, "flow must be checkout or lead")
+    from dashboard import store as _store
+    match = [p for p in _store.team_sets(db)[0] if len(p) == 10 and len(last4) == 4 and p.endswith(last4)]
+    if len(match) != 1:
+        raise HTTPException(400, "last4 must match exactly one 10-digit number on the dashboard Team list")
+    digits = match[0]
+    try:
+        msg_id = whatsapp_sender.send_followup(flow, "91" + digits, ["Test", "Life Blueprint"], "en/life-blueprint", rid="test")
+    except winback.SendError as e:
+        return JSONResponse({"sent": False, "reason": e.detail}, status_code=502)
+    return {"sent": True, "to": winback.mask(digits), "id": msg_id}
 
 
 @app.post("/api/reconcile")
