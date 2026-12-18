@@ -60,7 +60,7 @@ def page(client):
 
 @pytest.fixture(scope="module")
 def own_page():
-    # The served page also carries the site-wide legal disclaimer injected by the shared footer chain (it says "medical"). That
+    # The served page also carries the site-wide legal disclaimer injected by the shared footer chain. That
     # sentence is not this page's copy, so the vocabulary scans read the page's own file.
     return PAGE_FILE.read_text(encoding="utf-8")
 

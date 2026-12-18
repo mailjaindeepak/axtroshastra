@@ -32,7 +32,7 @@ const PAGES = [
 const POPUP = ['/en/marriage', '/hi/marriage'];   // Pay asks for the number in a popup first, so no order goes out on its own
 
 const RZP_STUB = 'window.Razorpay=function(o){window.__rzp=o;this.open=function(){}};';
-async function setup(page, product, orders, { delay = 0, calls } = {}) {
+async function setup(page, product, orders, { delay = 0, calls, gate } = {}) {
   page.on('dialog', (d) => d.dismiss());
   await page.route(/razorpay|google|facebook|doubleclick|fonts\./, (r) => r.abort());
   await page.route(/checkout\.razorpay\.com/, (r) => r.fulfill({ contentType: 'text/javascript', body: RZP_STUB }));
@@ -41,6 +41,7 @@ async function setup(page, product, orders, { delay = 0, calls } = {}) {
     if (u.pathname.startsWith('/api/report/')) {
       if (calls) calls.push(u.pathname);
       if (delay) await new Promise((res) => setTimeout(res, delay));
+      if (gate) await gate;                                     // held until the test releases it
       return r.fulfill({ json: { paid: false, teaser: T[product], who: { name: 'Asha', dob: '1990-01-01' }, product } });
     }
     if (u.pathname === '/api/order') { orders.push(JSON.parse(r.request().postData())); return r.fulfill({ json: { razorpay_order_id: 'o', amount: 1, currency: 'INR', key_id: 'k' } }); }
@@ -123,10 +124,17 @@ test('trailing slash does not defeat the product check', async ({ page }) => {
 });
 
 test('a slow restore response never overwrites a preview the visitor made meanwhile', async ({ page }) => {
-  await setup(page, 'blueprint', [], { delay: 1500 });
+  // The restore response is held until the visitor has made a new preview, so the order is fixed (a plain
+  // delay raced the page load on slow CI machines).
+  let release;
+  const gate = new Promise((res) => { release = res; });
+  await setup(page, 'blueprint', [], { gate });
   await page.goto('/en/life-blueprint?rid=' + RID);
   await page.evaluate(() => { window.REPORT_ID = 'NEWREPORT123456'; window.AX_CONTACT = { phone: '+919999900009', email: null }; });
-  await page.waitForTimeout(2200);
+  const done = page.waitForEvent('requestfinished', (r) => r.url().includes('/api/report/'));
+  release();
+  await done;
+  await page.waitForTimeout(300);                              // let the restore's promise chain run
   expect(await page.evaluate(() => window.REPORT_ID)).toBe('NEWREPORT123456');
   expect(await page.evaluate(() => window.AX_CONTACT.phone)).toBe('+919999900009');
   expect(await page.evaluate(() => !!window.__axRestored)).toBe(false);

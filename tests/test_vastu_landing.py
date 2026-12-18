@@ -85,7 +85,7 @@ def test_form_options_match_the_engine(page):
 
 
 def test_no_flagged_vocabulary_in_visible_text():
-    # The served page also carries the site-wide legal disclaimer injected by the shared footer chain (it says "medical",
+    # The served page also carries the site-wide legal disclaimer injected by the shared footer chain (shared copy,
     # exactly as on /en/numerology). That sentence is not this page's copy, so scan the page's own file.
     from pathlib import Path
     own = (Path(api.__file__).parent / "pages" / "vastu-career.html").read_text(encoding="utf-8")
