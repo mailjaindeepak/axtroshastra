@@ -187,6 +187,22 @@ _CHECKED_OUT = ("EXISTS (SELECT 1 FROM payments cp JOIN users cu ON cu.id=cp.use
                 "OR EXISTS (SELECT 1 FROM payments cq WHERE cq.report_id={r})")
 
 
+def _in(values):
+    """'%s,%s,...' for an IN list (never empty: callers return early on no values)."""
+    return ",".join(["%s"] * len(values))
+
+
+def _query(conn, sql, params):
+    with conn.cursor() as cur:
+        cur.execute(sql, list(params))
+        return cur.fetchall()
+
+
+def _may_have_got(status, attempts):
+    """Python twin of _MAY_HAVE_GOT: the message reached, or may have reached, the person."""
+    return status in ("sent", "claimed") or (status == "failed" and (attempts or 0) >= MAX_ATTEMPTS)
+
+
 def find(conn, flow, start, end, now, limit=MAX_PER_RUN):
     """One dict per PERSON (their latest report) whose checkout/lead happened in [start, end) and who may
     be messaged at `now`. Never bought anything, not messaged before in this flow (except a retryable
@@ -196,60 +212,99 @@ def find(conn, flow, start, end, now, limit=MAX_PER_RUN):
     Lead: an unpaid report with no checkout by this person since `start`; a newer report postpones it.
     The phone is the REPORT OWNER's (typed in the form or popup), never Razorpay's contact.
     The cap applies to PEOPLE after the dedupe; each dict carries _capped=True when people were cut.
-    Not filtered here: team numbers/emails and unmapped links (run_once)."""
+    Not filtered here: team numbers/emails and unmapped links (run_once).
+
+    Speed: "this person" means the same last 10 digits, which no index can serve. So the candidates in the
+    window are read first (a small set), and every per-person check then runs ONCE for all their numbers
+    together; the rules are applied here. (One query with a correlated check per candidate timed out on
+    production: each check read whole tables, once per candidate.)"""
     scope, sparams = _scope_sql()
-    pats = list(_dash._ROBOT_NAME_PATTERNS)
-    robot = " OR ".join(["TRIM(rs.name) LIKE %s"] * len(pats))
     other = LEAD if flow == CHECKOUT else CHECKOUT
-    me = "RIGHT(u.mobile,10)"
-    if flow == CHECKOUT:
-        at = "p.created_at"
-        src = "payments p JOIN reports r ON r.id=p.report_id JOIN users u ON u.id=r.user_id "
-        # a checkout made after a lead message has to wait FLOW_GAP, so its 24 hours start when that wait ends
-        event = ("p.status='created' AND p.created_at < %s AND (p.created_at >= %s OR (p.created_at >= %s "
-                 "     AND EXISTS (SELECT 1 FROM message_log w WHERE BINARY w.phone10 = BINARY " + me +
-                 "                 AND w.template=%s AND " + _MAY_HAVE_GOT.format(m="w") + " "
-                 "                 AND w.updated_at <= p.created_at AND w.updated_at >= %s))) "
-                 "AND NOT EXISTS (SELECT 1 FROM payments n JOIN users nu ON nu.id=n.user_id "
-                 "                WHERE RIGHT(nu.mobile,10)=" + me + " AND n.created_at >= %s) ")
-        eparams = [end, start, start - FLOW_GAP, LEAD, start - FLOW_GAP, end]
+    base = ("AND r.status<>'paid' AND u.status='active' AND u.mobile<>'' AND " + scope + " "
+            "AND JSON_UNQUOTE(JSON_EXTRACT(r.report_data,'$.meta.consent_v')) IN (" + _in(CONSENT_VERSIONS) + ") ")
+    cols = "r.id, r.product, r.variant, u.country_code, u.mobile, u.email, RIGHT(u.mobile,10), "
+    if flow == CHECKOUT:   # one row per 'created' payment that may count (the widest age it can have)
+        rows = _query(conn, "SELECT " + cols + "p.created_at FROM payments p JOIN reports r ON r.id=p.report_id "
+                      "JOIN users u ON u.id=r.user_id WHERE p.status='created' AND p.created_at < %s "
+                      "AND p.created_at >= %s " + base, [end, start - FLOW_GAP, *sparams, *CONSENT_VERSIONS])
     else:
-        at = "r.created_at"
-        src = "reports r JOIN users u ON u.id=r.user_id "
-        event = ("r.created_at >= %s AND r.created_at < %s "
-                 "AND NOT (" + _CHECKED_OUT.format(p=me, r="r.id") + ") "
-                 "AND NOT EXISTS (SELECT 1 FROM reports nr JOIN users nu ON nu.id=nr.user_id "
-                 "                WHERE RIGHT(nu.mobile,10)=" + me + " AND nr.created_at >= %s) ")
-        eparams = [start, end, start, end]
-    sql = (
-        "SELECT r.id, r.product, r.variant, MAX(u.country_code), MAX(u.mobile), MAX(u.email), "
-        "MIN(s.name), MAX(" + at + ") FROM " + src +
-        "LEFT JOIN report_subjects s ON s.report_id=r.id AND s.role='self' "
-        "WHERE " + event +
-        "AND r.status<>'paid' AND u.status='active' AND u.mobile<>'' AND " + scope + " "
-        "AND JSON_UNQUOTE(JSON_EXTRACT(r.report_data,'$.meta.consent_v')) IN ("
-        + ",".join(["%s"] * len(CONSENT_VERSIONS)) + ") "
-        "AND NOT (" + _BOUGHT.format(p=me) + ") "
-        # bytes: immune to a collation mismatch between the two tables (MySQL error 1267)
-        "AND NOT EXISTS (SELECT 1 FROM message_log m WHERE BINARY m.phone10 = BINARY " + me + " AND ("
-        "  (m.template=%s AND NOT (m.status='failed' AND m.attempts < %s AND m.updated_at <= %s)) "
-        "  OR (m.template=%s AND m.updated_at > %s "
-        "      AND " + _MAY_HAVE_GOT.format(m="m") + "))) "
-        "AND NOT EXISTS (SELECT 1 FROM report_subjects rs WHERE rs.report_id=r.id AND rs.role='self' "
-        "                AND (LOWER(TRIM(rs.name)) IN ('test','robot','smoke') OR " + robot + ")) "
-        "GROUP BY r.id, r.product, r.variant ORDER BY MAX(" + at + "), r.id")
-    params = [*eparams, *sparams, *CONSENT_VERSIONS,
-              flow, MAX_ATTEMPTS, now - RETRY_AFTER, other, now - FLOW_GAP, *pats]
-    with conn.cursor() as cur:
-        cur.execute(sql, params)
-        rows = cur.fetchall()
+        rows = _query(conn, "SELECT " + cols + "r.created_at FROM reports r JOIN users u ON u.id=r.user_id "
+                      "WHERE r.created_at >= %s AND r.created_at < %s " + base,
+                      [start, end, *sparams, *CONSENT_VERSIONS])
+    if not rows:
+        return []
+    phones = sorted({r[6] for r in rows})
+    rids = sorted({r[0] for r in rows})
+    ph, ri = _in(phones), _in(rids)
+
+    # ever bought: as the account owner, by the number typed into Razorpay, or owning a paid report
+    bought = {r[0] for r in _query(conn,
+        "SELECT RIGHT(u.mobile,10) FROM payments x JOIN users u ON u.id=x.user_id "
+        "WHERE x.status IN ('captured','refunded') AND RIGHT(u.mobile,10) IN (" + ph + ") "
+        "UNION SELECT RIGHT(x.payment_contact,10) FROM payments x "
+        "WHERE x.status IN ('captured','refunded') AND RIGHT(x.payment_contact,10) IN (" + ph + ") "
+        "UNION SELECT RIGHT(u.mobile,10) FROM reports x JOIN users u ON u.id=x.user_id "
+        "WHERE x.status='paid' AND RIGHT(u.mobile,10) IN (" + ph + ")", [*phones, *phones, *phones])}
+    # this person's latest payment activity of any kind, on any report
+    last_pay = dict(_query(conn,
+        "SELECT RIGHT(u.mobile,10), MAX(x.created_at) FROM payments x JOIN users u ON u.id=x.user_id "
+        "WHERE RIGHT(u.mobile,10) IN (" + ph + ") GROUP BY RIGHT(u.mobile,10)", phones))
+    logs = {}
+    for p10, tpl, status, attempts, updated in _query(conn,
+            "SELECT phone10, template, status, attempts, updated_at FROM message_log "
+            "WHERE template IN (%s,%s) AND phone10 IN (" + ph + ")", [CHECKOUT, LEAD, *phones]):
+        logs.setdefault(p10, []).append((tpl, status, attempts, updated))
+    names, robots = {}, set()
+    pats = list(_dash._ROBOT_NAME_PATTERNS)
+    for rid, name, is_robot in _query(conn,
+            "SELECT report_id, MIN(name), MAX(CASE WHEN LOWER(TRIM(name)) IN ('test','robot','smoke') "
+            + "".join(" OR TRIM(name) LIKE %s" for _ in pats) + " THEN 1 ELSE 0 END) "
+            "FROM report_subjects WHERE role='self' AND report_id IN (" + ri + ") GROUP BY report_id",
+            [*pats, *rids]):
+        names[rid] = name
+        if is_robot:
+            robots.add(rid)
+    if flow == LEAD:
+        paid_on = {r[0] for r in _query(conn, "SELECT DISTINCT report_id FROM payments WHERE report_id IN (" + ri + ")", rids)}
+        newer_report = {r[0] for r in _query(conn,
+            "SELECT DISTINCT RIGHT(u.mobile,10) FROM reports x JOIN users u ON u.id=x.user_id "
+            "WHERE x.created_at >= %s AND RIGHT(u.mobile,10) IN (" + ph + ")", [end, *phones])}
+
+    def blocked_by_log(p10):
+        for tpl, status, attempts, updated in logs.get(p10, ()):
+            if tpl == flow and not (status == "failed" and attempts < MAX_ATTEMPTS and updated <= now - RETRY_AFTER):
+                return True                      # already messaged in this flow (a retryable failure is not)
+            if tpl == other and updated > now - FLOW_GAP and _may_have_got(status, attempts):
+                return True                      # the other flow's message is too recent
+        return False
+
+    def lead_message_before(p10, at):            # a checkout that had to wait after a lead message
+        return any(tpl == LEAD and _may_have_got(status, attempts) and start - FLOW_GAP <= updated <= at
+                   for tpl, status, attempts, updated in logs.get(p10, ()))
+
+    best = {}                                    # report id -> the row with its latest qualifying time
+    for r in rows:
+        rid, p10, at = r[0], r[6], r[7]
+        if p10 in bought or rid in robots or blocked_by_log(p10):
+            continue
+        lp = last_pay.get(p10)
+        if flow == CHECKOUT:
+            if not (at >= start or lead_message_before(p10, at)):
+                continue
+            if lp is not None and lp >= end:     # newer payment activity: still checking out
+                continue
+        else:
+            if (lp is not None and lp >= start) or rid in paid_on or p10 in newer_report:
+                continue
+        if rid not in best or at > best[rid][7]:
+            best[rid] = r
     out = {}
-    for r in rows:                       # one message per PERSON: keep their latest report
+    for r in best.values():                      # one message per PERSON: keep their latest report
         d = {"report_id": r[0], "product": r[1], "variant": r[2],
              "phone": f"{r[3] or ''}{r[4] or ''}", "email": r[5],
-             "first_name": ((r[6] or "").split() or [None])[0], "created_at": r[7]}
+             "first_name": ((names.get(r[0]) or "").split() or [None])[0], "created_at": r[7]}
         k = _tail(d["phone"])
-        if k not in out or d["created_at"] >= out[k]["created_at"]:
+        if k not in out or (d["created_at"], d["report_id"]) >= (out[k]["created_at"], out[k]["report_id"]):
             out[k] = d
     res = sorted(out.values(), key=lambda d: (d["created_at"], d["report_id"]))
     capped = len(res) > int(limit)
