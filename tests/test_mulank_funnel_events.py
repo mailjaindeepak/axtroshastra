@@ -64,11 +64,11 @@ def test_server_nulls_hashed_ids_and_keeps_the_event():
         ids = []
         for rid in ("mk_0123456789abcdef", "mk_nohash"):
             ids.append(events_v2.record_event(conn, visitor_id="vis_mkfe", visit_id="vst_mkfe", event_name="purchase",
-                                              report_id=rid, page_url="/en/numerology", value_paise=29900, currency="INR"))
+                                              report_id=rid, page_url="/en/numerology", value_paise=49900, currency="INR"))
         conn.commit()
         with conn.cursor() as c:
             c.execute("SELECT report_id, value_paise FROM events WHERE id IN (%s,%s)", tuple(ids))
-            assert list(c.fetchall()) == [(None, 29900), (None, 29900)]
+            assert list(c.fetchall()) == [(None, 49900), (None, 49900)]
             c.execute("DELETE FROM events WHERE visitor_id='vis_mkfe'")
         conn.commit()
     finally:
@@ -127,7 +127,7 @@ def _journey(live, no_subtle=False):
 
     def pay(order_id):
         pid = "pay_" + order_id[-30:]
-        rz.entity = {"id": pid, "order_id": order_id, "amount": 29900, "currency": "INR", "status": "captured", "method": "upi"}
+        rz.entity = {"id": pid, "order_id": order_id, "amount": 49900, "currency": "INR", "status": "captured", "method": "upi"}
         sig = hmac.new(SECRET.encode(), f"{order_id}|{pid}".encode(), hashlib.sha256).hexdigest()
         return {"razorpay_order_id": order_id, "razorpay_payment_id": pid, "razorpay_signature": sig}
 
@@ -171,7 +171,7 @@ def test_every_funnel_event_reaches_the_events_table(live):
     assert names.index("form_start") < names.index("generate_lead") < names.index("begin_checkout") < names.index("purchase")
     assert all(r[2] == "/en/numerology" for r in rows), [r[2] for r in rows]
     by = {r[0]: r for r in rows}
-    assert by["begin_checkout"][3:] == (29900, "INR") and by["purchase"][3:] == (29900, "INR")      # 299 rupees in paise, same as the server price
+    assert by["begin_checkout"][3:] == (49900, "INR") and by["purchase"][3:] == (49900, "INR")      # 499 rupees in paise, same as the server price
     assert all(r[1] is None for r in rows)                                                          # the hash never becomes a report id
     assert rid and not any(rid in str(r) for r in rows)                                             # the raw private id is nowhere in the saved events
 

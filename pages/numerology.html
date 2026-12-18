@@ -554,8 +554,8 @@ fbq('track', 'PageView');
     evId().then(function(id){
       try{
         if(kind==='lead'){ if(window.fbq) fbq('track','Lead',{},{eventID:id}); if(window.gtag) gtag('event','generate_lead',{method:'numerology_preview'}); }
-        if(kind==='checkout'){ if(window.fbq) fbq('track','InitiateCheckout',{},{eventID:id}); if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:299}); }
-        if(kind==='purchase'){ if(window.fbq) fbq('track','Purchase',{value:299,currency:'INR'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'INR',value:299}); if(window.oaiq) oaiq('measure','order_created',{type:'contents'}); }
+        if(kind==='checkout'){ if(window.fbq) fbq('track','InitiateCheckout',{},{eventID:id}); if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:499}); }
+        if(kind==='purchase'){ if(window.fbq) fbq('track','Purchase',{value:499,currency:'INR'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'INR',value:499}); if(window.oaiq) oaiq('measure','order_created',{type:'contents'}); }
       }catch(e){}
     });
   }

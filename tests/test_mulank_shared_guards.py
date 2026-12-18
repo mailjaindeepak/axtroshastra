@@ -101,7 +101,7 @@ def _kundli(client, phone):
     return rid, r.json()["razorpay_order_id"]
 
 
-def _captured_event(rid, oid, pid, amount=29900, eid="evt"):
+def _captured_event(rid, oid, pid, amount=49900, eid="evt"):
     return {"event": "payment.captured", "payload": {"payment": {"entity": {
         "id": pid, "order_id": oid, "amount": amount, "currency": "INR", "status": "captured", "method": "upi",
         "contact": "+919800000000", "email": "x@example.com", "notes": {"report_id": rid}}}}}
@@ -129,7 +129,7 @@ def test_dedicated_flow_still_unlocks_the_same_report(client, rz, eligible, monk
     monkeypatch.setattr(mulank_routes, "FULFIL", lambda rid, bg: done.append(rid))
     rid, oid = _mulank(client)
     pid = "pay_ded_" + oid[-20:]
-    rz.entity = {"id": pid, "order_id": oid, "amount": 29900, "currency": "INR", "status": "captured", "method": "upi"}
+    rz.entity = {"id": pid, "order_id": oid, "amount": 49900, "currency": "INR", "status": "captured", "method": "upi"}
     sig = hmac.new(KEY_SECRET.encode(), f"{oid}|{pid}".encode(), hashlib.sha256).hexdigest()
     r = client.post("/api/mulank/verify", json={"razorpay_order_id": oid, "razorpay_payment_id": pid, "razorpay_signature": sig})
     assert r.status_code == 200 and _paid(rid) and done == [rid]
@@ -190,13 +190,13 @@ def test_shared_order_refuses_mulank_reports_so_no_499_charge_or_free_pass(clien
 def test_shared_order_never_charges_mulank_default_price(client, rz, eligible):
     rid, _ = _mulank(client)
     client.post("/api/order", json={"report_id": rid, "phone": "9876500002"})
-    assert all(o["amount"] == mp.MULANK_PRICE_PAISE for o in rz.orders)       # only the dedicated 29900 order exists
+    assert all(o["amount"] == mp.MULANK_PRICE_PAISE for o in rz.orders)       # only the dedicated 49900 order exists
 
 
 def test_shared_verify_refuses_a_mulank_order(client, rz, eligible):
     rid, oid = _mulank(client)
     pid = "pay_sv_" + oid[-20:]
-    rz.entity = {"contact": "+919800000000", "email": "x@example.com", "amount": 29900}
+    rz.entity = {"contact": "+919800000000", "email": "x@example.com", "amount": 49900}
     sig = hmac.new(KEY_SECRET.encode(), f"{oid}|{pid}".encode(), hashlib.sha256).hexdigest()
     r = client.post("/api/verify", json={"razorpay_order_id": oid, "razorpay_payment_id": pid, "razorpay_signature": sig})
     assert r.status_code == 404 and not _paid(rid)
@@ -216,7 +216,7 @@ class _RecRzp:
 def test_reconcile_sweep_skips_mulank_but_still_recovers_other_products(client, rz, eligible, monkeypatch):
     m_rid, m_oid = _mulank(client)
     k_rid, k_oid = _kundli(client, "9876500003")
-    mapping = {m_oid: [{"id": "pay_rec_m", "status": "captured", "contact": "", "email": "", "amount": 29900}],
+    mapping = {m_oid: [{"id": "pay_rec_m", "status": "captured", "contact": "", "email": "", "amount": 49900}],
                k_oid: [{"id": "pay_rec_k", "status": "captured", "contact": "", "email": "", "amount": 49900}]}
     monkeypatch.setattr(payments, "configured", lambda: True)
     monkeypatch.setattr(payments, "_rzp", lambda: _RecRzp(mapping))
