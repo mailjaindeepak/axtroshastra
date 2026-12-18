@@ -49,7 +49,7 @@ relationship-harmony.
 | {{2}} | product name, for example "Life Blueprint" | same |
 | {{3}} | button: text after `https://axtroshastra.com/` | same |
 
-Checked against the live `checkout` template and the `Checkout_dropoffs` sample request (2026-12-18): 3 variables, sent as `templateParams` [name, product, link path] with `buttons` left empty. The bare-domain link was checked and loads.
+Checked against the live `checkout` and `lead_dropoff` templates and their campaigns' sample requests (`Checkout_dropoffs`, `lead_dropoff`, 2026-12-18): 3 variables, sent as `templateParams` [name, product, link path] with `buttons` left empty. The bare-domain link was checked and loads.
 
 ## Settings
 
@@ -58,7 +58,7 @@ Checked against the live `checkout` template and the `Checkout_dropoffs` sample 
 | `AISENSY_API_KEY` | Already used for paid report delivery |
 | `WINBACK_ENABLED` | `1` starts the timer. Anything else = no customer is messaged; the test send still works |
 | `AISENSY_CHECKOUT_CAMPAIGN` | Campaign name (live: `Checkout_dropoffs`, case matters). Empty = checkout messages off |
-| `AISENSY_LEAD_CAMPAIGN` | Campaign name. Empty = lead messages off |
+| `AISENSY_LEAD_CAMPAIGN` | Campaign name (live: `lead_dropoff`). Empty = lead messages off |
 | `WINBACK_BLOCKLIST` | Optional comma-separated numbers never to message |
 
 ## Failures
