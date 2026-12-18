@@ -4108,6 +4108,18 @@ def jeevan_hi():
     return _serve_page_with_nav(os.path.join(PAGES_DIR, "jeevan.hi.html"), lang="hi")
 
 
+@app.get("/us/life-blueprint", include_in_schema=False)
+def jeevan_us():
+    """USD (international) Life Blueprint landing at /us/life-blueprint, English only.
+    Canonical points at /en/life-blueprint and it stays out of the sitemap (owner, 18 Dec 2026).
+    Served only when US_PAGES_ENABLED=1: until the USD price + international Razorpay account are
+    wired into /api/order, its checkout would still open an INR order, so it must not go live early.
+    Plan: docs/usd-pages-plan.md."""
+    if os.getenv("US_PAGES_ENABLED", "") != "1":
+        raise HTTPException(404)
+    return _serve_page_with_nav(os.path.join(PAGES_DIR, "us-life-blueprint.html"))
+
+
 @app.get("/jeevan", include_in_schema=False)
 def jeevan_redirect(request: Request):
     """Legacy bare /jeevan → /en/life-blueprint (301 permanent). Preserves query
