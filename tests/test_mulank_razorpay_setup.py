@@ -55,7 +55,7 @@ def test_the_order_response_carries_the_public_key_and_server_amount_never_a_sec
     monkeypatch.setattr(api, "rzp_client", lambda: _Rz())
     rid = client.post("/api/mulank", json={"name": "Priya Sharma", "dob": "1990-07-29", "country_code": "+91", "phone": "9433300001", "consent_terms": True}).json()["report_id"]
     r = client.post("/api/mulank/order", json={"report_id": rid, "amount": 1})
-    assert r.status_code == 200 and r.json()["amount"] == 29900 and r.json()["currency"] == "INR" and r.json()["key_id"] == "rzp_test_publicid123456"
+    assert r.status_code == 200 and r.json()["amount"] == 49900 and r.json()["currency"] == "INR" and r.json()["key_id"] == "rzp_test_publicid123456"
     assert "super_secret_value_that_must_not_leak" not in r.text
 
 
@@ -83,7 +83,7 @@ def test_preflight_fails_without_keys_and_never_prints_a_secret(monkeypatch, cap
     assert tool.main() == 1 and "RESULT: FAIL" in capsys.readouterr().out
 
 
-def test_preflight_passes_in_test_mode_creating_one_299_order_and_prints_no_secret(monkeypatch, capsys):
+def test_preflight_passes_in_test_mode_creating_one_499_order_and_prints_no_secret(monkeypatch, capsys):
     monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_abcdef123456")
     monkeypatch.setenv("RAZORPAY_KEY_SECRET", "s3cretvaluethatmustnotbeprinted")
     monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "whsecretmustnotbeprinted")
@@ -105,7 +105,7 @@ def test_preflight_passes_in_test_mode_creating_one_299_order_and_prints_no_secr
     tool = _tool("check_razorpay")
     assert tool.main() == 0
     out = capsys.readouterr().out
-    assert "RESULT: PASS" in out and made and made[0]["amount"] == 29900 and made[0]["currency"] == "INR"
+    assert "RESULT: PASS" in out and made and made[0]["amount"] == 49900 and made[0]["currency"] == "INR"
     assert "s3cretvaluethatmustnotbeprinted" not in out and "whsecretmustnotbeprinted" not in out
 
 

@@ -288,7 +288,7 @@ def _make(client, name="Priya Sharma", dob="29/07/1990"):
 
 
 def _ent(oid, **kw):
-    e = {"id": "pay_" + oid[-30:], "order_id": oid, "amount": 29900, "currency": "INR", "status": "captured", "method": "upi",
+    e = {"id": "pay_" + oid[-30:], "order_id": oid, "amount": 49900, "currency": "INR", "status": "captured", "method": "upi",
          "contact": "+919800000000", "email": "x@example.com"}
     e.update(kw)
     return e
@@ -469,7 +469,7 @@ def test_recovery_settles_a_verified_captured_payment_once(client, rz, eligible,
     assert mrec.recover(rz)["paid"] == [] and _payment_rows(rid) == (1, 1)                # a second sweep fulfils nothing
 
 
-@pytest.mark.parametrize("kw", [{"amount": 100}, {"amount": 49900}, {"currency": "USD"}, {"status": "authorized"}, {"status": "failed"},
+@pytest.mark.parametrize("kw", [{"amount": 100}, {"amount": 29900}, {"currency": "USD"}, {"status": "authorized"}, {"status": "failed"},
                                 {"order_id": "order_not_ours"}, {"amount_refunded": 100}, {"id": ""}])
 def test_recovery_rejects_anything_that_fails_verification(client, rz, eligible, pdfs, kw):
     rid, oid = _unpaid_with_order(client)
@@ -563,7 +563,7 @@ def test_fragment_preview_has_the_career_structure_filled_with_numerology_conten
     assert "Namank" in h and "Lo Shu" in h and "Moon" in h and "Sun" in h and "2 + 9 = 11" in h                         # computed from the name and date of birth, by the engine
     assert "tz-arch" in h and "Your personality" in h and "Your name decoded" in h and "Your year ahead" in h           # personality, name letter breakdown and personal year cards
     assert not re.search(r"\u2605|reviews|NASA|IIT|countdown|Launch offer|14,200|4\.8", h)                              # nothing invented or borrowed from Career
-    assert re.search(r'<button[^>]*class="tz-cta"[^>]*data-action="checkout"', h) and "\u20b9299" in h and "\u20b9499" not in h
+    assert re.search(r'<button[^>]*class="tz-cta"[^>]*data-action="checkout"', h) and "\u20b9499" in h and "\u20b9999" not in h
     assert len(_cards(std.text)) == 6 and 'id="vwBar"' in std.text and "checkout.razorpay.com" in std.text              # the six preview pages and the PDF are unchanged
     assert frag.headers["cache-control"] == "no-store" and "noindex" in frag.headers["x-robots-tag"]
 
@@ -575,7 +575,7 @@ def test_blueprint_is_always_eligible_regardless_of_registry(client, rz, monkeyp
     assert r.json()["eligible"] is True and "offer" in r.json()
     rid = r.json()["report_id"]
     emb = client.get(f"/en/numerology/preview/{rid}?fragment=1").json()["html"]
-    assert re.search(r'<(?:button|a)[^>]*data-action="checkout"', emb) and "₹299" in emb
+    assert re.search(r'<(?:button|a)[^>]*data-action="checkout"', emb) and "₹499" in emb
 
 
 def test_after_verified_payment_the_report_fragment_and_pdf_are_available_at_once_and_again(client, rz, eligible, pdfs, fulfilled, no_whatsapp):

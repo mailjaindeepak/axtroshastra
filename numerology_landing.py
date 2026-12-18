@@ -40,7 +40,7 @@ PAID_POINTS = ("Deep personality portrait and name analysis (Namank decoded)",
 def price_block() -> str:
     price, listp = mulank_pricing.MULANK_PRICE_PAISE, mulank_pricing.MULANK_LIST_PRICE_PAISE
     was = save = ""
-    if mulank_pricing.show_list_price():            # only after the owner confirms Rs 499 is a genuine regular price
+    if mulank_pricing.show_list_price():            # only after the owner confirms Rs 999 is a genuine regular price
         was = f'<s class="mk-was"><span class="mk-sr">Regular price </span>{_inr(listp)}</s>'
         save = f'<span class="mk-save">Save {_inr(listp - price)}</span>'
     return (f'<div class="mk-price"><div class="mk-row">{was}<span class="mk-now"><span class="mk-sr">Now </span>{_inr(price)}</span>{save}</div>'

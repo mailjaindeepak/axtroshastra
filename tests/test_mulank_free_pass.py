@@ -231,7 +231,7 @@ def test_the_normal_order_path_is_unchanged_when_no_pass_is_sent(client, eligibl
     monkeypatch.setattr(api, "rzp_client", lambda: _Rz())
     rid = _lead(client)
     r = client.post("/api/mulank/order", json={"report_id": rid})
-    assert r.status_code == 200 and r.json()["amount"] == 29900 and r.json()["razorpay_order_id"] == "order_" + rid
+    assert r.status_code == 200 and r.json()["amount"] == 49900 and r.json()["razorpay_order_id"] == "order_" + rid
 
 
 # ------------------------------------------------------------------ the page

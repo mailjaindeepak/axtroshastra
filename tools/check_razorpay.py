@@ -3,7 +3,7 @@ RAZORPAY_WEBHOOK_SECRET, PUBLIC_BASE_URL); it reads them from the environment or
 
     python tools/check_razorpay.py
 
-It checks that the keys exist and which mode they are in, creates and reads back one real Razorpay TEST-mode order for Rs 299 (it refuses to
+It checks that the keys exist and which mode they are in, creates and reads back one real Razorpay TEST-mode order for the current price (mulank_pricing.py) (it refuses to
 create anything with live keys), and exercises our own signature checks. It does not take a payment. Exit code 0 only if every check passes."""
 import hashlib
 import hmac
@@ -23,6 +23,8 @@ except ImportError:
 
 import mulank_payment as mp  # noqa: E402
 import mulank_pricing  # noqa: E402
+
+_RS = mulank_pricing.MULANK_PRICE_PAISE // 100
 
 results = []
 
@@ -44,7 +46,7 @@ def main() -> int:
     check("RAZORPAY_KEY_SECRET is set", len(secret) >= 16)
     check("RAZORPAY_WEBHOOK_SECRET is set", len(wh) >= 8, "must match the secret entered on the Razorpay webhook")
     check("PUBLIC_BASE_URL is https", base.startswith("https://"), base or "not set")
-    check("price is Rs 299 (29900 paise, INR)", mulank_pricing.MULANK_PRICE_PAISE == 29900)
+    check(f"price is Rs {_RS} ({mulank_pricing.MULANK_PRICE_PAISE} paise, INR)", mulank_pricing.MULANK_PRICE_PAISE == 49900)
 
     # our own verification code, using the real secrets but a locally computed signature
     if secret:
@@ -67,10 +69,10 @@ def main() -> int:
             order = client.order.create({"amount": mulank_pricing.MULANK_PRICE_PAISE, "currency": "INR",
                                          "receipt": f"mk_preflight_{int(time.time())}", "payment_capture": 1})
             back = client.order.fetch(order["id"])
-            check("Razorpay accepts the keys and creates a Rs 299 test order",
-                  back.get("amount") == 29900 and back.get("currency") == "INR" and back.get("status") == "created", order["id"])
+            check(f"Razorpay accepts the keys and creates a Rs {_RS} test order",
+                  back.get("amount") == mulank_pricing.MULANK_PRICE_PAISE and back.get("currency") == "INR" and back.get("status") == "created", order["id"])
         except Exception as e:                       # the message can echo request data, so only the class and Razorpay's own error text are shown
-            check("Razorpay accepts the keys and creates a Rs 299 test order", False, f"{e.__class__.__name__}: {str(e)[:120]}")
+            check(f"Razorpay accepts the keys and creates a Rs {_RS} test order", False, f"{e.__class__.__name__}: {str(e)[:120]}")
     print()
     print("RESULT: " + ("PASS" if all(results) else "FAIL") + f"  ({sum(results)}/{len(results)} checks)")
     return 0 if all(results) else 1

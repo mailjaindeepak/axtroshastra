@@ -120,7 +120,7 @@ def _make(client, dob="29/07/1990", name="Priya Sharma"):
 
 
 def _ent(oid, **kw):
-    e = {"id": "pay_" + oid[-30:], "order_id": oid, "amount": 29900, "currency": "INR", "status": "captured", "method": "upi"}
+    e = {"id": "pay_" + oid[-30:], "order_id": oid, "amount": 49900, "currency": "INR", "status": "captured", "method": "upi"}
     e.update(kw)
     return e
 
@@ -187,7 +187,7 @@ def test_enabled_preorder_still_shows_normal_checkout_for_blueprint(client, on):
     cards = _cards(t)
     assert len(cards) == 6
     assert _btn(t, "checkout") and not _btn(t, "preorder")
-    assert "₹299" in _text(cards[5]) and 'id="vwBar"' in t
+    assert "₹499" in _text(cards[5]) and 'id="vwBar"' in t
 
 
 def test_blueprint_locked_and_cta_pages_are_identical_for_every_pair(client, monkeypatch):
@@ -207,7 +207,7 @@ def test_a_sellable_pair_gets_the_normal_purchase_page_even_when_preorder_is_on(
     _approve_2_1(monkeypatch)
     monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")
     t = client.get(f"/en/numerology/preview/{_make(client)}").text
-    assert _btn(t, "checkout") and not _btn(t, "preorder") and "₹499" in _text(_cards(t)[5])
+    assert _btn(t, "checkout") and not _btn(t, "preorder") and "₹999" in _text(_cards(t)[5])
     assert "Pre-order Your" not in t
 
 
@@ -229,7 +229,7 @@ def test_preorder_creates_a_fixed_price_order_and_snapshots_the_promise(client, 
     rid = _make(client)
     r = client.post("/api/mulank/preorder", json={"report_id": rid, "amount": 1, "currency": "USD"})
     assert r.status_code == 200
-    assert r.json()["amount"] == 29900 and r.json()["currency"] == "INR" and rz.orders[0]["amount"] == 29900
+    assert r.json()["amount"] == 49900 and r.json()["currency"] == "INR" and rz.orders[0]["amount"] == 49900
     assert rz.orders[0]["notes"]["preorder"] == "1"
     snap = po.get(_row(rid)["payload"])
     assert snap["promise"] == PROMISE and snap["refund_url"] == "/refund" and snap["at"] and snap["version"] == po.config()["version"]

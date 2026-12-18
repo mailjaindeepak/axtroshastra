@@ -103,7 +103,7 @@ def _order(client, rid, **extra):
 
 
 def _ent(oid, **kw):
-    e = {"id": "pay_" + oid[-30:], "order_id": oid, "amount": 29900, "currency": "INR", "status": "captured", "method": "upi",
+    e = {"id": "pay_" + oid[-30:], "order_id": oid, "amount": 49900, "currency": "INR", "status": "captured", "method": "upi",
          "contact": "+919800000000", "email": "buyer@example.com"}
     e.update(kw)
     return e
@@ -215,7 +215,7 @@ def test_a_verified_payment_sends_one_purchase_to_each_platform_and_nothing_priv
     site = tracking.PUBLIC_BASE_URL + "/en/numerology"
     meta_ev = hosts["graph.facebook.com"][1]["data"][0]
     assert meta_ev["event_id"] == eid and meta_ev["event_source_url"] == site
-    assert meta_ev["custom_data"] == {"content_type": "product", "currency": "INR", "value": 299.0}
+    assert meta_ev["custom_data"] == {"content_type": "product", "currency": "INR", "value": 499.0}
     assert hosts["google-analytics.com"][1]["events"][0]["params"]["transaction_id"] == eid
     assert hosts["google-analytics.com"][1]["client_id"] == tracking._ga4_client_id(eid, None) != tracking._ga4_client_id(rid, None)
     assert hosts["api.linkedin.com"][1]["eventId"] == eid
@@ -326,12 +326,12 @@ def test_first_party_event_with_a_hashed_numerology_id_is_stored_without_a_repor
     try:
         hashed = mp.numerology_event_id("some-private-report-id")
         eid = events_v2.record_event(conn, visitor_id="vis-mk-%d" % next(_seq), event_name="purchase", report_id=hashed,
-                                     product=mp.PRODUCT, value_paise=29900, currency="INR")
+                                     product=mp.PRODUCT, value_paise=49900, currency="INR")
         real = events_v2.record_event(conn, visitor_id="vis-mk-%d" % next(_seq), event_name="page_view", product=mp.PRODUCT)
         conn.commit()
         with conn.cursor() as cur:
             cur.execute("SELECT report_id, value_paise FROM events WHERE id=%s", (eid,))
-            assert cur.fetchone() == (None, 29900)
+            assert cur.fetchone() == (None, 49900)
             cur.execute("SELECT COUNT(*) FROM events WHERE id=%s", (real,))
             assert cur.fetchone()[0] == 1
     finally:
