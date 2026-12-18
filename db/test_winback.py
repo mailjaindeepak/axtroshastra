@@ -554,3 +554,33 @@ def test_finder_runs_when_message_log_has_another_collation(wb):
 def test_database_clock_is_read_from_the_database(wb):
     now, utc = winback.db_times(wb)
     assert isinstance(now, D) and abs((utc - D.utcnow()).total_seconds()) < 300
+
+
+# ------------------------------------------------------------------- speed ---
+@BOTH
+def test_the_number_of_queries_does_not_grow_with_the_number_of_people(wb, flow, make):
+    """Production timed out when every candidate ran its own whole-table checks. find() must read the
+    candidates once and check all their numbers together: a fixed number of queries, however many people."""
+    def queries(n, first):
+        for i in range(n):
+            make(wb, "93500%05d" % (first + i))
+        seen = []
+        class Count:
+            def __init__(self, conn): self.conn = conn
+            def cursor(self):
+                cur = self.conn.cursor()
+                class C:
+                    def __enter__(s): cur.__enter__(); return s
+                    def __exit__(s, *a): return cur.__exit__(*a)
+                    def execute(s, q, p=()): seen.append(q); return cur.execute(q, p)
+                    def fetchall(s): return cur.fetchall()
+                    def fetchone(s): return cur.fetchone()
+                return C()
+        found = winback.find(Count(wb), flow, *winback.window(NOW), NOW, limit=10**9)
+        # an EXISTS sub-query here runs once per candidate row: that is what timed out
+        assert not [q for q in seen if "EXISTS" in q.upper()]
+        return len(seen), len(found)
+    few, n_few = queries(2, 0 if flow == CHECKOUT else 100)
+    many, n_many = queries(25, 200 if flow == CHECKOUT else 300)
+    assert n_few >= 2 and n_many >= n_few + 25
+    assert many == few and many <= 8
