@@ -19,7 +19,7 @@ BP = "/en/life-blueprint"
 
 # ---------------------------------------------------------------- pure -----
 def test_a_ten_oclock_run_covers_events_up_to_quarter_to():
-    assert winback.window(NOW) == (D(2026, 12, 7, 10, 0), D(2026, 12, 8, 9, 45))
+    assert winback.window(NOW) == (D(2026, 12, 8, 9, 30), D(2026, 12, 8, 9, 45))     # the newest slot only
     assert winback.window_end(D(2026, 12, 8, 10, 14, 59)) == D(2026, 12, 8, 9, 45)
     assert winback.window_end(D(2026, 12, 8, 10, 15)) == D(2026, 12, 8, 10, 0)
     assert winback.window_end(D(2026, 12, 9, 0, 5)) == D(2026, 12, 8, 23, 45)
@@ -173,8 +173,8 @@ def test_a_checkout_too_new_to_message_still_blocks_the_lead_message(wb):
 def test_window_edges(wb, flow, make):
     too_new = make(wb, "9100000010", at=D(2026, 12, 8, 9, 45))
     newest = make(wb, "9100000011", at=D(2026, 12, 8, 9, 44, 59))
-    oldest = make(wb, "9100000012", at=D(2026, 12, 7, 10, 0))
-    too_old = make(wb, "9100000013", at=D(2026, 12, 7, 9, 59, 59))
+    oldest = make(wb, "9100000012", at=D(2026, 12, 8, 9, 30))
+    too_old = make(wb, "9100000013", at=D(2026, 12, 8, 9, 29, 59))
     assert _ids(wb, flow) == [oldest, newest]
     assert too_new not in _ids(wb, flow) and too_old not in _ids(wb, flow)
 
@@ -293,17 +293,18 @@ def test_sends_once_and_never_again(wb, flow, make):
 
 
 @BOTH
-def test_quiet_hours_hold_the_message_until_morning(wb, flow, make):
-    rid = make(wb, "9200000002", at=D(2026, 12, 8, 2, 0))
+def test_quiet_hours_skip_the_message_it_is_not_sent_in_the_morning(wb, flow, make):
+    rid = make(wb, "9200000002", at=D(2026, 12, 8, 2, 40))
     n, sent = _run(wb, flow, now=D(2026, 12, 8, 3, 0), utc=D(2026, 12, 8, 18, 0))      # 11:30 pm IST
     assert n["quiet"] and sent == [] and _row(wb, rid, flow) is None
-    assert [s[3] for s in _run(wb, flow, now=D(2026, 12, 8, 13, 0))[1]] == [rid]
+    assert _run(wb, flow, now=D(2026, 12, 8, 13, 0))[1] == [] and _row(wb, rid, flow) is None
 
 
 @BOTH
-def test_a_slot_missed_by_a_restart_is_still_handled(wb, flow, make):
-    rid = make(wb, "9200000003", at=D(2026, 12, 8, 5, 0))
-    assert [s[3] for s in _run(wb, flow)[1]] == [rid]
+def test_only_the_newest_slot_is_messaged_older_people_never_are(wb, flow, make):
+    make(wb, "9200000003", at=D(2026, 12, 8, 9, 29))                # one slot too old (a missed run)
+    fresh = make(wb, "9200000008", at=D(2026, 12, 8, 9, 31))
+    assert [s[3] for s in _run(wb, flow)[1]] == [fresh]
 
 
 @BOTH
@@ -361,33 +362,27 @@ def test_a_lead_who_starts_checkout_while_the_batch_is_sending_is_left_to_the_ch
     assert _ids(wb, CHECKOUT, now=later) == [r2]          # nothing was sent, so no 24-hour wait
 
 
-def test_checkout_message_waits_24_hours_after_a_lead_message(wb):
+def test_no_checkout_message_within_24_hours_of_a_lead_message_and_none_later(wb):
     u = _usr(wb, "9200000205")
     rid = _rep(wb, u)
     assert _run(wb, LEAD)[0]["sent"] == 1
     _pay(wb, rid, u, at=NOW + timedelta(hours=1))
-    assert _ids(wb, CHECKOUT, now=NOW + timedelta(hours=23)) == []
-    assert _ids(wb, CHECKOUT, now=NOW + timedelta(hours=24)) == [rid]
+    assert _ids(wb, CHECKOUT, now=NOW + timedelta(hours=1, minutes=30)) == []
+    assert _ids(wb, CHECKOUT, now=NOW + timedelta(hours=24)) == []      # too old by then: never
 
 
 @pytest.mark.parametrize("lead_outcome", ["sent", "unknown"])
-@pytest.mark.parametrize("lead_at,checkout_at,first_free_run,utc", [
-    # tapped Pay 5 minutes after the message: both clocks run out together
-    (D(2026, 12, 8, 10, 0, 20), D(2026, 12, 8, 10, 5), D(2026, 12, 9, 10, 15, 10), D(2026, 12, 9, 6, 0)),
-    # the wait ends inside quiet hours, so it goes out the morning after
-    (D(2026, 12, 8, 20, 45, 20), D(2026, 12, 8, 21, 0), D(2026, 12, 10, 9, 0, 5), D(2026, 12, 10, 3, 30))])
-def test_checkout_soon_after_a_lead_message_is_still_reminded(wb, lead_outcome, lead_at, checkout_at, first_free_run, utc):
+def test_checkout_soon_after_a_lead_message_is_not_reminded(wb, lead_outcome):
     u = _usr(wb, "9200000207")
+    lead_at = D(2026, 12, 8, 10, 0, 20)
     rid = _rep(wb, u, at=lead_at - timedelta(minutes=20))
     def unknown(*a, **k):
         raise TimeoutError()
     _run(wb, LEAD, unknown if lead_outcome == "unknown" else None, now=lead_at)
     assert _row(wb, rid, LEAD)[:2] == (("sent", 3) if lead_outcome == "sent" else ("failed", 3))
-    _pay(wb, rid, u, at=checkout_at)
-    assert _ids(wb, CHECKOUT, now=lead_at + timedelta(hours=23, minutes=59)) == []
-    n, sent = _run(wb, CHECKOUT, now=first_free_run, utc=utc)
-    assert [s[3] for s in sent] == [rid]
-    assert _run(wb, CHECKOUT, now=first_free_run + timedelta(minutes=15), utc=utc)[1] == []
+    _pay(wb, rid, u, at=D(2026, 12, 8, 10, 5))
+    for later in (timedelta(minutes=25), timedelta(hours=24, minutes=15)):
+        assert _run(wb, CHECKOUT, now=lead_at + later, utc=D(2026, 12, 9, 6, 0))[1] == []
 
 
 def test_the_longer_age_limit_is_only_for_people_who_had_to_wait(wb):
@@ -452,7 +447,7 @@ def test_claim_is_saved_before_the_send(wb):
     assert seen == ["claimed"]
 
 
-def test_clear_rejection_is_retried_at_most_three_times(wb):
+def test_a_clear_rejection_is_not_tried_again_by_a_later_run(wb):
     rid = _lead(wb, "9300000004")
     tries = []
     def send(*a, **k):
@@ -460,20 +455,10 @@ def test_clear_rejection_is_retried_at_most_three_times(wb):
         raise SendError("http_500", retry=True)
     _run(wb, LEAD, send)
     assert _row(wb, rid, LEAD) == ("failed", 1, "http_500")
-    _run(wb, LEAD, send, now=NOW + timedelta(minutes=5))          # too soon
-    assert len(tries) == 1
-    for i in range(1, 6):
+    _run(wb, LEAD, send, now=NOW + timedelta(minutes=5))          # same slot, too soon
+    for i in range(1, 4):                                         # later slots: the lead is too old
         _run(wb, LEAD, send, now=NOW + timedelta(minutes=15 * i))
-    assert len(tries) == 3 and _row(wb, rid, LEAD)[:2] == ("failed", 3)
-
-
-def test_a_retry_that_works_is_recorded_as_sent(wb):
-    rid = _lead(wb, "9300000005")
-    def bad(*a, **k):
-        raise SendError("http_500", retry=True)
-    _run(wb, LEAD, bad)
-    assert _run(wb, LEAD, now=NOW + timedelta(minutes=15))[0]["sent"] == 1
-    assert _row(wb, rid, LEAD)[0] == "sent"
+    assert len(tries) == 1 and _row(wb, rid, LEAD) == ("failed", 1, "http_500")
 
 
 @pytest.mark.parametrize("exc", [SendError("opted out"), RuntimeError("boom"), TimeoutError()])
@@ -499,9 +484,9 @@ def test_running_out_of_credits_does_not_use_up_anyones_tries(wb):
     rid = _lead(wb, "9300000014")
     def send(*a, **k):
         raise SendError("http_402", retry=True, stop=True, free=True)
-    for i in range(5):
-        assert _run(wb, LEAD, send, now=NOW + timedelta(minutes=15 * i))[0]["failed"] == 1
-    assert _run(wb, LEAD, now=NOW + timedelta(hours=2))[0]["sent"] == 1 and _row(wb, rid, LEAD)[0] == "sent"
+    assert _run(wb, LEAD, send)[0]["failed"] == 1
+    assert _row(wb, rid, LEAD)[1] == 0                            # the try was not counted
+    assert _run(wb, LEAD, now=NOW + timedelta(minutes=10))[0]["sent"] == 1 and _row(wb, rid, LEAD)[0] == "sent"   # same slot
 
 
 def test_an_outage_stops_the_run_so_only_one_person_is_lost(wb):

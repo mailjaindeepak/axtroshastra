@@ -17,7 +17,7 @@ from dashboard import store as _dash   # ONE definition of robot/test names + em
 # ---- tunables --------------------------------------------------------------
 INTERVAL_MIN = 15                    # the clock grid the job runs on
 DELAY_MIN = 15                       # wait after the event: the 10:00 run covers 9:30 to 9:45
-MAX_AGE = timedelta(hours=24)        # older events are never messaged
+MAX_AGE = timedelta(hours=24)        # how far back the pre-send re-check looks for a checkout
 FLOW_GAP = timedelta(hours=24)       # between a lead message and a checkout message to one person
 MAX_ATTEMPTS = 3                     # a clear rejection is retried, up to this many tries in total
 RETRY_AFTER = timedelta(minutes=10)
@@ -112,10 +112,11 @@ def window_end(now):
 
 
 def window(now):
-    """[start, end) of events to handle at `now`. The end moves on by 15 minutes each run, so a normal
-    run only finds the newest 15-minute slot (everyone before it is already in message_log). The start
-    reaches back MAX_AGE so people held by quiet hours, a restart or the cap are still picked up."""
-    return now - MAX_AGE, window_end(now)
+    """[start, end) of events to handle at `now`: only the newest 15-minute slot (10:00 -> 9:30 to 9:45).
+    Older events are never messaged: someone held by quiet hours, a restart or the cap is skipped, not
+    messaged late (owner's decision, 2026-12-19, after the first live run messaged a day's backlog)."""
+    end = window_end(now)
+    return end - timedelta(minutes=INTERVAL_MIN), end
 
 
 def is_quiet(utc_now) -> bool:
@@ -208,8 +209,8 @@ def find(conn, flow, start, end, now, limit=MAX_PER_RUN):
     be messaged at `now`. Never bought anything, not messaged before in this flow (except a retryable
     failure), no message from the other flow in the last FLOW_GAP, submitted under a consent text in
     CONSENT_VERSIONS, active user with a phone, in-scope funnel, not a robot/test name.
-    Checkout: has a 'created' payment (up to FLOW_GAP older when it had to wait after a lead message); newer payment activity on ANY report means still checking out.
-    Lead: an unpaid report with no checkout by this person since `start`; a newer report postpones it.
+    Checkout: has a 'created' payment in the window; newer payment activity on ANY report means still checking out.
+    Lead: an unpaid report with no checkout by this person in the last MAX_AGE; a newer report postpones it.
     The phone is the REPORT OWNER's (typed in the form or popup), never Razorpay's contact.
     The cap applies to PEOPLE after the dedupe; each dict carries _capped=True when people were cut.
     Not filtered here: team numbers/emails and unmapped links (run_once).
@@ -226,7 +227,7 @@ def find(conn, flow, start, end, now, limit=MAX_PER_RUN):
     if flow == CHECKOUT:   # one row per 'created' payment that may count (the widest age it can have)
         rows = _query(conn, "SELECT " + cols + "p.created_at FROM payments p JOIN reports r ON r.id=p.report_id "
                       "JOIN users u ON u.id=r.user_id WHERE p.status='created' AND p.created_at < %s "
-                      "AND p.created_at >= %s " + base, [end, start - FLOW_GAP, *sparams, *CONSENT_VERSIONS])
+                      "AND p.created_at >= %s " + base, [end, start, *sparams, *CONSENT_VERSIONS])
     else:
         rows = _query(conn, "SELECT " + cols + "r.created_at FROM reports r JOIN users u ON u.id=r.user_id "
                       "WHERE r.created_at >= %s AND r.created_at < %s " + base,
@@ -278,10 +279,6 @@ def find(conn, flow, start, end, now, limit=MAX_PER_RUN):
                 return True                      # the other flow's message is too recent
         return False
 
-    def lead_message_before(p10, at):            # a checkout that had to wait after a lead message
-        return any(tpl == LEAD and _may_have_got(status, attempts) and start - FLOW_GAP <= updated <= at
-                   for tpl, status, attempts, updated in logs.get(p10, ()))
-
     best = {}                                    # report id -> the row with its latest qualifying time
     for r in rows:
         rid, p10, at = r[0], r[6], r[7]
@@ -289,12 +286,10 @@ def find(conn, flow, start, end, now, limit=MAX_PER_RUN):
             continue
         lp = last_pay.get(p10)
         if flow == CHECKOUT:
-            if not (at >= start or lead_message_before(p10, at)):
-                continue
             if lp is not None and lp >= end:     # newer payment activity: still checking out
                 continue
         else:
-            if (lp is not None and lp >= start) or rid in paid_on or p10 in newer_report:
+            if (lp is not None and lp >= now - MAX_AGE) or rid in paid_on or p10 in newer_report:
                 continue
         if rid not in best or at > best[rid][7]:
             best[rid] = r
