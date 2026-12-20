@@ -178,7 +178,7 @@ checkout, and a webhook points at `/api/webhook/intl` for `payment.captured`.
 `https://www.axtroshastra.com/api/webhook/intl`; optionally `AISENSY_CAMPAIGN_INTL`.
 
 **Still open:** dashboard revenue counts USD cents as rupees (and shows the INR price for `/us/` rows); the
-injected Google Ads / X bridges still send `generate_lead` as 1 INR; email-only buyers.
+injected Google Ads / X bridges still send `generate_lead` as 1 INR.
 
 ### 2026-12-20: US birth places
 - `gazetteer_us.json.gz`: 17 341 US places (population >= 1 000, 50 states + DC) with lat/lon and each place's own
@@ -192,3 +192,20 @@ injected Google Ads / X bridges still send `generate_lead` as 1 INR; email-only 
   India). Name-prefix matches first, then by population, across both countries; Indian places read
   "Pune, Maharashtra, India". Places in other countries are not listed yet.
 - Tests: `tests/test_us_gazetteer.py`, plus a typed-place case in `tests/test_usd_payments.py`.
+
+### 2026-12-20: email-only checkout
+- A `/us/` buyer who gives an email and no WhatsApp number gets an **email-only account** (`users.country_code`
+  and `users.mobile` NULL) at `/api/kundli`, or at `/api/order` if the report has no account yet. They can pay;
+  delivery sends the email and skips WhatsApp (never to Razorpay's contact, §1).
+- Email-only accounts match only other email-only accounts by email, never a phone account (login is by phone,
+  so matching by email would let anyone put a report into a stranger's account). An email-only account never
+  replaces a phone account already on a report.
+- **Schema change:** `users.country_code` / `users.mobile` become NULL-able. `db/schema_v2.sql` has it for new
+  databases; on an existing database `db_v2.allow_email_only_users` runs at start-up **only when
+  `US_PAGES_ENABLED=1`** (idempotent, a quick `ALTER TABLE users MODIFY ...`). Until it has run, an email-only
+  buyer simply gets `contact_required` as before.
+- India pages unchanged: no phone still means `contact_required`.
+- Known limits: email-only buyers cannot log in to `/account` (they use the emailed report link); a buyer who
+  later gives a phone gets a separate phone account; the dashboard lists buyers by phone, so email-only buyers
+  show only under Razorpay's payment contact.
+- Tests: `tests/test_email_only_checkout.py`.

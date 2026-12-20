@@ -66,6 +66,44 @@ def create_or_get_user(conn, country_code: str, mobile: str, email: str | None =
         return cur.fetchone()[0]
 
 
+def create_or_get_email_user(conn, email: str | None) -> str | None:
+    """The account for a buyer who gave an email and NO phone (the /us/ pages, where WhatsApp is optional).
+
+    country_code and mobile stay NULL (UNIQUE(country_code, mobile) allows any number of NULL rows). Matched ONLY
+    against other email-only accounts, never a phone account: login is by phone, so attaching to a phone account
+    by email would let anyone who types a stranger's email put a report into that stranger's account. Returns None
+    for a missing/sentinel email. Two truly simultaneous first orders for one new email can make two rows; harmless
+    (each holds its own report). Needs the nullable columns (allow_email_only_users); caller commits."""
+    import flows_v2
+    email = flows_v2.clean_email(email)
+    if not email:
+        return None
+    with conn.cursor() as cur:
+        cur.execute("SELECT id FROM users WHERE mobile IS NULL AND email=%s ORDER BY created_at, id LIMIT 1", (email,))
+        row = cur.fetchone()
+        if row:
+            return row[0]
+        uid = _new_id("u_")
+        cur.execute("INSERT INTO users(id, country_code, mobile, email, mobile_verified, email_verified, status) "
+                    "VALUES(%s, NULL, NULL, %s, 0, 0, 'active')", (uid, email))
+        return uid
+
+
+def allow_email_only_users(conn) -> bool:
+    """One-time schema change for email-only accounts: users.country_code / users.mobile become NULL-able.
+    Idempotent (does nothing once done). Returns True if it changed the table. DDL commits on its own in MySQL,
+    so call it on a fresh connection, never inside a request's transaction."""
+    with conn.cursor() as cur:
+        cur.execute("SHOW COLUMNS FROM users LIKE 'mobile'")
+        col = cur.fetchone()
+        if not col or str(col[2]).upper() == "YES":
+            return False
+        cur.execute("ALTER TABLE users MODIFY country_code VARCHAR(6) NULL DEFAULT '+91', "
+                    "MODIFY mobile VARCHAR(20) NULL")
+    conn.commit()
+    return True
+
+
 # -------------------------------------------------------------- reports ------
 
 def create_report(conn, user_id: str | None, product: str, report_data: dict | None,

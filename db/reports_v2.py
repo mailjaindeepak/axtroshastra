@@ -29,11 +29,13 @@ def norm_lang(report: dict) -> str:
 
 
 def save_report(conn, rid: str, report: dict, subjects: list[dict], *,
-                product: str, phone: str | None = None) -> str | None:
+                product: str, phone: str | None = None, email_only: bool = False) -> str | None:
     """Write a legacy `report` dict into the v2 tables under id `rid`.
 
     Creates the user (the LEAD) when a phone is supplied, else user_id stays NULL
-    (attached later at payment). The WHOLE report dict is stored as report_data so
+    (attached later at payment). email_only=True (the /us/ pages): with no phone, an
+    email-only account is made from meta._email instead (db_v2.create_or_get_email_user).
+    The WHOLE report dict is stored as report_data so
     nothing (attribution cookies, _email, teaser, chart) is lost — v2 only ADDS
     structured columns on top. `subjects` is a list of dicts (role in
     {'self','partner'}). Caller commits. Returns the user_id, or None.
@@ -44,6 +46,8 @@ def save_report(conn, rid: str, report: dict, subjects: list[dict], *,
         if mobile:
             email = clean_email(((report.get("meta") or {}).get("_email")))
             user_id = db_v2.create_or_get_user(conn, cc, mobile, email=email)
+    if not user_id and email_only:
+        user_id = _email_user_or_none(conn, ((report.get("meta") or {}).get("_email")))
 
     variant = _b2n(((report.get("meta") or {}).get("variant")))
     db_v2.create_report(conn, user_id, product, report,
@@ -61,13 +65,38 @@ def save_report(conn, rid: str, report: dict, subjects: list[dict], *,
     return user_id
 
 
-def attach_user(conn, rid: str, phone: str | None, email: str | None = None) -> str:
+def _email_user_or_none(conn, email):
+    """create_or_get_email_user, or None if it fails (e.g. the nullable-phone schema change has not run):
+    the caller then behaves exactly as before, with no user (checkout answers contact_required)."""
+    try:
+        return db_v2.create_or_get_email_user(conn, email)
+    except Exception as e:
+        import logging
+        logging.getLogger("axtroshastra").error("[users] email-only account not created: %s", e)
+        return None
+
+
+def attach_user(conn, rid: str, phone: str | None, email: str | None = None, *,
+                email_only: bool = False) -> str:
     """Attach the popup contact to a report: create/find the user by phone and set
     reports.user_id (the anonymous lead becomes an identified account here). Returns
     the reassembled full number ('+CC' + mobile), or '' if no valid phone. Caller
-    commits. Repeat calls are safe — the user is deduped by (country_code, mobile)."""
+    commits. Repeat calls are safe — the user is deduped by (country_code, mobile).
+
+    email_only=True (the /us/ pages): with no valid phone, link an email-only account,
+    but only to a report that has NO user yet, so a phone account already linked (and its
+    WhatsApp delivery) is never replaced by an email-only one."""
     cc, mobile = split_phone(phone or "")
     if not mobile:
+        if email_only:
+            with conn.cursor() as cur:
+                cur.execute("SELECT user_id FROM reports WHERE id=%s", (rid,))
+                row = cur.fetchone()
+            if row is not None and not row[0]:
+                uid = _email_user_or_none(conn, email)
+                if uid:
+                    with conn.cursor() as cur:
+                        cur.execute("UPDATE reports SET user_id=%s WHERE id=%s", (uid, rid))
         return ""
     user_id = db_v2.create_or_get_user(conn, cc, mobile, email=clean_email(email))
     with conn.cursor() as cur:

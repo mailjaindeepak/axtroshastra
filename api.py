@@ -131,6 +131,24 @@ def _warm_gazetteer():
 
 
 @app.on_event("startup")
+def _allow_email_only_users():
+    """The /us/ pages take buyers with an email and no phone, which needs users.mobile NULL-able
+    (db_v2.allow_email_only_users). Runs only when the US pages are switched on, so a deploy that
+    keeps them dark never touches the users table. Idempotent; never blocks start-up."""
+    if os.getenv("US_PAGES_ENABLED", "") != "1":
+        return
+    try:
+        conn = db_v2.get_conn()
+        try:
+            if db_v2.allow_email_only_users(conn):
+                logger.warning("[users] schema: users.country_code/mobile are now NULL-able (email-only accounts)")
+        finally:
+            conn.close()
+    except Exception as e:
+        logger.error("[users] email-only schema change failed; US buyers without WhatsApp cannot check out: %s", e)
+
+
+@app.on_event("startup")
 def _log_db_target():
     """Log which storage backend the app actually connected to, and prove the
     connection works, at boot. This makes a misconfig obvious in `eb logs`
@@ -1984,7 +2002,8 @@ def create_kundli(inp: KundliIn, request: Request, background_tasks: BackgroundT
     conn = db_v2.get_conn()
     try:
         uid = reports_v2.save_report(conn, rid, report, [subject],
-                                     product=(inp.product or "marriage"), phone=inp.phone)
+                                     product=(inp.product or "marriage"), phone=inp.phone,
+                                     email_only=(market == markets.US))   # /us/: WhatsApp optional
         _identify_visitor(conn, request, uid)   # main-form funnels attach the user at submit
         conn.commit()
     finally:
@@ -2402,7 +2421,9 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
         user_phone = rec.get("user_phone") or ""
         if body.phone or body.email:
             try:
-                user_phone = reports_v2.attach_user(conn, rid, body.phone, body.email) or user_phone
+                user_phone = reports_v2.attach_user(
+                    conn, rid, body.phone, body.email,
+                    email_only=(markets.market_of(rec) == markets.US)) or user_phone   # /us/: WhatsApp optional
             except Exception as e:
                 logger.error("[contact] persist failed for %s: %s", rid, e)
         # Ad attribution (Meta fbc/fbp + LinkedIn li_fat_id + X twclid + UA/IP)
