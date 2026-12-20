@@ -445,7 +445,13 @@ def email_report(to_addr, rid, payload):        # (#7) fire-and-forget; never ra
         html = _render_for(payload.get("product", "marriage"), payload)
         pdf = delivery.html_to_pdf(html)
         link = f"{PUBLIC_BASE_URL}/report/{rid}" if PUBLIC_BASE_URL else ""
-        body = f"Namaste! Aapki Axtroshastra report ready hai: {link}"
+        if markets.market_of({"payload": payload}) == markets.US:     # /us/ buyers: English, no Hindi greeting
+            name = (_display_name(payload) or "").strip() or "there"
+            body = (f"Hi {name},\n\nThank you for your purchase. Your Axtroshastra report is ready:\n{link}\n\n"
+                    "The PDF is attached. Keep this link: it is private to you.\n\n"
+                    "Questions? Reply to this email or write to support@axtroshastra.com.\n\nAxtroshastra")
+        else:
+            body = f"Namaste! Aapki Axtroshastra report ready hai: {link}"
         delivery.send_email(to_addr, "Your Axtroshastra Report", body, pdf)
     except Exception as e:
         logger.error("email_report failed for %s: %s", rid, e)

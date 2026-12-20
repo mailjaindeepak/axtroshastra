@@ -209,3 +209,39 @@ injected Google Ads / X bridges still send `generate_lead` as 1 INR.
   later gives a phone gets a separate phone account; the dashboard lists buyers by phone, so email-only buyers
   show only under Razorpay's payment contact.
 - Tests: `tests/test_email_only_checkout.py`.
+
+### US Numerology (/us/numerology), 2026-12-21
+
+Owner decisions: **$49, with $99 struck through**; email required, WhatsApp optional (any country). The rest
+follows the /us/ decisions above: English only, canonical `/en/numerology`, not in the sitemap, not on the
+homepage, dark (404) until `US_PAGES_ENABLED=1`.
+
+- **Page:** `pages/us-numerology.html` is GENERATED from `pages/numerology.html` by
+  `tools/build_us_numerology_page.py`. Rerun it after any change to the India page; every replacement must
+  match exactly or it stops. It removes hreflang, the India review quotes and the 4.7 rating tile, and the
+  India-only phone check. It adds email plus an optional international WhatsApp number, sends
+  `variant:'/us/numerology'`, and reports USD 49 in tracking events. It also uses its own saved-report key,
+  so an India report is never restored here.
+- **Prices without forking the renderers:** the numerology renderers are shared with India and actively
+  edited, so they are left alone. `numerology_us.localize()` runs after rendering on every page a US buyer
+  sees (landing offer, preview, preview PDF, teaser fragment, paid viewer). It swaps ₹1,999, ₹1,000 and
+  ₹999 for $99, $50 and $49. The test fails if any rupee sign survives.
+- **Money:** `mulank_payment.price_of(rec)` charges a report with `meta.market="us"` 4900 USD on the
+  international account (no pre-orders). `settle()` checks the stored order's currency, the account the
+  payment came from, the amount and the currency.
+- **Webhook:** new route `/api/mulank/webhook/intl`, using `RAZORPAY_INTL_WEBHOOK_SECRET`.
+- **Verify** picks the secret and client from the order's currency.
+- **Recovery** runs one sweep per account, each asking only about its own orders.
+- **Delivery:** email (English, link plus PDF, sent once, recorded as `em`). WhatsApp only when a number was
+  given AND `AISENSY_CAMPAIGN_INTL` is set; never the India template.
+- **Tracking:** Purchase is 49 USD.
+- **Win-back:** the US form stores consent `2026-12-us-mulank`, which is not in
+  `winback.CONSENT_VERSIONS`, and `/us/` variants are not in `winback.LINKS`. So no India-template
+  reminder reaches a US buyer.
+- **Life Blueprint fix:** US buyers' delivery email is now English (it was "Namaste! Aapki ... report ready hai").
+- **Owner setup before go-live:** on the international Razorpay account, add a second webhook,
+  `https://www.axtroshastra.com/api/mulank/webhook/intl` (event `payment.captured`, same secret as
+  `/api/webhook/intl`).
+- **Tests:** `tests/test_us_numerology.py`. The 8 database-free tests pass. The end-to-end database tests
+  (order, webhook, verify, recovery, email delivery, India unchanged) have NOT been run yet: the local MySQL
+  (Docker) is down.

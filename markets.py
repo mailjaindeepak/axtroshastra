@@ -27,6 +27,12 @@ INDIA_ACCOUNT, INTL_ACCOUNT = "in", "intl"
 # USD prices in cents, by product. A product missing here cannot be sold on a /us/ page.
 USD_PRICES = {
     "blueprint": 4990,            # $49.90 (struck $99 on the page), owner 18 Dec 2026
+    "numerology_mulank": 4900,    # $49 (struck $99 on the page), owner 21 Dec 2026; /us/numerology (numerology_us.py)
+}
+# The struck-through regular price shown next to the USD price (owner's figures). Never charged.
+USD_LIST_PRICES = {
+    "blueprint": 9900,
+    "numerology_mulank": 9900,
 }
 
 _ENV = {

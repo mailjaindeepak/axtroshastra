@@ -43,13 +43,16 @@ def run(rid: str) -> bool:
         finally:
             conn.close()
         meta = (rec.get("payload") or {}).get("meta") or {}
+        amount, currency = mp.price_of(rec)                     # $49 USD for a /us/numerology report
+        us = currency != mp.MULANK_CURRENCY
         tracking.track_purchase(
-            mp.numerology_event_id(rid), mp.MULANK_PRICE_PAISE / 100, mp.MULANK_CURRENCY,
+            mp.numerology_event_id(rid), amount / 100, currency,
             phone=rec.get("user_phone") or None, email=None,
             fbc=meta.get("_fbc"), fbp=meta.get("_fbp"),
             client_user_agent=meta.get("_ua"), client_ip_address=meta.get("_ip"),
             li_fat_id=meta.get("_li_fat_id"), twclid=meta.get("_twclid"),
-            source_url=source_url(), **({"site": "in"} if meta.get("_site") == "in" else {}))
+            source_url=f"{tracking.PUBLIC_BASE_URL}/us/numerology" if us else source_url(),
+            **({"site": "in"} if meta.get("_site") == "in" else {}))
         return True
     except Exception as e:                      # a tracking problem must never touch the customer's report
         logger.error("[mulank] server purchase not sent: %s", e.__class__.__name__)

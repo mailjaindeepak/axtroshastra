@@ -67,9 +67,38 @@ def render(rec: dict, today=None):
     return numerology_report.build_report(d, m, y, p.get("name") or "", today=freeze)
 
 
+def _email_us(conn, rid: str, rec: dict, state: dict) -> dict:
+    """A /us/numerology buyer gets the report by email (WhatsApp is optional there): once, with the private link and
+    the PDF. India buyers are unchanged (WhatsApp only). A failed send never affects the report and is retried on the
+    next fulfilment run (the link page and the PDF route both run it)."""
+    import numerology_us
+    if state.get("em") or not numerology_us.is_us(rec) or mp.is_demo_unlock(rec.get("payload")):
+        return state
+    import api
+    import delivery
+    import pdfgen
+    email = ((rec["payload"].get("meta") or {}).get("_email") or "").strip()
+    if not (email and api.PUBLIC_BASE_URL and delivery.email_configured()):
+        return state
+    subject, body = numerology_us.email_text(rec["payload"].get("name") or "",
+                                             f"{api.PUBLIC_BASE_URL}/en/numerology/report/{rid}")
+    try:
+        sent = delivery.send_email(email, subject, body, pdfgen.get_cached(rid),
+                                   pdf_name="Axtroshastra-Numerology-Report.pdf")
+    except Exception as e:
+        logger.error("[mulank] email delivery failed: %s", e.__class__.__name__)
+        return state
+    if not sent:
+        logger.error("[mulank] email delivery not accepted for a US report")
+        return state
+    return _record(conn, rid, READY, em=_now())
+
+
 def _ready(conn, rid: str, rec: dict, prepared: str) -> dict:
-    """Record READY, then (once, and only when delivery is configured) tell the customer on WhatsApp. A failed send never affects the report."""
+    """Record READY, then (once, and only when delivery is configured) tell the customer on WhatsApp (and, for a
+    /us/numerology report, by email). A failed send never affects the report."""
     state = _record(conn, rid, READY, prepared_on=prepared)
+    state = _email_us(conn, rid, rec, state)
     if state.get("wa") or mp.is_demo_unlock(rec.get("payload")):      # a demo unlock never messages the number on the report
         return state
     import api
@@ -77,9 +106,18 @@ def _ready(conn, rid: str, rec: dict, prepared: str) -> dict:
         return state
     name = (rec["payload"].get("name") or "").strip() or "there"
     link = f"{api.PUBLIC_BASE_URL}/en/numerology/report/{rid}"
+    extra = {}
+    if mp.price_of(rec)[1] != mp.MULANK_CURRENCY:
+        # The India template says "Namaste ... ji" and prints a rupee sign: a USD buyer gets the international template
+        # (AISENSY_CAMPAIGN_INTL, as api.send_whatsapp_report), or no WhatsApp at all while it is unset.
+        import os
+        intl = (os.getenv("AISENSY_CAMPAIGN_INTL") or "").strip()
+        if not intl:
+            return state
+        extra["campaign"] = intl
     try:
         sent = whatsapp_sender.send_whatsapp(rec["user_phone"], rid=rid, name=name,
-                                             params=api._wa_params(rid, name, link, f"{link}.pdf"))
+                                             params=api._wa_params(rid, name, link, f"{link}.pdf"), **extra)
     except Exception as e:
         logger.error("[mulank] whatsapp delivery failed: %s", e.__class__.__name__)
         return state

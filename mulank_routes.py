@@ -19,6 +19,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 import db_v2
+import markets
 import mulank_content
 import mulank_form
 import mulank_fulfilment
@@ -30,6 +31,7 @@ import numerology
 import numerology_landing
 import numerology_preview
 import numerology_report
+import numerology_us
 import numerology_viewer
 import payments
 import payments_v2
@@ -148,9 +150,10 @@ def mulank_order(body: MulankOrderIn, request: Request, background_tasks: Backgr
     try:
         try:
             _store_attribution(conn, request, body)
-            out = mp.create_order(conn, lambda: api.rzp_client(), body.report_id or "")
-            if "razorpay_order_id" in out:
-                out["key_id"] = api.RZP_KEY          # public key id, by design; the secret never leaves the server
+            out = mp.create_order(conn, lambda: api.rzp_client(), body.report_id or "",
+                                  intl_factory=(lambda: api.rzp_intl_client()) if api.RZP_INTL_KEY else None)
+            if "razorpay_order_id" in out:            # public key id, by design; the secret never leaves the server
+                out["key_id"] = api.RZP_INTL_KEY if out.get("currency") == "USD" else api.RZP_KEY
             return out
         except mp.MulankPaymentError as e:
             conn.rollback()
@@ -167,12 +170,19 @@ def mulank_verify(body: dict, background_tasks: BackgroundTasks):
     sig = (body.get("razorpay_signature") or "").strip()
     if not (pid and oid and sig):
         raise HTTPException(400, "missing_payment_fields")
-    if not api.RZP_SECRET:
+    conn = db_v2.get_conn()
+    try:
+        currency = mp.order_currency(conn, oid)       # which account made this order (USD: international)
+    finally:
+        conn.close()
+    account = markets.account_for_currency(currency)
+    secret = api._rzp_key_secret(account)[1]
+    if not secret:
         raise HTTPException(503, "payment_not_configured")
-    if not mp.signature_ok(api.RZP_SECRET, oid, pid, sig):
+    if not mp.signature_ok(secret, oid, pid, sig):
         raise HTTPException(400, "invalid_signature")
     try:
-        ent = api.rzp_client().payment.fetch(pid)
+        ent = api._rzp_for(account).payment.fetch(pid)
     except HTTPException:
         raise
     except Exception as e:
@@ -181,7 +191,7 @@ def mulank_verify(body: dict, background_tasks: BackgroundTasks):
     conn = db_v2.get_conn()
     try:
         try:
-            out = mp.settle(conn, ent, order_id=oid, payment_id=pid)
+            out = mp.settle(conn, ent, order_id=oid, payment_id=pid, account=account)
         except mp.MulankPaymentError as e:
             conn.rollback()
             raise _http(e)
@@ -194,11 +204,23 @@ def mulank_verify(body: dict, background_tasks: BackgroundTasks):
 
 @router.post("/api/mulank/webhook")
 async def mulank_webhook(request: Request, background_tasks: BackgroundTasks):
+    """India account's Numerology webhook."""
     import api
+    return await _mulank_webhook(request, background_tasks, api.RZP_WEBHOOK_SECRET, markets.INDIA_ACCOUNT)
+
+
+@router.post("/api/mulank/webhook/intl")
+async def mulank_webhook_intl(request: Request, background_tasks: BackgroundTasks):
+    """International account's Numerology webhook (USD, /us/numerology). Same secret as /api/webhook/intl."""
+    import api
+    return await _mulank_webhook(request, background_tasks, api.RZP_INTL_WEBHOOK_SECRET, markets.INTL_ACCOUNT)
+
+
+async def _mulank_webhook(request: Request, background_tasks: BackgroundTasks, secret: str, account: str):
     raw = await request.body()
-    if not api.RZP_WEBHOOK_SECRET:
+    if not secret:
         raise HTTPException(503, "webhook_not_configured")
-    if not mp.webhook_signature_ok(api.RZP_WEBHOOK_SECRET, raw,
+    if not mp.webhook_signature_ok(secret, raw,
                                    request.headers.get("X-Razorpay-Signature", "")):
         raise HTTPException(400, "bad_signature")
     try:
@@ -215,7 +237,7 @@ async def mulank_webhook(request: Request, background_tasks: BackgroundTasks):
     try:
         try:
             out = mp.settle(conn, ent, order_id=oid, payment_id=pid,
-                            event_id=payments.event_id_of(event), event_type="payment.captured")
+                            event_id=payments.event_id_of(event), event_type="payment.captured", account=account)
         except mp.MulankPaymentError as e:
             conn.rollback()
             if e.code == "order_not_found":     # not a Mulank order: the shared webhook's job
@@ -291,6 +313,8 @@ class MulankIn(BaseModel):
     gender: str | None = None
     country_code: str | None = "+91"
     phone: str | None = None
+    email: str | None = None                  # /us/numerology only (required there)
+    variant: str | None = None                # "/us/numerology" for the US page; anything else is the India page
     consent_terms: bool = False
     consent_v: str | None = None              # which consent text the page showed
     marketing_optin: bool = False
@@ -308,8 +332,9 @@ def mulank_create(inp: MulankIn, request: Request):
         raise HTTPException(400, "invalid")
     if not ratelimit.captcha_ok(inp.captcha_token or "", ""):
         raise HTTPException(400, "captcha_failed")
+    us = markets.market_of_variant(inp.variant) == markets.US
     try:
-        f = mulank_form.validate(inp.model_dump())
+        f = numerology_us.validate(inp.model_dump()) if us else mulank_form.validate(inp.model_dump())
     except mulank_form.FormError as e:
         raise HTTPException(422, e.detail())
     E = numerology.compute_mulank(f["day"], f["month"], f["year"])
@@ -322,6 +347,9 @@ def mulank_create(inp: MulankIn, request: Request):
                  "gender_choice": f["gender"], "content_version": "blueprint_v1",
                  "eligible_at_creation": True},
     }
+    if us:      # sold in USD on the international account; email delivery; WhatsApp only if given (numerology_us.py)
+        report["meta"].update(variant=numerology_us.VARIANT, market=markets.US, _email=f["email"],
+                              consent_v=numerology_us.CONSENT_V)
     subject = {"role": "self", "name": f["name"],
                "gender": f["gender"] if f["gender"] in mulank_form.DB_GENDERS else None,
                "dob": f["dob_iso"], "tob": None, "time_quality": None,
@@ -330,7 +358,8 @@ def mulank_create(inp: MulankIn, request: Request):
     try:
         conn = db_v2.get_conn()
         try:
-            uid = reports_v2.save_report(conn, rid, report, [subject], product=mp.PRODUCT, phone=f["phone"])
+            uid = reports_v2.save_report(conn, rid, report, [subject], product=mp.PRODUCT, phone=f["phone"],
+                                         email_only=us)
             try:
                 api._identify_visitor(conn, request, uid)
             except Exception:
@@ -343,14 +372,16 @@ def mulank_create(inp: MulankIn, request: Request):
         raise HTTPException(503, "unavailable")
     logger.info("[mulank] created pair=%s eligible=True", E["pair_key"])
     return _private(Response(json.dumps({"report_id": rid, "preview_url": f"/en/numerology/preview/{rid}",
-                                         "eligible": True, **_offer(True)}),
+                                         "eligible": True, **_offer(True, us)}),
                              media_type="application/json"))
 
 
-def _offer(eligible: bool) -> dict:
+def _offer(eligible: bool, us: bool = False) -> dict:
     """What the landing page may show once the preview is open. Nothing at all unless the complete, approved report exists."""
     if not eligible:
         return {}
+    if us:
+        return numerology_us.offer()
     import mulank_pricing
     import numerology_preview as P
     return {"offer": {"price": P.inr(mulank_pricing.MULANK_PRICE_PAISE),
@@ -372,7 +403,8 @@ def mulank_state(rid: str, request: Request):
     else:
         y, m, d = (int(x) for x in rec["payload"]["dob"].split("-"))
         eligible = bool(mulank_content.pair_readiness(d, m, y)["eligible"])
-    return _private(Response(json.dumps({"paid": False, "eligible": eligible, **_offer(eligible)}), media_type="application/json"))
+    return _private(Response(json.dumps({"paid": False, "eligible": eligible, **_offer(eligible, numerology_us.is_us(rec))}),
+                             media_type="application/json"))
 
 
 def _real_sale(rid: str, rec: dict) -> bool:
@@ -392,7 +424,8 @@ def _teaser_for(rec: dict, eligible: bool) -> dict:
     p = rec["payload"]
     y, m, d = (int(x) for x in p["dob"].split("-"))
     name = numerology_preview.clean_name(p.get("name") or "")
-    return numerology_teaser.render(numerology.compute_numerology_blueprint(d, m, y, name), name, bool(eligible))
+    out = numerology_teaser.render(numerology.compute_numerology_blueprint(d, m, y, name), name, bool(eligible))
+    return numerology_us.localize(out) if numerology_us.is_us(rec) else out
 
 def _preview_for(rec: dict, rid: str, absolute_cta: bool = False):
     p = rec["payload"]
@@ -421,7 +454,7 @@ def mulank_preview_pdf(rid: str, request: Request):
         import pdfgen
         tag = "1" if r["eligible"] else ("p" + mulank_preorder.config()["version"] if r["preorder"] else "0")
         key = f"pv{tag}_{rid}"                                # never the bare report id (the PAID report's key); includes the promise version
-        data = pdfgen.get_or_generate(key, r["html"])
+        data = pdfgen.get_or_generate(key, numerology_us.localize(r["html"]) if numerology_us.is_us(rec) else r["html"])
     except Exception as e:
         logger.error("[mulank] preview pdf failed: %s", e.__class__.__name__)
         data = None
@@ -447,6 +480,8 @@ def mulank_preview(rid: str, request: Request, fragment: int = 0):
         if fragment:                              # drawn directly in /en/numerology: same document, no chrome, no script
             return _private(Response(json.dumps(_teaser_for(rec, r["eligible"])), media_type="application/json"))
         page = numerology_viewer.render_viewer(r["html"], rid, r["eligible"], r["preorder"])
+        if numerology_us.is_us(rec):
+            page = numerology_us.localize(page)
     except Exception as e:
         logger.error("[mulank] preview render failed: %s", e.__class__.__name__)
         return _private(HTMLResponse(
@@ -460,16 +495,21 @@ def mulank_preview(rid: str, request: Request, fragment: int = 0):
 def _recover_one(rid: str, request: Request) -> bool:
     """Settle a captured-but-unconfirmed payment for this report (same verification as the dedicated routes)."""
     import api
+    rec = _load(rid)
+    usd = bool(rec) and numerology_us.is_us(rec)
     try:
         _limit(request, "recover", 12, 12)
-        client = api.rzp_client() if (api.RZP_KEY and api.RZP_SECRET) else None
+        if usd:
+            client = api.rzp_intl_client() if (api.RZP_INTL_KEY and api.RZP_INTL_SECRET) else None
+        else:
+            client = api.rzp_client() if (api.RZP_KEY and api.RZP_SECRET) else None
     except HTTPException:
         return False
     except Exception:
         return False
     if client is None:
         return False
-    res = mulank_recovery.recover(client, limit=5, rid=rid)
+    res = mulank_recovery.recover(client, limit=5, rid=rid, currency="USD" if usd else "INR")
     for paid_rid in res["paid"]:
         FULFIL(paid_rid, None)
     return res["recovered"] > 0
@@ -514,9 +554,12 @@ def mulank_report(rid: str, request: Request, fragment: int = 0):
         return _private(HTMLResponse(numerology_viewer.render_pending_page(rid, {"status": "failed"}), status_code=503))
     if state.get("status") != mulank_fulfilment.READY:
         mulank_fulfilment.run_fulfilment(rid)                    # opportunistic retry on view; idempotent
+    us = numerology_us.is_us(rec)
     if fragment:                                 # inside the landing page, which carries its own banner and download button
-        return _private(Response(json.dumps(numerology_viewer.render_fragment(doc)), media_type="application/json"))
-    return _private(HTMLResponse(numerology_viewer.render_paid_viewer(doc, rid, state)))
+        frag = numerology_viewer.render_fragment(doc)
+        return _private(Response(json.dumps(numerology_us.localize(frag) if us else frag), media_type="application/json"))
+    page = numerology_viewer.render_paid_viewer(doc, rid, state)
+    return _private(HTMLResponse(numerology_us.localize(page) if us else page))
 
 
 @router.post("/api/mulank/report/{rid}/retry")
@@ -536,6 +579,8 @@ def _start_mulank_recovery():
     import api
     if api.RZP_KEY and api.RZP_SECRET:
         mulank_recovery.start_loop(lambda: api.rzp_client(), mulank_fulfilment.schedule)
+    if api.RZP_INTL_KEY and api.RZP_INTL_SECRET:                  # USD orders from /us/numerology
+        mulank_recovery.start_loop(lambda: api.rzp_intl_client(), mulank_fulfilment.schedule, currency="USD")
 
 
 @router.get("/en/numerology", include_in_schema=False)
@@ -553,6 +598,24 @@ def mulank_landing():
     body = body.replace("<!--MK_BTNNOTE-->", numerology_landing.btn_note(state), 1)
     body = body.replace("<!--MK_COMPARE-->", numerology_landing.compare_section(state, pre), 1)
     return HTMLResponse(body)
+
+@router.get("/us/numerology", include_in_schema=False)
+def mulank_landing_us():
+    """The US page (numerology_us.py): $49 on the international account, email required, WhatsApp optional.
+    Dark (404) unless US_PAGES_ENABLED=1, like /us/life-blueprint. Canonical is /en/numerology; not in the sitemap."""
+    import api
+    if os.getenv("US_PAGES_ENABLED", "") != "1":
+        raise HTTPException(404, "Not Found")
+    resp = api._serve_page_with_nav(os.path.join(_PAGES, "us-numerology.html"))
+    body = resp.body.decode("utf-8") if hasattr(resp, "body") else None
+    if body is None:
+        return resp
+    state = "sale" if mulank_content.sale_open() else "off"            # no pre-orders on the US page
+    body = body.replace("<!--MK_NOTICE-->", numerology_us.localize(numerology_landing.hero_offer(state, {})), 1)
+    body = body.replace("<!--MK_BTNNOTE-->", numerology_us.localize(numerology_landing.btn_note(state)), 1)
+    body = body.replace("<!--MK_COMPARE-->", numerology_us.localize(numerology_landing.compare_section(state, {})), 1)
+    return HTMLResponse(body)
+
 
 # ------------------------------------------------------------------ pre-order (OFF unless the owner configures it)
 @router.post("/api/mulank/preorder")
