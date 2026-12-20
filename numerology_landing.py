@@ -5,7 +5,7 @@ state "sale"      at least one combination can be sold now: price and a free-vs-
                   still only offered after the free preview, and only for combinations that are ready)
 state "preorder"  the owner opened pre-orders: the same, worded as a pre-order with the delivery promise and refund link
 
-The Rs 1999 regular price (MRP) appears (struck through, with the saving) only after the owner confirms it
+The Rs 1999 regular price (MRP) appears (struck through, with the saving) because the owner confirmed it
 (MULANK_LIST_PRICE_CONFIRMED in mulank_pricing). No countdowns, no stock counters, no invented urgency.
 """
 import html as _html

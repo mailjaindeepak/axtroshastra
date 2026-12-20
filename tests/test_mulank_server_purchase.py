@@ -215,7 +215,7 @@ def test_a_verified_payment_sends_one_purchase_to_each_platform_and_nothing_priv
     site = tracking.PUBLIC_BASE_URL + "/en/numerology"
     meta_ev = hosts["graph.facebook.com"][1]["data"][0]
     assert meta_ev["event_id"] == eid and meta_ev["event_source_url"] == site
-    assert meta_ev["custom_data"] == {"content_type": "product", "currency": "INR", "value": 499.0}
+    assert meta_ev["custom_data"] == {"content_type": "product", "currency": "INR", "value": 999.0}
     assert hosts["google-analytics.com"][1]["events"][0]["params"]["transaction_id"] == eid
     assert hosts["google-analytics.com"][1]["client_id"] == tracking._ga4_client_id(eid, None) != tracking._ga4_client_id(rid, None)
     assert hosts["api.linkedin.com"][1]["eventId"] == eid

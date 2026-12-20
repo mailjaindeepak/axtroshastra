@@ -418,7 +418,8 @@ def test_privacy_and_terms_cover_the_numerology_form():
     assert "Mulank and Bhagyank numbers" in priv and "belief-based" in priv
     assert "Numerology is a belief system, not a science" in terms and "Mulank and Bhagyank" in terms
     assert "Terms of Service" in land and "belief system, not a science" in land and "marketing_optin:false" in land     # the form asks only for Terms and Privacy; no marketing opt-in is collected here
-    assert "November 2026" in priv and "November 2026" in terms
+    assert "December 2026" in priv and "December 2026" in terms
+    assert "a reminder with a link to your saved preview" in priv and "reminders if I leave it unfinished" in land
     for page in (priv, terms):
         t = re.sub(r"<[^>]+>", " ", page).lower()
         assert not [w for w in ("anxiety", "stress", "healing", "therapy", "wellness") if w in t]
