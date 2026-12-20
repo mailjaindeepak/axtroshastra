@@ -1754,8 +1754,9 @@ def landing_hi():
 
 
 @app.get("/api/city-suggest", include_in_schema=False)
-def city_suggest(q: str = ""):
-    return {"results": gazetteer.suggest(q, 8)}
+def city_suggest(q: str = "", market: str = ""):
+    """Birth-place autosuggest. market=us (the /us/ pages) searches US places; anything else, India."""
+    return {"results": gazetteer.suggest(q, 8, market="us" if market == markets.US else "in")}
 
 
 @app.post("/api/event")
@@ -1879,8 +1880,10 @@ def create_kundli(inp: KundliIn, request: Request, background_tasks: BackgroundT
         lat, lon = inp.lat, inp.lon
         _off = gazetteer.tz_offset_hours(inp.tz, local_dt); tz = _off if _off is not None else 5.5
     else:
-        _hit = gazetteer.suggest(inp.place or "", 1)
-        if _hit and _hit[0]["name"].lower() == (inp.place or "").strip().lower():
+        _hit = gazetteer.suggest(inp.place or "", 1, market="us" if market == markets.US else "in")
+        _typed = (inp.place or "").strip().lower()
+        if _hit and (_hit[0]["name"].lower() == _typed
+                     or (market == markets.US and _hit[0]["label"].lower() == _typed)):
             lat, lon = _hit[0]["lat"], _hit[0]["lon"]
             _off = gazetteer.tz_offset_hours(_hit[0]["tz"], local_dt); tz = _off if _off is not None else 5.5
             geo_source = "gazetteer-text"

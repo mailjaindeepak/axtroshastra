@@ -178,4 +178,15 @@ checkout, and a webhook points at `/api/webhook/intl` for `payment.captured`.
 `https://www.axtroshastra.com/api/webhook/intl`; optionally `AISENSY_CAMPAIGN_INTL`.
 
 **Still open:** dashboard revenue counts USD cents as rupees (and shows the INR price for `/us/` rows); the
-injected Google Ads / X bridges still send `generate_lead` as 1 INR; birth places outside India; email-only buyers.
+injected Google Ads / X bridges still send `generate_lead` as 1 INR; email-only buyers.
+
+### 2026-12-20: US birth places
+- `gazetteer_us.json.gz`: 17 341 US places (population >= 1 000, 50 states + DC) with lat/lon and each place's own
+  IANA timezone, built offline from geonamescache's bundled GeoNames data by `tools/build_gazetteer_us.py`.
+- `gazetteer.suggest(q, limit, market="us")`: name prefix by population, a short nickname list (NYC, LA, SF, DC,
+  Philly, Vegas, NOLA), and "City, ST" / "City, State" narrows to that state. India search is unchanged.
+- `/api/city-suggest?market=us`; the `/us/` page asks for it ("City, State"). `/api/kundli` falls back to the US
+  list (and accepts the "City, State" label) for a `/us/` report when no lat/lon/tz is sent.
+- Daylight saving comes from the IANA zone at the birth date (`tz_offset_hours`), e.g. Phoenix never shifts.
+- Only US places for now: a buyer born outside the US (e.g. in India) cannot pick their birth place on `/us/`.
+- Tests: `tests/test_us_gazetteer.py`, plus a typed-place case in `tests/test_usd_payments.py`.

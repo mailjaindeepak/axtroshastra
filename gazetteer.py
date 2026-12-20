@@ -10,9 +10,13 @@ file is missing.
 No external API, no key, no network at deploy.  Each city carries real lat/lon and
 an IANA timezone.
 
+US places (the /us/ pages, market="us"): ``gazetteer_us.json.gz``, ~17 300 places with
+population >= 1 000 in the 50 states + DC, each with its own IANA timezone. Built offline
+by ``tools/build_gazetteer_us.py``. India search is unchanged and never shows US places.
+
 Public API:
-  suggest(q, limit=8)      -> ranked list of dicts (autosuggest)
-  resolve(geonameid)       -> single city dict or None
+  suggest(q, limit=8, market="in") -> ranked list of dicts (autosuggest)
+  resolve(geonameid)       -> single city dict or None (India or US)
   tz_offset_hours(iana, local_dt) -> float UTC offset AT that date (handles DST/historical)
 
 Each city dict: {id, name, label, country, cc, lat, lon, tz, pop}
@@ -458,13 +462,17 @@ def coords_for_name(place: str):
         return None
 
 
-def suggest(q: str, limit: int = 8) -> list:
+def suggest(q: str, limit: int = 8, market: str = "in") -> list:
     """Ranked autosuggest. Prefix-on-name > prefix-on-altname > substring, then by population.
+
+    market="us" searches US places only (the /us/ pages); anything else searches India, as before.
 
     Accepts Latin or Devanagari queries. Devanagari queries match the folded
     Devanagari alternate names (alts_hi); results are the same city dicts —
     `name`/`label` stay English so downstream submit/geocode is unchanged.
     """
+    if market == "us":
+        return _suggest_us(q, limit)
     _load()
     qq = _ascii(q or "")
     if len(qq) < 2:
@@ -503,7 +511,94 @@ def suggest(q: str, limit: int = 8) -> list:
 def resolve(geonameid) -> dict | None:
     _load()
     r = _BY_ID.get(int(geonameid)) if geonameid is not None else None
-    return _public(r) if r else None
+    if r:
+        return _public(r)
+    _load_us()
+    r = _US_BY_ID.get(int(geonameid)) if geonameid is not None else None
+    return _public_us(r) if r else None
+
+
+# ------------------------------------------------------------------ United States (/us/ pages)
+_US_FILE = os.path.join(os.path.dirname(__file__), "gazetteer_us.json.gz")
+_US_CITIES = None
+_US_BY_ID = None
+_US_STATES = {
+    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California", "CO": "Colorado",
+    "CT": "Connecticut", "DE": "Delaware", "DC": "Washington, D.C.", "FL": "Florida", "GA": "Georgia",
+    "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "IA": "Iowa", "KS": "Kansas",
+    "KY": "Kentucky", "LA": "Louisiana", "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts",
+    "MI": "Michigan", "MN": "Minnesota", "MS": "Mississippi", "MO": "Missouri", "MT": "Montana",
+    "NE": "Nebraska", "NV": "Nevada", "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico",
+    "NY": "New York", "NC": "North Carolina", "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma",
+    "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina", "SD": "South Dakota",
+    "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont", "VA": "Virginia", "WA": "Washington",
+    "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming",
+}
+# Nicknames people actually type -> GeoNames id. Kept short on purpose (GeoNames' own alternate names for US
+# places are mostly foreign spellings, so they are not loaded).
+_US_ALIASES = {
+    "nyc": 5128581, "new york": 5128581, "la": 5368361, "l.a.": 5368361,
+    "sf": 5391959, "san fran": 5391959, "frisco": 5391959, "dc": 4140963, "washington dc": 4140963,
+    "washington d.c.": 4140963, "philly": 4560349, "vegas": 5506956, "nola": 4335045,
+}
+
+
+def _load_us():
+    global _US_CITIES, _US_BY_ID
+    if _US_CITIES is not None:
+        return
+    rows = []
+    if os.path.exists(_US_FILE):
+        with gzip.open(_US_FILE, "rt", encoding="utf-8") as f:
+            for gid, name, lat, lon, pop, state, tz in json.load(f):
+                rows.append({"id": gid, "name": name, "name_l": _ascii(name), "lat": lat, "lon": lon,
+                             "pop": pop, "state": state, "tz": tz})
+    rows.sort(key=lambda r: -r["pop"])
+    _US_CITIES = rows
+    _US_BY_ID = {r["id"]: r for r in rows}
+
+
+def _public_us(r: dict) -> dict:
+    state = _US_STATES.get(r["state"], r["state"])
+    name = r["name"]
+    label = "Washington, D.C." if (r["state"] == "DC" and name == "Washington") else f"{name}, {state}"
+    return {"id": r["id"], "name": name, "label": label, "region": state, "country": "United States",
+            "cc": "US", "lat": r["lat"], "lon": r["lon"], "tz": r["tz"], "pop": r["pop"]}
+
+
+def _suggest_us(q: str, limit: int) -> list:
+    """US autosuggest: alias > name prefix > substring, each by population. "Austin, TX" / "Austin, Texas"
+    narrows to that state."""
+    _load_us()
+    raw = (q or "").strip()
+    city, _, st = raw.partition(",")
+    qq, st = _ascii(city), _ascii(st)
+    if len(qq) < 2:
+        return []
+    want_state = None
+    if st:
+        want_state = {code for code, nm in _US_STATES.items()
+                      if code.lower() == st or _ascii(nm).startswith(st)} or {"__none__"}
+    out, seen = [], set()
+
+    def add(r):
+        if r and r["id"] not in seen and (want_state is None or r["state"] in want_state):
+            seen.add(r["id"]); out.append(_public_us(r))
+
+    add(_US_BY_ID.get(_US_ALIASES.get(qq) or _US_ALIASES.get(_ascii(raw)) or -1))
+    sub = []
+    for r in _US_CITIES:                         # population-sorted
+        if r["name_l"].startswith(qq):
+            add(r)
+            if len(out) >= limit:
+                return out
+        elif qq in r["name_l"] and len(sub) < limit:
+            sub.append(r)
+    for r in sub:
+        add(r)
+        if len(out) >= limit:
+            break
+    return out
 
 
 def tz_offset_hours(iana: str, local_dt: datetime) -> float | None:

@@ -128,6 +128,16 @@ def test_us_report_is_tagged_us_and_india_report_is_not(client):
         conn.close()
 
 
+def test_us_report_from_a_typed_us_place(client):
+    """No lat/lon/tz sent: the server finds "Austin, Texas" in the US list (never in India's)."""
+    body = {k: v for k, v in US_BIRTH.items() if k not in ("lat", "lon", "tz")}
+    r = client.post("/api/kundli", json={**body, "place": "Austin, Texas", "phone": "+14155550120"})
+    assert r.status_code == 200, r.text
+    r = client.post("/api/kundli", json={**body, "place": "Austin, Texas", "phone": "+14155550121",
+                                         "variant": "/en/life-blueprint"})
+    assert r.status_code == 422                             # India page: not an Indian place
+
+
 def test_us_page_refuses_a_product_with_no_usd_price(client):
     r = client.post("/api/kundli", json={**US_BIRTH, "product": "marriage", "phone": "+14155550103"})
     assert r.status_code == 422

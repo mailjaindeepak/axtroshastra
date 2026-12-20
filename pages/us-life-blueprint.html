@@ -653,7 +653,7 @@ fbq('track', 'PageView');
       </label>
       <div class="field">
         <label for="f-place">Place of birth</label>
-        <input id="f-place" type="text" placeholder="City, Country" autocomplete="off" required><div id="f-place-list" class="city-suggest"></div><div id="f-place-hint" class="field-hint" style="min-height:0"></div>
+        <input id="f-place" type="text" placeholder="City, State" autocomplete="off" required><div id="f-place-list" class="city-suggest"></div><div id="f-place-hint" class="field-hint" style="min-height:0"></div>
       </div>
       <div class="field">
         <label for="f-name">Name</label>
@@ -1526,9 +1526,9 @@ document.getElementById('stickyBtn').addEventListener('click', function(e){
     clearTimeout(timer);
     if(q.length<2){items=[];render();return;}
     timer=setTimeout(function(){
-      fetch('/api/city-suggest?q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(d){
+      fetch('/api/city-suggest?market=us&q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(d){
         items=(d&&d.results)||[];active=-1;render();
-        if(!items.length){hint.textContent='City not found — choose the nearest big city/district.';}
+        if(!items.length){hint.textContent='Place not found. Choose the nearest town or city in the US.';}
       }).catch(function(){items=[];render();});
     },180);
   });
