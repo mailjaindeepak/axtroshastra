@@ -136,6 +136,8 @@ def test_us_report_from_a_typed_us_place(client):
     r = client.post("/api/kundli", json={**body, "place": "Austin, Texas", "phone": "+14155550121",
                                          "variant": "/en/life-blueprint"})
     assert r.status_code == 422                             # India page: not an Indian place
+    r = client.post("/api/kundli", json={**body, "place": "Pune, Maharashtra, India", "phone": "+14155550122"})
+    assert r.status_code == 200, r.text                     # US page: Indian birth places too
 
 
 def test_us_page_refuses_a_product_with_no_usd_price(client):

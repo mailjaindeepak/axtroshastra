@@ -188,5 +188,7 @@ injected Google Ads / X bridges still send `generate_lead` as 1 INR; email-only 
 - `/api/city-suggest?market=us`; the `/us/` page asks for it ("City, State"). `/api/kundli` falls back to the US
   list (and accepts the "City, State" label) for a `/us/` report when no lat/lon/tz is sent.
 - Daylight saving comes from the IANA zone at the birth date (`tz_offset_hours`), e.g. Phoenix never shifts.
-- Only US places for now: a buyer born outside the US (e.g. in India) cannot pick their birth place on `/us/`.
+- The `/us/` search also lists Indian places (owner decision, 2026-12-20: buyers there include people born in
+  India). Name-prefix matches first, then by population, across both countries; Indian places read
+  "Pune, Maharashtra, India". Places in other countries are not listed yet.
 - Tests: `tests/test_us_gazetteer.py`, plus a typed-place case in `tests/test_usd_payments.py`.

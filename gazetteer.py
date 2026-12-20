@@ -465,14 +465,15 @@ def coords_for_name(place: str):
 def suggest(q: str, limit: int = 8, market: str = "in") -> list:
     """Ranked autosuggest. Prefix-on-name > prefix-on-altname > substring, then by population.
 
-    market="us" searches US places only (the /us/ pages); anything else searches India, as before.
+    market="us" (the /us/ pages) searches US places and Indian places together (see _suggest_us_page);
+    anything else searches India only, exactly as before.
 
     Accepts Latin or Devanagari queries. Devanagari queries match the folded
     Devanagari alternate names (alts_hi); results are the same city dicts —
     `name`/`label` stay English so downstream submit/geocode is unchanged.
     """
     if market == "us":
-        return _suggest_us(q, limit)
+        return _suggest_us_page(q, limit)
     _load()
     qq = _ascii(q or "")
     if len(qq) < 2:
@@ -611,3 +612,33 @@ def tz_offset_hours(iana: str, local_dt: datetime) -> float | None:
         return round(off.total_seconds() / 3600, 2) if off is not None else None
     except Exception:
         return None
+
+
+def _suggest_us_page(q: str, limit: int) -> list:
+    """The /us/ page's search: US places AND Indian places (buyers there include people born in India).
+
+    Both lists are searched on the city part of the query ("Pune, Maharashtra" -> "pune"); a typed region keeps only
+    places in that US state or Indian state. Places whose name starts with the query come first, then the rest, each
+    group by population, so "new" gives New York City before New Delhi, and "pune" gives Pune. Indian places carry
+    ", India" in their label and region, so an Indian place is never confused with a US state of the same name."""
+    raw = (q or "").strip()
+    city, _, st = raw.partition(",")
+    qq, st = _ascii(city), _ascii(st.split(",")[0])     # "Pune, Maharashtra, India" -> region "maharashtra"
+    if len(qq) < 2:
+        return []
+    us = _suggest_us(raw, limit)
+    india = []
+    for r in suggest(city.strip(), limit):              # India search, unchanged ranking
+        if st and not (_ascii(r["region"]).startswith(st) or "india".startswith(st) or st.startswith("india")):
+            continue                                     # "Jaipur, Raj" / "Jaipur, India" / "Jaipur, In" all keep Jaipur
+        r = dict(r)
+        r.pop("name_hi", None)
+        r["region"] = "India" if r["region"] == "India" else f"{r['region']}, India"
+        r["label"] = f"{r['name']}, {r['region']}"
+        india.append(r)
+
+    def rank(r):
+        alias = r["cc"] == "US" and _US_ALIASES.get(_ascii(raw)) == r["id"]
+        return (0 if alias else 1, 0 if _ascii(r["name"]).startswith(qq) else 1, -(r.get("pop") or 0))
+
+    return sorted(us + india, key=rank)[:limit]
