@@ -8,7 +8,7 @@ deployment, DEMO_MODE is forced OFF at start-up, removed from the environment (a
 The site keeps serving, closed, instead of staying open. Turning it off is fail-closed; the log and the deploy test make the mistake visible.
 
 Signals that mean "not a private local machine" (any one is enough):
-  * a live Razorpay key (rzp_live_...)
+  * a live Razorpay key (rzp_live_..., India or international account)
   * PUBLIC_BASE_URL pointing anywhere except localhost / 127.0.0.1
   * a database host that is not local
   * APP_ENV / ENVIRONMENT set to production
@@ -38,7 +38,7 @@ def blockers(env=None, exists=os.path.exists) -> list:
     """Why DEMO_MODE is not allowed here. An empty list means this looks like a private local machine."""
     env = os.environ if env is None else env
     out = []
-    if (env.get("RAZORPAY_KEY_ID") or "").strip().startswith("rzp_live_"):
+    if any((env.get(k) or "").strip().startswith("rzp_live_") for k in ("RAZORPAY_KEY_ID", "RAZORPAY_INTL_KEY_ID")):
         out.append("a live Razorpay key is configured")
     host = _host(env.get("PUBLIC_BASE_URL", ""))
     if host and host not in LOCAL_HOSTS and not host.endswith(".localhost"):

@@ -152,3 +152,30 @@ checkout, and a webhook points at `/api/webhook/intl` for `payment.captured`.
 - Site-wide injected tracking still sends `generate_lead` as 1 INR to Google Ads and X, and server-side
   CAPI events are INR (phase 1, tracking currency).
 - Smoke test (`robot.spec.js`) entry to be added when the page goes live; it would 404 until then.
+
+### 2026-12-20: payment setup (phase 1)
+- `markets.py`: market (`in` / `us`), USD price table (`blueprint` = 4990 cents), which account a currency
+  belongs to, env names for both accounts, `format_amount`.
+- `/api/kundli`: a report from a `/us/` path gets `meta.market = "us"`; a `/us/` request for a product with no
+  USD price is refused (422).
+- `/api/order`: a `us` report gets a USD order on the international account (`RAZORPAY_INTL_*`), the payment row
+  stores `currency='USD'`, and the response carries the international `key_id`. India orders are unchanged.
+- `/api/webhook/intl` (new, secret `RAZORPAY_INTL_WEBHOOK_SECRET`) and `/api/webhook` share one handler. Either
+  way round, a payment from the wrong account never unlocks a report. A `us` payment must be captured, USD,
+  for our own USD order, and exactly the amount stored on that order.
+- `/api/verify`: picks the signing secret and the client from the order row's currency; same strict USD check.
+- Reconcile backstop: asks each account only about its own orders; same strict check before recovering.
+- Refund (`payments.refund`): goes to the account that owns the payment.
+- Server-side ad events (Meta CAPI / GA4 / LinkedIn / X purchase): real value and currency (49.90 USD).
+- WhatsApp: the approved `report_message` template says "Namaste ... ji" and "₹{{2}}", so a USD report uses
+  the template named by `AISENSY_CAMPAIGN_INTL`, with `{{2}}` = "$49.90". **Until the owner creates and gets that
+  template approved and sets the env var, USD buyers get no WhatsApp; email still goes.**
+- `demo_guard`: a live international key also counts as "production".
+- Tests: `tests/test_usd_payments.py`.
+
+**Owner setup before go-live (`eb setenv`, never in code):** `RAZORPAY_INTL_KEY_ID`, `RAZORPAY_INTL_KEY_SECRET`,
+`RAZORPAY_INTL_WEBHOOK_SECRET`; in the international Razorpay dashboard a `payment.captured` webhook to
+`https://www.axtroshastra.com/api/webhook/intl`; optionally `AISENSY_CAMPAIGN_INTL`.
+
+**Still open:** dashboard revenue counts USD cents as rupees (and shows the INR price for `/us/` rows); the
+injected Google Ads / X bridges still send `generate_lead` as 1 INR; birth places outside India; email-only buyers.

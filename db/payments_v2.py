@@ -35,19 +35,23 @@ def claim_event(conn, event_id, *, event_type=None, razorpay_payment_id=None,
         return cur.rowcount == 1
 
 
-def record_order(conn, report_id, user_id, amount_paise, razorpay_order_id) -> str:
-    """Create the payment row when the Razorpay order is created (status='created')."""
+def record_order(conn, report_id, user_id, amount_paise, razorpay_order_id, currency="INR") -> str:
+    """Create the payment row when the Razorpay order is created (status='created').
+    amount_paise is in the currency's minor unit (paise for INR, cents for USD)."""
     return db_v2.record_payment(conn, report_id, user_id, amount_paise,
-                                razorpay_order_id=razorpay_order_id, status="created")
+                                razorpay_order_id=razorpay_order_id, status="created",
+                                currency=currency)
 
 
 def capture_payment(conn, *, report_id, amount_paise, razorpay_order_id=None,
                     razorpay_payment_id=None, event_id=None,
                     event_type="payment.captured", method=None, upi_vpa=None,
-                    payment_email=None, payment_contact=None, paid_at=None) -> bool:
+                    payment_email=None, payment_contact=None, paid_at=None,
+                    currency="INR") -> bool:
     """Mark a payment captured and the report paid. Returns True for the ONE caller
     that should run delivery (WhatsApp/PDF/email); False for a duplicate webhook
-    event or a later racing caller. Safe to call more than once."""
+    event or a later racing caller. Safe to call more than once. `currency` is only used when
+    no order row exists (recovery path); an order row keeps the currency it was created with."""
     # Guard 1: a repeated webhook for the same event_id is a no-op.
     if event_id is not None and not claim_event(
             conn, event_id, event_type=event_type,
@@ -87,7 +91,7 @@ def capture_payment(conn, *, report_id, amount_paise, razorpay_order_id=None,
                 conn, report_id, user_id, amount_paise, razorpay_order_id=razorpay_order_id,
                 razorpay_payment_id=razorpay_payment_id, status="captured", method=method,
                 upi_vpa=upi_vpa, payment_email=payment_email,
-                payment_contact=payment_contact, paid_at=paid_at)
+                payment_contact=payment_contact, paid_at=paid_at, currency=currency)
         else:
             # P5-3: an orphan captured with NO user at all (payments.user_id is NOT
             # NULL, so we can't write a payment row). A real Razorpay capture always

@@ -35,9 +35,11 @@ def _clean(v) -> str:
 
 
 def send_whatsapp(to_phone: str, *, text: str | None = None, pdf_url: str | None = None,
-                  rid: str | None = None, params: list | None = None, name: str | None = None) -> bool:
+                  rid: str | None = None, params: list | None = None, name: str | None = None,
+                  campaign: str | None = None) -> bool:
     """Send the report_message template. params = [name, amount, view_url, pdf_url] in {{1}}..{{4}}
-    order. `text` and `pdf_url` are ignored (kept so old callers/mocks still work)."""
+    order. `text` and `pdf_url` are ignored (kept so old callers/mocks still work). `campaign`
+    overrides AISENSY_CAMPAIGN (the USD reports' template, AISENSY_CAMPAIGN_INTL)."""
     global _noted
     _tl.r = {}
     if not (aisensy_ready() and params):
@@ -45,7 +47,7 @@ def send_whatsapp(to_phone: str, *, text: str | None = None, pdf_url: str | None
             _noted = True
             logger.info("WhatsApp sender not configured")
         return False
-    body = {"apiKey": os.getenv("AISENSY_API_KEY"), "campaignName": os.getenv("AISENSY_CAMPAIGN"),
+    body = {"apiKey": os.getenv("AISENSY_API_KEY"), "campaignName": campaign or os.getenv("AISENSY_CAMPAIGN"),
             "destination": "".join(c for c in str(to_phone) if c.isdigit()),
             "userName": _clean(name or params[0])[:256], "templateParams": [_clean(p) for p in params]}
     req = urllib.request.Request(AISENSY_URL, json.dumps(body).encode(),

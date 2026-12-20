@@ -11,7 +11,9 @@ The v1 primitives (already_processed / mark_processed / find_recoverable / claim
 reconcile / ensure_tables) were retired with the v2 cutover — the v2 layer (payments_v2 +
 db_v2 + api._reconcile_and_deliver) replaced them.
 
-Env: RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET.
+Env: RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (India account) and
+RAZORPAY_INTL_KEY_ID / RAZORPAY_INTL_KEY_SECRET (international account, USD; see markets.py).
+A payment row's currency says which account owns it: USD -> international, else India.
 """
 import logging
 import os
@@ -35,10 +37,27 @@ def _rzp():
     return razorpay.Client(auth=(key, secret))
 
 
+def _rzp_intl():
+    """The international (USD) account's client, or None when its keys are unset."""
+    import markets
+    key, secret, _ = markets.creds(markets.INTL_ACCOUNT)
+    if not (key and secret):
+        return None
+    import razorpay
+    return razorpay.Client(auth=(key, secret))
+
+
+def client_for(account):
+    """Razorpay client for 'in' (India) or 'intl' (international); None when unset."""
+    import markets
+    return _rzp_intl() if account == markets.INTL_ACCOUNT else _rzp()
+
+
 def configured() -> bool:
-    """True when Razorpay credentials are present, so the recovery backstop (poll
-    thread / admin sweep) can run. False -> every recovery path is a safe no-op."""
-    return _rzp() is not None
+    """True when Razorpay credentials are present for at least one account, so the
+    recovery backstop (poll thread / admin sweep) can run. False -> every recovery
+    path is a safe no-op."""
+    return _rzp() is not None or _rzp_intl() is not None
 
 
 def refund(payment_id: str, amount_paise: int | None = None) -> dict:
@@ -48,7 +67,17 @@ def refund(payment_id: str, amount_paise: int | None = None) -> dict:
     isn't in our DB, the refund is still issued but logged as unrecorded (the refunds
     FK requires a known payment row)."""
     import db_v2
-    client = _rzp()
+    import markets
+    # Which account owns this payment: its row's currency (USD = international). A payment we
+    # have no row for is assumed to be on the India account, as before.
+    conn = db_v2.get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, currency FROM payments WHERE razorpay_payment_id=%s", (payment_id,))
+            row = cur.fetchone()
+    finally:
+        conn.close()
+    client = client_for(markets.account_for_currency(row[1] if row else "INR"))
     if client is None:
         return {"error": "razorpay not configured"}
     data = {} if amount_paise is None else {"amount": amount_paise}
@@ -59,8 +88,6 @@ def refund(payment_id: str, amount_paise: int | None = None) -> dict:
     conn = db_v2.get_conn()
     try:
         with conn.cursor() as cur:
-            cur.execute("SELECT id FROM payments WHERE razorpay_payment_id=%s", (payment_id,))
-            row = cur.fetchone()
             if row:
                 cur.execute(
                     "INSERT INTO refunds(id, payment_id, amount_paise, status, reason) "

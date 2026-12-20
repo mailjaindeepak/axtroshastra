@@ -258,23 +258,32 @@ def _mark_failed(rid: str, reason: str):
         pass
 
 
-def _wa_params(rid: str, name: str, view_url: str, pdf_url: str) -> list:
-    """The 4 report_message template params, in order. Amount = what was actually charged
-    (payments.amount_paise), so a free pass or an admin unlock with no payment is '0'."""
-    paise = 0
+def _paid_amount(rid: str) -> tuple[int, str]:
+    """(minor units, currency) actually charged for a report: its latest captured payment.
+    (0, 'INR') for a free pass, an admin unlock with no payment, or any read error."""
     try:
         conn = db_v2.get_conn()
         try:
             with conn.cursor() as cur:
-                cur.execute("SELECT amount_paise FROM payments WHERE report_id=%s AND status='captured' "
+                cur.execute("SELECT amount_paise, currency FROM payments WHERE report_id=%s AND status='captured' "
                             "ORDER BY created_at DESC LIMIT 1", (rid,))
                 row = cur.fetchone()
-                paise = int(row[0]) if row else 0
+                if row:
+                    return int(row[0] or 0), (row[1] or "INR")
         finally:
             conn.close()
     except Exception:
         pass
-    return [name, str(paise // 100), view_url, pdf_url]
+    return 0, "INR"
+
+
+def _wa_params(rid: str, name: str, view_url: str, pdf_url: str, paid=None) -> list:
+    """The 4 report_message template params, in order. Amount = what was actually charged
+    (payments.amount_paise), so a free pass or an admin unlock with no payment is '0'.
+    INR: '999' (the India template prints the ₹). USD: '$49.90' (the international template
+    must NOT add its own currency sign; see AISENSY_CAMPAIGN_INTL in send_whatsapp_report)."""
+    minor, currency = paid or _paid_amount(rid)
+    return [name, markets.format_amount(minor, currency), view_url, pdf_url]
 
 
 def send_whatsapp_report(phone: str, rid: str, name: str, product: str = "marriage",
@@ -288,9 +297,19 @@ def send_whatsapp_report(phone: str, rid: str, name: str, product: str = "marria
     try:
         to = phone if phone.startswith("+") else "+91" + phone[-10:]
         view_url = view_url or f"{PUBLIC_BASE_URL}/report/{rid}"
+        paid = _paid_amount(rid)
+        extra = {}
+        if paid[1] == "USD":
+            # The India template says "Namaste ... ji" and "₹{{2}}", so a USD buyer gets their own template, named by
+            # AISENSY_CAMPAIGN_INTL (owner sets it once a USD template is approved). Unset = skip; the email still goes.
+            intl = (os.getenv("AISENSY_CAMPAIGN_INTL") or "").strip()
+            if not intl:
+                logger.info("[whatsapp] %s is a USD report and AISENSY_CAMPAIGN_INTL is not set: WhatsApp skipped", rid)
+                return False
+            extra["campaign"] = intl
         if whatsapp_sender.send_whatsapp(
                 to, rid=rid, name=name,
-                params=_wa_params(rid, name, view_url, f"{PUBLIC_BASE_URL}/report/{rid}.pdf")):
+                params=_wa_params(rid, name, view_url, f"{PUBLIC_BASE_URL}/report/{rid}.pdf", paid=paid), **extra):
             mid = whatsapp_sender.last_result().get("id")
             _mark_sent(rid, f"auto: AiSensy accepted {mid}" if mid else "auto: WhatsApp accepted")
             return True
@@ -417,6 +436,11 @@ def email_report(to_addr, rid, payload):        # (#7) fire-and-forget; never ra
 RZP_KEY = os.getenv("RAZORPAY_KEY_ID", "")
 RZP_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
 RZP_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
+# International (USD) Razorpay account for the /us/ pages — see markets.py and docs/usd-pages-plan.md.
+RZP_INTL_KEY = os.getenv("RAZORPAY_INTL_KEY_ID", "")
+RZP_INTL_SECRET = os.getenv("RAZORPAY_INTL_KEY_SECRET", "")
+RZP_INTL_WEBHOOK_SECRET = os.getenv("RAZORPAY_INTL_WEBHOOK_SECRET", "")
+import markets
 import demo_guard
 DEMO_MODE = demo_guard.enforce(os.getenv("DEMO_MODE") == "1")   # forced OFF when this looks like production (live key, public URL, Elastic Beanstalk...)
 STATS_KEY = os.getenv("STATS_KEY", "")    # gates /api/stats and /api/make_pass admin routes
@@ -479,6 +503,28 @@ def _order_amount_paise(rec: dict) -> int:
     return PRICE_PAISE
 
 
+def _order_price(rec: dict) -> tuple[int, str]:
+    """(amount in minor units, currency) a report is sold at. A report from a /us/ page is sold in
+    USD on the international account (markets.USD_PRICES); everything else is the INR price above.
+    Raises 409 for a US report whose product has no USD price: never fall back to INR for it."""
+    if markets.market_of(rec) == markets.US:
+        product = rec.get("product") or (rec.get("payload") or {}).get("product") or ""
+        cents = markets.usd_price(product)
+        if cents is None:
+            raise HTTPException(409, "not_available")
+        return cents, "USD"
+    return _order_amount_paise(rec), "INR"
+
+
+def _tracking_price(rec: dict) -> tuple[float, str]:
+    """(value, currency) for ad-platform events, in major units. Never raises."""
+    try:
+        minor, currency = _order_price(rec)
+    except HTTPException:
+        return 0.0, "USD"
+    return minor / 100, currency
+
+
 def _valid_admin_key(key: str) -> bool:
     """Constant-time check for the admin key; always False when unset."""
     return bool(STATS_KEY) and hmac.compare_digest(key or "", STATS_KEY)
@@ -492,6 +538,27 @@ def rzp_client():
         import razorpay
         _rzp = razorpay.Client(auth=(RZP_KEY, RZP_SECRET))
     return _rzp
+
+
+_rzp_intl = None
+def rzp_intl_client():
+    """The international (USD) account's client. 503 until its keys are set."""
+    global _rzp_intl
+    if _rzp_intl is None:
+        if not (RZP_INTL_KEY and RZP_INTL_SECRET):
+            raise HTTPException(503, "Payment not configured")
+        import razorpay
+        _rzp_intl = razorpay.Client(auth=(RZP_INTL_KEY, RZP_INTL_SECRET))
+    return _rzp_intl
+
+
+def _rzp_for(account: str):
+    """Client for an account. India keeps calling rzp_client() so its existing callers and stubs are unchanged."""
+    return rzp_intl_client() if account == markets.INTL_ACCOUNT else rzp_client()
+
+
+def _rzp_key_secret(account: str) -> tuple[str, str]:
+    return (RZP_INTL_KEY, RZP_INTL_SECRET) if account == markets.INTL_ACCOUNT else (RZP_KEY, RZP_SECRET)
 
 # ----------------------------------------------------------------- storage
 DB_PATH = os.getenv("DB_PATH", os.path.join(BASE, "data", "reports.db"))
@@ -1746,6 +1813,11 @@ def _identify_visitor(conn, request, user_id):
 def create_kundli(inp: KundliIn, request: Request, background_tasks: BackgroundTasks):
     if not captcha_ok(inp.captcha_token or "", ""):   # (#4)
         raise HTTPException(400, "captcha_failed")
+    # A /us/ page sells in USD (markets.py). Only products with a USD price can start there, so a
+    # USD buyer never reaches a checkout that has no USD price.
+    market = markets.market_of_variant(inp.variant)
+    if market == markets.US and markets.usd_price(inp.product) is None:
+        raise HTTPException(422, "not_available")
     if inp.product == "diwali":                       # explicit errors, never a guessed default (§1)
         import diwali
         if inp.gender not in ("male", "female"):
@@ -1863,6 +1935,8 @@ def create_kundli(inp: KundliIn, request: Request, background_tasks: BackgroundT
                                 time_quality=inp.time_quality,
                                 place=inp.place or "")
     report["meta"]["variant"] = (inp.variant or "direct")[:64]
+    if market == markets.US:
+        report["meta"]["market"] = markets.US     # read back by _order_price; India reports carry no key
     if inp.consent_ts:
         report["meta"]["consent_ts"] = inp.consent_ts
         report["meta"]["consent_v"] = inp.consent_v or "2026-09"
@@ -2198,8 +2272,9 @@ def _meta_capi_task(event_name: str, rid: str, ctx: dict | None = None, *,
             return
         meta = (rec.get("payload") or {}).get("meta") or {}
         ctx = ctx or {}
+        value, currency = _tracking_price(rec)
         tracking.send_meta_event(
-            event_name, rid, value=_order_amount_paise(rec) / 100, currency="INR",
+            event_name, rid, value=value, currency=currency,
             order_id=order_id or rid, source_url=ctx.get("source_url") or None, site=ctx.get("site"),
             user_data=tracking.meta_user_data(
                 phone=rec.get("user_phone") or "", email=meta.get("_email") or "",
@@ -2282,7 +2357,7 @@ def _deliver_paid_report(rid: str, *, popup_phone: str = "", pay_phone: str = ""
     # (tracking.track_purchase: "Do NOT call for free-pass unlocks"; CLAUDE.md section 13).
     if not free_pass:
         subj = _capi_subject(rid) if tracking.meta_enabled() else {}
-        _run(tracking.track_purchase, rid, _order_amount_paise(rec) / 100, "INR",
+        _run(tracking.track_purchase, rid, *_tracking_price(rec),
              (wa_phone or pay_phone), (pay_email or form_email or ""),
              fbc=meta.get("_fbc"), fbp=meta.get("_fbp"),
              client_user_agent=meta.get("_ua"), client_ip_address=meta.get("_ip"),
@@ -2371,7 +2446,21 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
             conn.rollback()
             return {"error": "invalid_pass"}
 
-        amount_paise = _order_amount_paise(rec)
+        amount_paise, currency = _order_price(rec)
+        if currency == "USD":
+            # /us/ report: a USD order on the international account. The payment row records the currency,
+            # which is how verify / reconcile / refund later find the account that owns this order.
+            order = rzp_intl_client().order.create({
+                "amount": amount_paise, "currency": "USD",
+                "receipt": rid, "notes": {"report_id": rid}})
+            if int(order.get("amount") or 0) != amount_paise or order.get("currency") != "USD":
+                logger.error("[order] international order amount/currency differs from request rid=%s", rid)
+                raise HTTPException(502, "payment setup failed")
+            payments_v2.record_order(conn, rid, uid, amount_paise, order["id"], currency="USD")
+            conn.commit()
+            background_tasks.add_task(_meta_capi_task, "InitiateCheckout", rid, capi_ctx, order_id=order["id"])
+            return {"razorpay_order_id": order["id"], "amount": amount_paise,
+                    "currency": "USD", "key_id": RZP_INTL_KEY}
         if (rec.get("product") or (rec.get("payload") or {}).get("product")) == "relationship_harmony":
             # Relationship Harmony only: a repeat click must not mint a new Razorpay order each time. Reuse this report's own
             # unpaid order when it is for the same amount in INR and was made within the last RHV_ORDER_REUSE_HOURS (2). A paid
@@ -2430,13 +2519,58 @@ def _paid_product_problem(conn, rid: str, *, product, status, amount, currency, 
     return None
 
 
+def _market_payment_problem(conn, rid: str, urec, *, account, status, amount, currency, order_id):
+    """Which-account and USD checks for a payment about to unlock a report. Returns None when it may
+    proceed, else a short reason (logged, never shown to a customer).
+
+    * The international account only ever pays for /us/ reports, and a /us/ report is only ever paid on
+      the international account: anything else is refused, whichever way round.
+    * A /us/ report is checked strictly, like the guarded INR products: captured, in USD, for an order WE
+      created for this report in USD, and for exactly the amount stored on that order (the price when the
+      order was made, so a later price change never strands a payment already in flight; §13).
+    India reports on the India account return None here: their existing rules apply unchanged."""
+    us = markets.market_of(urec) == markets.US
+    if us != (account == markets.INTL_ACCOUNT):
+        return "wrong_account"
+    if not us:
+        return None
+    if status in ("created", "authorized"):
+        return "not_captured"
+    if status != "captured":
+        return "bad_status"
+    if currency != "USD":
+        return "amount_or_currency_mismatch"
+    if not order_id:
+        return "no_order_id"
+    with conn.cursor() as cur:
+        cur.execute("SELECT amount_paise FROM payments WHERE razorpay_order_id=%s AND report_id=%s AND currency='USD' "
+                    "ORDER BY created_at LIMIT 1", (order_id, rid))
+        row = cur.fetchone()
+    if not row:
+        return "order_not_ours"
+    if int(amount or 0) <= 0 or int(amount or 0) != int(row[0] or 0):
+        return "amount_or_currency_mismatch"
+    return None
+
+
 @app.post("/api/webhook")
 async def razorpay_webhook(request: Request, background_tasks: BackgroundTasks):
+    """India account's Razorpay webhook (INR)."""
+    return await _handle_razorpay_webhook(request, background_tasks, RZP_WEBHOOK_SECRET, markets.INDIA_ACCOUNT)
+
+
+@app.post("/api/webhook/intl")
+async def razorpay_webhook_intl(request: Request, background_tasks: BackgroundTasks):
+    """International account's Razorpay webhook (USD, /us/ pages). Own secret: RAZORPAY_INTL_WEBHOOK_SECRET."""
+    return await _handle_razorpay_webhook(request, background_tasks, RZP_INTL_WEBHOOK_SECRET, markets.INTL_ACCOUNT)
+
+
+async def _handle_razorpay_webhook(request: Request, background_tasks: BackgroundTasks, secret: str, account: str):
     body = await request.body()
     sig = request.headers.get("X-Razorpay-Signature", "")
-    if not RZP_WEBHOOK_SECRET:
+    if not secret:
         raise HTTPException(503, "webhook secret not configured")
-    expected = hmac.new(RZP_WEBHOOK_SECRET.encode(), body, hashlib.sha256).hexdigest()
+    expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, sig):
         raise HTTPException(400, "bad signature")
     event = json.loads(body)
@@ -2459,6 +2593,11 @@ async def razorpay_webhook(request: Request, background_tasks: BackgroundTasks):
             return {"ok": True}
         if _is_mulank_report(urec):          # verified by /api/mulank/webhook, never by notes.report_id
             logger.warning("[webhook] ignored a payment event for a Mulank report")
+            return {"ok": True}
+        bad = _market_payment_problem(conn, rid, urec, account=account, status=ent.get("status"), amount=ent.get("amount"),
+                                      currency=ent.get("currency"), order_id=ent.get("order_id"))
+        if bad:                              # 200 so Razorpay does not retry forever; the reason is logged for the owner
+            logger.error("[webhook:%s] payment %s NOT applied to %s: %s", account, ent.get("id"), rid, bad)
             return {"ok": True}
         if urec.get("product") in _PAYMENT_GUARDED_PRICES:
             bad = _paid_product_problem(conn, rid, product=urec.get("product"), status=ent.get("status"), amount=ent.get("amount"),
@@ -2485,7 +2624,8 @@ async def razorpay_webhook(request: Request, background_tasks: BackgroundTasks):
             event_id=eid, event_type=event.get("event", "payment.captured"),
             method=ent.get("method"),
             upi_vpa=(ent.get("vpa") or (ent.get("upi") or {}).get("vpa")),
-            payment_email=pay_email, payment_contact=pay_phone)
+            payment_email=pay_email, payment_contact=pay_phone,
+            currency=(ent.get("currency") or "INR"))
         conn.commit()
     finally:
         conn.close()
@@ -2506,9 +2646,21 @@ def verify_payment(body: dict, background_tasks: BackgroundTasks):
     sig = (body.get("razorpay_signature") or "").strip()
     if not (pid and oid and sig):
         raise HTTPException(400, "missing payment fields")
-    if not RZP_SECRET:
+    # Which Razorpay account signed this: the order's payment row says (USD = international). An order we
+    # don't know is checked against the India secret, exactly as before, and then 404s below.
+    conn = db_v2.get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT currency FROM payments WHERE razorpay_order_id=%s "
+                        "ORDER BY created_at DESC LIMIT 1", (oid,))
+            crow = cur.fetchone()
+    finally:
+        conn.close()
+    account = markets.account_for_currency(crow[0] if crow else "INR")
+    secret = _rzp_key_secret(account)[1]
+    if not secret:
         raise HTTPException(503, "payment not configured")
-    expected = hmac.new(RZP_SECRET.encode(),
+    expected = hmac.new(secret.encode(),
                         f"{oid}|{pid}".encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, sig):
         raise HTTPException(400, "invalid signature")
@@ -2537,12 +2689,23 @@ def verify_payment(body: dict, background_tasks: BackgroundTasks):
         amount_paise = 0
         ent = None
         try:
-            ent = rzp_client().payment.fetch(pid)
+            ent = _rzp_for(account).payment.fetch(pid)
             pay_phone = ent.get("contact") or pay_phone
             pay_email = ent.get("email") or ""
             amount_paise = int(ent.get("amount") or 0)
         except Exception as e:
             logger.error("[verify] payment fetch failed for %s: %s", pid, e)
+        if markets.market_of(_vrep) == markets.US or account == markets.INTL_ACCOUNT:
+            # /us/ report or international order: never guess. Fetched, captured, exact USD price, our USD order.
+            if ent is None:
+                raise HTTPException(502, "payment check failed")
+            bad = _market_payment_problem(conn, rid, _vrep, account=account, status=ent.get("status"),
+                                          amount=ent.get("amount"), currency=ent.get("currency"), order_id=oid)
+            if bad == "not_captured":
+                return {"ok": False, "status": "pending"}
+            if bad:
+                logger.error("[verify:%s] payment %s NOT applied to %s: %s", account, pid, rid, bad)
+                raise HTTPException(409, "payment mismatch")
         if guarded_product:                   # never guess for these products: fetched, captured, the exact server price in INR, and our order
             if ent is None:
                 raise HTTPException(502, "payment check failed")
@@ -2559,7 +2722,8 @@ def verify_payment(body: dict, background_tasks: BackgroundTasks):
         should_deliver = payments_v2.capture_payment(
             conn, report_id=rid, amount_paise=amount_paise, razorpay_order_id=oid,
             razorpay_payment_id=pid, event_id=None, event_type="verify",
-            payment_email=pay_email, payment_contact=pay_phone)
+            payment_email=pay_email, payment_contact=pay_phone,
+            currency=((ent or {}).get("currency") or ("USD" if account == markets.INTL_ACCOUNT else "INR")))
         conn.commit()
     finally:
         conn.close()
@@ -2588,19 +2752,24 @@ def _find_recoverable_v2(conn, limit: int = 200) -> list:
     """v2 recovery scan: reports still unpaid in our DB that carry a Razorpay order,
     cross-checked against Razorpay for a captured payment (a missed webhook / tab
     closed mid-payment). Returns candidate dicts {rid, order_id, payment_id, contact,
-    email, amount}. The order id lives on the payment row now (not reports). Empty
-    when Razorpay is unconfigured."""
-    client = payments._rzp()
-    if client is None:
+    email, amount, currency, account}. The order id lives on the payment row now (not
+    reports). Each order is asked about on the account that created it (the row's
+    currency: USD = international). Empty when Razorpay is unconfigured."""
+    clients = {acct: payments.client_for(acct) for acct in markets.ACCOUNTS}
+    if not any(clients.values()):
         return []
     with conn.cursor() as cur:
-        cur.execute("SELECT r.id, p.razorpay_order_id FROM reports r "
+        cur.execute("SELECT r.id, p.razorpay_order_id, p.currency FROM reports r "
                     "JOIN payments p ON p.report_id = r.id "
                     "WHERE r.status <> 'paid' AND p.razorpay_order_id IS NOT NULL "
                     "ORDER BY r.created_at DESC LIMIT %s", (limit,))
         rows = cur.fetchall()
     out = []
-    for rid, order_id in rows:
+    for rid, order_id, currency in rows:
+        account = markets.account_for_currency(currency)
+        client = clients.get(account)
+        if client is None:
+            continue                         # that account's keys are not set: nothing to ask
         try:
             pays = client.order.payments(order_id)
             captured = [p for p in pays.get("items", []) if p.get("status") == "captured"]
@@ -2608,7 +2777,8 @@ def _find_recoverable_v2(conn, limit: int = 200) -> list:
                 pay = captured[0]
                 out.append({"rid": rid, "order_id": order_id, "payment_id": pay.get("id"),
                             "contact": pay.get("contact") or "", "email": pay.get("email") or "",
-                            "amount": pay.get("amount")})
+                            "amount": pay.get("amount"), "currency": pay.get("currency") or currency or "INR",
+                            "account": account})
         except Exception:
             continue
     return out
@@ -2633,6 +2803,12 @@ def _reconcile_and_deliver(limit: int = 200) -> dict:
             urec = db_v2.get_report(conn, rid)
             if not urec or _is_mulank_report(urec):
                 continue
+            bad = _market_payment_problem(conn, rid, urec, account=cand.get("account", markets.INDIA_ACCOUNT),
+                                          status="captured", amount=cand.get("amount"),
+                                          currency=cand.get("currency", "INR"), order_id=cand["order_id"])
+            if bad:
+                logger.error("[reconcile] payment %s NOT applied to %s: %s", cand.get("payment_id"), rid, bad)
+                continue
             # Delivery number = the order-popup user, read BEFORE any orphan fallback,
             # so Razorpay's contact can never leak into WhatsApp delivery (§1).
             popup_phone = reports_v2.user_phone(conn, urec.get("user_id"))
@@ -2647,7 +2823,8 @@ def _reconcile_and_deliver(limit: int = 200) -> dict:
                 conn, report_id=rid, amount_paise=int(cand.get("amount") or 0),
                 razorpay_order_id=cand["order_id"], razorpay_payment_id=cand["payment_id"],
                 event_id=None, event_type="reconcile",
-                payment_email=cand["email"], payment_contact=cand["contact"])
+                payment_email=cand["email"], payment_contact=cand["contact"],
+                currency=cand.get("currency", "INR"))
             conn.commit()
             if should_deliver:
                 try:
@@ -4112,9 +4289,9 @@ def jeevan_hi():
 def jeevan_us():
     """USD (international) Life Blueprint landing at /us/life-blueprint, English only.
     Canonical points at /en/life-blueprint and it stays out of the sitemap (owner, 18 Dec 2026).
-    Served only when US_PAGES_ENABLED=1: until the USD price + international Razorpay account are
-    wired into /api/order, its checkout would still open an INR order, so it must not go live early.
-    Plan: docs/usd-pages-plan.md."""
+    Served only when US_PAGES_ENABLED=1. Orders from it are USD on the international account
+    (markets.py), but it must stay dark until the birth-city list covers places outside India and
+    email-only buyers can check out. Plan: docs/usd-pages-plan.md."""
     if os.getenv("US_PAGES_ENABLED", "") != "1":
         raise HTTPException(404)
     return _serve_page_with_nav(os.path.join(PAGES_DIR, "us-life-blueprint.html"))
