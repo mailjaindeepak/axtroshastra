@@ -5,7 +5,7 @@
                                e.g. "within 7 days of your order". Never invented here.
   MULANK_REFUND_URL            the owner-approved refund and cancellation page (site path or https URL)
 
-A pre-order is a normal verified Rs 499 payment (same amount, currency, order, captured checks) recorded against the
+A pre-order is a normal verified Rs 999 payment (same amount, currency, order, captured checks) recorded against the
 report, but it never unlocks anything: the paid report page renders only when the report is approved AND complete,
 exactly as for any other order. The promise and refund link shown at purchase are snapshotted on the report.
 """

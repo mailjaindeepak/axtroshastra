@@ -171,25 +171,26 @@ def test_page6_is_static_across_all_dobs():
 def test_page6_shows_price_and_cta():
     p = _pages(_build(cta_url="/en/numerology-checkout"))[5]
     t = _text(p)
-    assert "₹499" in t
+    assert "₹999" in t
     assert 'data-action="checkout"' in p
     assert P.CTA_HEAD in t
 
 
 def test_page6_confirmed_list_price(monkeypatch):
-    monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")
     p = _pages(_build(cta_url="/en/numerology-checkout"))[5]
     t = _text(p)
-    assert "₹999" in t and "₹499" in t
-    assert "You save ₹500" in t
+    assert "₹1,999" in t and "₹999" in t
+    assert "You save ₹1,000" in t
     assert '<s class="was">' in p
 
 
-def test_page6_no_list_price_by_default():
+def test_page6_no_list_price_when_owner_turns_it_off(monkeypatch):
+    import mulank_pricing
+    monkeypatch.setattr(mulank_pricing, "MULANK_LIST_PRICE_CONFIRMED", False)
     p = _pages(_build(cta_url="/en/numerology-checkout"))[5]
     t = _text(p)
-    assert "₹499" in t
-    assert "₹999" not in t
+    assert "₹999" in t
+    assert "₹1,999" not in t
     assert "You save" not in t
 
 
@@ -293,9 +294,9 @@ def test_pair_key_format():
 
 def test_price_from_pricing_module():
     import mulank_pricing as pr
-    assert P.inr(pr.MULANK_PRICE_PAISE) == "₹499"
-    assert P.inr(pr.MULANK_LIST_PRICE_PAISE) == "₹999"
-    assert P._PRICE_TXT == "₹499"
+    assert P.inr(pr.MULANK_PRICE_PAISE) == "₹999"
+    assert P.inr(pr.MULANK_LIST_PRICE_PAISE) == "₹1,999"
+    assert P._PRICE_TXT == "₹999"
 
 
 def test_build_preview_signature_accepts_legacy_params():

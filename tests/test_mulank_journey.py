@@ -55,7 +55,6 @@ def _words(h):
 def test_the_whole_customer_journey_from_landing_page_to_paid_pdf(client, monkeypatch, tmp_path):
     import pdfgen
     monkeypatch.setattr(mc, "_today", lambda: PIN)
-    monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")                  # the owner has confirmed Rs 999 as the regular price
     monkeypatch.setattr(pdfgen, "PDF_DIR", str(tmp_path))
     pdf_calls = []
 
@@ -106,7 +105,7 @@ def test_the_whole_customer_journey_from_landing_page_to_paid_pdf(client, monkey
     assert "Priya Sharma" in t[0]
     assert "10 Chapters" in t[4]
     import numerology_preview as P
-    assert "Your Numbers Are Just the Beginning." in t[5] and "₹999" in t[5] and "₹499" in t[5]
+    assert "Your Numbers Are Just the Beginning." in t[5] and "₹1,999" in t[5] and "₹999" in t[5]
     assert P.CTA1.replace(" ", " ") in t[5] and 'data-action="checkout"' in cards[5]
     for locked in cards[4:]:                                                # nothing personal on locked/CTA pages
         txt_l = _words(locked)
@@ -119,7 +118,7 @@ def test_the_whole_customer_journey_from_landing_page_to_paid_pdf(client, monkey
 
     # 6. the CTA starts a server-side order at the fixed price
     o = client.post("/api/mulank/order", json={"report_id": rid, "amount": 1})
-    assert o.status_code == 200 and o.json()["amount"] == 49900 and o.json()["currency"] == "INR" and rz.orders[-1]["amount"] == 49900
+    assert o.status_code == 200 and o.json()["amount"] == 99900 and o.json()["currency"] == "INR" and rz.orders[-1]["amount"] == 99900
     oid = o.json()["razorpay_order_id"]
 
     # 7. the shared (other-product) order path cannot unlock it (demo pay is covered separately in test_mulank_demo_pay.py: it is DEMO_MODE only)
@@ -134,7 +133,7 @@ def test_the_whole_customer_journey_from_landing_page_to_paid_pdf(client, monkey
     assert client.post("/api/mulank/verify", json=body).status_code == 409 and not _report(rid)["paid"]
 
     # 9. the verified, captured payment unlocks it, exactly once
-    rz.entity = {"id": pid, "order_id": oid, "amount": 49900, "currency": "INR", "status": "captured", "method": "upi"}
+    rz.entity = {"id": pid, "order_id": oid, "amount": 99900, "currency": "INR", "status": "captured", "method": "upi"}
     assert client.post("/api/mulank/verify", json=body).json()["ok"] is True
     assert client.post("/api/mulank/verify", json=body).status_code == 200
     assert _report(rid)["paid"] and pdf_calls.count(rid) == 1

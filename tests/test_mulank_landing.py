@@ -53,7 +53,6 @@ def test_nothing_purchasable_shows_no_price_and_no_paid_section(client, monkeypa
 
 def test_sale_state_landing_still_shows_no_price_or_comparison_card(client, monkeypatch):
     _open_sale(monkeypatch)
-    monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")
     h = client.get("/en/numerology").text
     t = _text(h)
     assert "₹" not in t and "Save" not in t and 'class="offer"' not in h
@@ -66,12 +65,9 @@ def test_blueprint_is_always_eligible_and_shows_the_offer(client, monkeypatch):
     monkeypatch.setattr(mc, "REGISTRY", {})
     form = {"name": "Priya Sharma", "dob": "1990-07-29", "gender": "female", "country_code": "+91", "phone": "9811100071", "consent_terms": True}
     d = client.post("/api/mulank", json=form).json()
-    assert d["eligible"] is True and d["offer"]["price"] == "₹499"
-    assert d["offer"]["list_price"] is None
-    assert d["offer"]["cta"] == "Unlock My Complete Blueprint \u2014 \u20b9499"
-    monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")
-    d2 = client.post("/api/mulank", json={**form, "phone": "9811100073"}).json()
-    assert d2["offer"]["list_price"] == "₹999"                                # only once the owner confirms it
+    assert d["eligible"] is True and d["offer"]["price"] == "₹999"
+    assert d["offer"]["list_price"] == "₹1,999"                                 # the owner confirmed the MRP in code
+    assert d["offer"]["cta"] == "Unlock My Complete Blueprint \u2014 \u20b9999"
 
 
 def test_state_endpoint_reflects_blueprint_eligibility_and_leaks_nothing(client, monkeypatch):
@@ -81,7 +77,7 @@ def test_state_endpoint_reflects_blueprint_eligibility_and_leaks_nothing(client,
     rid = client.post("/api/mulank", json=form).json()["report_id"]
     s = client.get(f"/api/mulank/state/{rid}")
     assert s.json()["paid"] is False and s.json()["eligible"] is True and s.headers["cache-control"] == "no-store"
-    assert s.json()["offer"]["price"] == "₹499"
+    assert s.json()["offer"]["price"] == "₹999"
     for secret in ("Priya", "Sharma", "9811100074", "1990"):
         assert secret not in client.get(f"/api/mulank/state/{rid}").text
     assert client.get("/api/mulank/state/doesnotexist1").status_code == 404
@@ -118,7 +114,6 @@ def test_preorder_stays_hidden_while_not_fully_configured(client, monkeypatch):
 def test_no_countdowns_or_invented_urgency_and_no_flagged_vocabulary_in_any_state(client, monkeypatch):
     pages = [client.get("/en/numerology").text]
     _open_sale(monkeypatch)
-    monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")
     pages.append(client.get("/en/numerology").text)
     monkeypatch.setenv("MULANK_PREORDER", "1")
     monkeypatch.setenv("MULANK_DELIVERY_PROMISE", PROMISE)
@@ -145,5 +140,5 @@ def test_landing_carries_each_tracking_tag_exactly_once_and_is_a_funnel_page(cli
 
 def test_price_block_uses_the_single_price_constant():
     import mulank_pricing as mp
-    assert nl._inr(mp.MULANK_PRICE_PAISE) == "₹499" and nl._inr(mp.MULANK_LIST_PRICE_PAISE) == "₹999"
-    assert "₹499" in nl.price_block() and "₹999" not in nl.price_block()
+    assert nl._inr(mp.MULANK_PRICE_PAISE) == "₹999" and nl._inr(mp.MULANK_LIST_PRICE_PAISE) == "₹1,999"
+    assert "₹999" in nl.price_block() and "₹1,999" in nl.price_block() and "Save ₹1,000" in nl.price_block()

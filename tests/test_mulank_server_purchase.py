@@ -103,7 +103,7 @@ def _order(client, rid, **extra):
 
 
 def _ent(oid, **kw):
-    e = {"id": "pay_" + oid[-30:], "order_id": oid, "amount": 49900, "currency": "INR", "status": "captured", "method": "upi",
+    e = {"id": "pay_" + oid[-30:], "order_id": oid, "amount": 99900, "currency": "INR", "status": "captured", "method": "upi",
          "contact": "+919800000000", "email": "buyer@example.com"}
     e.update(kw)
     return e
@@ -326,12 +326,12 @@ def test_first_party_event_with_a_hashed_numerology_id_is_stored_without_a_repor
     try:
         hashed = mp.numerology_event_id("some-private-report-id")
         eid = events_v2.record_event(conn, visitor_id="vis-mk-%d" % next(_seq), event_name="purchase", report_id=hashed,
-                                     product=mp.PRODUCT, value_paise=49900, currency="INR")
+                                     product=mp.PRODUCT, value_paise=99900, currency="INR")
         real = events_v2.record_event(conn, visitor_id="vis-mk-%d" % next(_seq), event_name="page_view", product=mp.PRODUCT)
         conn.commit()
         with conn.cursor() as cur:
             cur.execute("SELECT report_id, value_paise FROM events WHERE id=%s", (eid,))
-            assert cur.fetchone() == (None, 49900)
+            assert cur.fetchone() == (None, 99900)
             cur.execute("SELECT COUNT(*) FROM events WHERE id=%s", (real,))
             assert cur.fetchone()[0] == 1
     finally:

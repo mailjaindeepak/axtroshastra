@@ -319,7 +319,7 @@ fbq('track', 'PageView');
       </div>
 
       <div class="ax-consent" id="g-consent"><label><input type="checkbox" id="f-consent" name="consent_terms">
-        <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>, <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and understand that numerology is a belief system, not a science. I also agree to receive WhatsApp messages about this report, including reminders if I leave it unfinished.</span></label>
+        <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>, <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and understand that numerology is a belief system, not a science.</span></label>
         <p id="h-consent" class="ax-consent-err">Please accept the Terms of Service to continue.</p></div>
 
       <button type="submit" class="btn" id="mkGo">Get my Numerology Report</button>
@@ -554,8 +554,8 @@ fbq('track', 'PageView');
     evId().then(function(id){
       try{
         if(kind==='lead'){ if(window.fbq) fbq('track','Lead',{},{eventID:id}); if(window.gtag) gtag('event','generate_lead',{method:'numerology_preview'}); }
-        if(kind==='checkout'){ if(window.fbq) fbq('track','InitiateCheckout',{},{eventID:id}); if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:499}); }
-        if(kind==='purchase'){ if(window.fbq) fbq('track','Purchase',{value:499,currency:'INR'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'INR',value:499}); if(window.oaiq) oaiq('measure','order_created',{type:'contents'}); }
+        if(kind==='checkout'){ if(window.fbq) fbq('track','InitiateCheckout',{},{eventID:id}); if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:999}); }
+        if(kind==='purchase'){ if(window.fbq) fbq('track','Purchase',{value:999,currency:'INR'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'INR',value:999}); if(window.oaiq) oaiq('measure','order_created',{type:'contents'}); }
       }catch(e){}
     });
   }
@@ -726,7 +726,7 @@ fbq('track', 'PageView');
     try{
       var r=await fetch('/api/mulank',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({
         name:v.name,dob:v.dob,country_code:'+91',phone:v.phone,
-        consent_terms:$('f-consent').checked,consent_v:'2026-12-wa-mulank',marketing_optin:false,website:$('f-website').value})});
+        consent_terms:$('f-consent').checked,marketing_optin:false,website:$('f-website').value})});
       var d=await r.json().catch(function(){return {};});
       if(r.ok&&d.report_id){ calcStop(); go.disabled=false; RID=d.report_id; PHONE='+91'+v.phone; track('lead'); openPreview(d.report_id,d.eligible?d.offer:null); return; }
       calcStop(); go.disabled=false;

@@ -46,7 +46,7 @@ def main() -> int:
     check("RAZORPAY_KEY_SECRET is set", len(secret) >= 16)
     check("RAZORPAY_WEBHOOK_SECRET is set", len(wh) >= 8, "must match the secret entered on the Razorpay webhook")
     check("PUBLIC_BASE_URL is https", base.startswith("https://"), base or "not set")
-    check(f"price is Rs {_RS} ({mulank_pricing.MULANK_PRICE_PAISE} paise, INR)", mulank_pricing.MULANK_PRICE_PAISE == 49900)
+    check(f"price is Rs {_RS} ({mulank_pricing.MULANK_PRICE_PAISE} paise, INR)", mulank_pricing.MULANK_PRICE_PAISE == 99900)
 
     # our own verification code, using the real secrets but a locally computed signature
     if secret:

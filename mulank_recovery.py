@@ -2,7 +2,7 @@
 
 For unpaid Mulank reports that have a Razorpay order, ask Razorpay for that order's payments and settle each
 CAPTURED one through mulank_payment.settle: the same signature-free server verification as the dedicated routes
-(payment id, matching order id, amount 49900, currency INR, captured, not refunded). Anything that does not
+(payment id, matching order id, amount 99900, currency INR, captured, not refunded). Anything that does not
 pass is logged and ignored, so a wrong-amount or foreign payment can never grant access.
 """
 import logging

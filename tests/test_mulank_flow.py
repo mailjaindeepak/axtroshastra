@@ -115,7 +115,7 @@ def test_create_saves_iso_dob_and_returns_only_an_opaque_link(client):
     assert set(d) == {"report_id", "preview_url", "eligible", "offer"} and d["eligible"] is True and d["preview_url"] == f"/en/numerology/preview/{d['report_id']}"
     assert set(d["offer"]) == {"price", "list_price", "cta", "bar"}
     assert re.fullmatch(r"[A-Za-z0-9_-]{16}", d["report_id"])
-    for secret in ("Priya", "Sharma", "9811100001", "1990", "29/07"):      # a bare "29" is not checked: the price text "₹499" legitimately contains it
+    for secret in ("Priya", "Sharma", "9811100001", "1990", "29/07"):      # a bare "29" is not checked: the price text "₹999" legitimately contains it
         assert secret not in r.text
     assert r.headers["cache-control"] == "no-store" and "noindex" in r.headers["x-robots-tag"]
     rec = _report_row(d["report_id"])
@@ -211,12 +211,11 @@ def test_blueprint_visitor_always_sees_checkout(client, monkeypatch):
 
 
 def test_eligible_visitor_sees_price_and_cta_on_the_last_page(client, eligible, monkeypatch):
-    monkeypatch.setenv("MULANK_LIST_PRICE_CONFIRMED", "1")                  # the owner has confirmed Rs 999 as the regular price
     rid = _rid(client)
     t = client.get(f"/en/numerology/preview/{rid}").text
     secs = re.findall(r'<section class="page[^"]*">.*?</section>', t, re.S)
     assert len(secs) == 6
-    assert "₹499" in secs[5] and "₹999" in secs[5] and 'data-action="checkout"' in secs[5]
+    assert "₹999" in secs[5] and "₹1,999" in secs[5] and 'data-action="checkout"' in secs[5]
     assert "Your Numbers Are Just the Beginning." in secs[5] and "10 Chapters" in secs[4]
     assert 'id="vwBar"' in t and "/api/mulank/order" in t and "checkout.razorpay.com" in t
     assert "razorpay_signature" in t                       # verify is posted to our server, never trusted client-side
@@ -300,7 +299,7 @@ def test_real_pdf_has_six_pages_and_no_personal_data_on_locked_pages(client, mon
         pytest.skip("headless Chrome not available")
     doc = fitz.open(stream=r.content, filetype="pdf")
     assert len(doc) == 6 and all(round(p.rect.width) == 323 and round(p.rect.height) == 623 for p in doc)
-    assert "Priya Sharma" in doc[0].get_text() and "₹499" in doc[5].get_text()
+    assert "Priya Sharma" in doc[0].get_text() and "₹999" in doc[5].get_text()
     assert "Priya" not in doc[4].get_text() + doc[5].get_text()
 
 
@@ -362,7 +361,7 @@ def test_landing_page_has_the_four_fields_and_separate_consents(client):
     assert h.count('id="f-consent"') == 1                       # the shared injector did not add a second consent box
     assert "Not used in your calculation" not in h and 'id="f-gender"' not in h        # that sentence belonged to the gender field, which the owner removed
     assert 'rel="canonical" href="https://www.axtroshastra.com/en/numerology"' in h and 'name="robots" content="noindex' not in h     # indexable English page
-    assert "₹999" not in _visible(h) and "Special offer" not in _visible(h)       # the landing shows only the selling price until the owner confirms the regular price
+    assert "₹1,999" not in _visible(h) and "Special offer" not in _visible(h)       # the landing carries no price at all; prices appear only after the free preview
 
 
 def test_landing_is_the_same_before_and_after_approval_and_availability_is_decided_after_the_preview(client, monkeypatch):
@@ -419,8 +418,7 @@ def test_privacy_and_terms_cover_the_numerology_form():
     assert "Mulank and Bhagyank numbers" in priv and "belief-based" in priv
     assert "Numerology is a belief system, not a science" in terms and "Mulank and Bhagyank" in terms
     assert "Terms of Service" in land and "belief system, not a science" in land and "marketing_optin:false" in land     # the form asks only for Terms and Privacy; no marketing opt-in is collected here
-    assert "December 2026" in priv and "December 2026" in terms
-    assert "a reminder with a link to your saved preview" in priv and "reminders if I leave it unfinished" in land
+    assert "November 2026" in priv and "November 2026" in terms
     for page in (priv, terms):
         t = re.sub(r"<[^>]+>", " ", page).lower()
         assert not [w for w in ("anxiety", "stress", "healing", "therapy", "wellness") if w in t]

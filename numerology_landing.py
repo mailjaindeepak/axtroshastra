@@ -5,8 +5,8 @@ state "sale"      at least one combination can be sold now: price and a free-vs-
                   still only offered after the free preview, and only for combinations that are ready)
 state "preorder"  the owner opened pre-orders: the same, worded as a pre-order with the delivery promise and refund link
 
-The Rs 499 regular price appears (struck through, with the saving) only after the owner confirms it
-(MULANK_LIST_PRICE_CONFIRMED=1). No countdowns, no stock counters, no invented urgency.
+The Rs 1999 regular price (MRP) appears (struck through, with the saving) only after the owner confirms it
+(MULANK_LIST_PRICE_CONFIRMED in mulank_pricing). No countdowns, no stock counters, no invented urgency.
 """
 import html as _html
 
@@ -40,7 +40,7 @@ PAID_POINTS = ("Deep personality portrait and name analysis (Namank decoded)",
 def price_block() -> str:
     price, listp = mulank_pricing.MULANK_PRICE_PAISE, mulank_pricing.MULANK_LIST_PRICE_PAISE
     was = save = ""
-    if mulank_pricing.show_list_price():            # only after the owner confirms Rs 999 is a genuine regular price
+    if mulank_pricing.show_list_price():            # the owner has confirmed Rs 1999 as the genuine regular price
         was = f'<s class="mk-was"><span class="mk-sr">Regular price </span>{_inr(listp)}</s>'
         save = f'<span class="mk-save">Save {_inr(listp - price)}</span>'
     return (f'<div class="mk-price"><div class="mk-row">{was}<span class="mk-now"><span class="mk-sr">Now </span>{_inr(price)}</span>{save}</div>'

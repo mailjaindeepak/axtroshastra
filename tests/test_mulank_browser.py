@@ -90,7 +90,7 @@ def test_the_whole_journey_in_a_real_browser(live, size):
         if outcome["mode"] == "fail":
             return {"fail": True}
         pid = "pay_" + order_id[-30:]
-        rz.entity = {"id": pid, "order_id": order_id, "amount": 49900, "currency": "INR", "status": "captured", "method": "upi"}
+        rz.entity = {"id": pid, "order_id": order_id, "amount": 99900, "currency": "INR", "status": "captured", "method": "upi"}
         sig = hmac.new(SECRET.encode(), f"{order_id}|{pid}".encode(), hashlib.sha256).hexdigest()
         return {"razorpay_order_id": order_id, "razorpay_payment_id": pid, "razorpay_signature": sig}
 
@@ -156,8 +156,8 @@ def test_the_whole_journey_in_a_real_browser(live, size):
         page.evaluate("document.querySelector('#mkFrame').shadowRoot.querySelector('.tz-lock').scrollIntoView()")
         cta = page.locator("#mkFrame .tz-cta")
         assert cta.is_visible() and page.is_visible("#stickyBar") and page.locator("#mkFrame .tz-ans").count() == 5 and page.locator("#mkFrame .tz-chip").count() == 4
-        assert re.sub(r"\s+", " ", cta.inner_text()) == "Unlock My Complete Blueprint — ₹499" and "₹999" not in page.inner_text("#mkResult")
-        assert page.inner_text("#stickyBtn") == "Unlock ₹499"
+        assert re.sub(r"\s+", " ", cta.inner_text()) == "Unlock My Complete Blueprint — ₹999"
+        assert page.inner_text("#stickyBtn") == "Unlock ₹999"
         assert page.evaluate("getComputedStyle(document.getElementById('stickyBar')).backgroundColor") == "rgb(255, 255, 255)"      # the white sticky bar
         assert "left" not in page.inner_text("#stickyBar") and "Launch offer" not in page.inner_text("#mkResult")                  # no countdown
         assert not re.search(r"★|reviews|NASA|IIT", page.inner_text("#mkResult"))                                           # nothing borrowed from Career inside the report
@@ -262,7 +262,7 @@ def test_demo_pay_unlocks_the_paid_report_through_the_real_page(live):
         page.fill("#f-name", "Demo Buyer"); page.fill("#f-dd", "29"); page.select_option("#f-mm", "7"); page.fill("#f-yy", "1990")
         page.fill("#f-phone", "98%08d" % (int(time.time()) % 100000000)); page.check("#f-consent"); page.click("#mkGo")
         page.wait_for_selector("#mkFrame .tz-cover", state="visible", timeout=25000)
-        assert page.inner_text("#stickyBtn") == "Unlock \u20b9499"
+        assert page.inner_text("#stickyBtn") == "Unlock \u20b9999"
 
         page.click("#stickyBtn")                                                          # opens the (stubbed) popup, which demo-pays and fires the handler
         page.wait_for_selector("#mkPaid", state="visible", timeout=60000)
