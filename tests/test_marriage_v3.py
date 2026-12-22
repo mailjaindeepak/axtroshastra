@@ -1,6 +1,7 @@
 ﻿"""Integration tests for /en/marriage-v3 and /hi/marriage-v3 — the parent-voice
-variant of marriage-v2 (same direct-to-payment funnel, copy rewritten for a
-parent asking about their child's marriage timing)."""
+variant of marriage-v2 (copy rewritten for a
+parent asking about their child's marriage timing). Unlike v2 it has no preview step:
+the form goes straight to Razorpay (owner, 22 Dec 2026)."""
 
 _TRACKERS = ("G-NKRQM1HJ97", "1133766182500475", "clarity.ms/tag")
 
@@ -70,3 +71,37 @@ def test_marriage_v3_does_not_affect_marriage_v2(client):
     assert "शादी <em>कब</em> होगी?" in hi
     assert 'href="/en/marriage-v2"' in en
     assert 'href="/hi/marriage-v2"' in hi
+
+
+def _after_kundli(html):
+    """The submit step's code from the kundli result to the end of runKundliAndPay."""
+    start = html.index("async function runKundliAndPay(dob, waPhone, sig){")
+    return html[start:html.index("function renderTeaser(t){", start)]
+
+
+def test_marriage_v3_goes_straight_to_razorpay_after_the_form(client):
+    # Owner, 22 Dec 2026: the parent page skips the preview; once the kundli is built the
+    # form opens Razorpay (startPayment), as it did before the Sep 2026 preview step.
+    for path in ("/en/marriage-v3", "/hi/marriage-v3"):
+        step = _after_kundli(client.get(path).text)
+        assert "if(kundliOk) renderTeaser(teaserData);" not in step, path
+        assert "startPayment();" in step and "window.__v3Sig = sig;" in step, path
+
+
+def test_marriage_v3_reopens_payment_instead_of_building_a_second_report(client):
+    # Razorpay closed, then the button tapped again with the same details: reuse the kundli.
+    for path in ("/en/marriage-v3", "/hi/marriage-v3"):
+        html = client.get(path).text
+        assert "if(REPORT_ID && window.__v3Sig === sig){ startPayment(); return; }" in html, path
+        assert "runKundliAndPay(dob, waPhone, sig);" in html, path
+
+
+def test_marriage_v3_winback_link_still_shows_the_preview(client):
+    # The ?rid= win-back link (static/ax-restore.js) still draws the preview, where a returning visitor taps to pay.
+    for path in ("/en/marriage-v3", "/hi/marriage-v3"):
+        assert "window.__renderTeaser = renderTeaser;" in client.get(path).text, path
+
+
+def test_marriage_v2_keeps_its_preview_step(client):
+    for path in ("/en/marriage-v2", "/hi/marriage-v2"):
+        assert "if(kundliOk) renderTeaser(teaserData);" in client.get(path).text, path

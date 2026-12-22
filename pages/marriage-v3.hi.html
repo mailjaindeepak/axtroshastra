@@ -876,10 +876,19 @@ document.getElementById('kundliForm').addEventListener('submit', async function(
   if(dob === 'invalid'){ alert('यह तारीख़ मौजूद नहीं है — दोबारा जाँच लीजिए।'); return; }
   var waPhone = axNormPhone(document.getElementById('f-whatsapp').value);
   if(!waPhone){ alert('कृपया सही 10-अंकों का WhatsApp नंबर डालिए।'); document.getElementById('f-whatsapp').focus(); return; }
-  runKundliAndPay(dob, waPhone);
+  // Same details as the kundli already built (Razorpay closed, then the button tapped again): reopen payment for it
+  // instead of building a second report.
+  var sig = v3Sig(dob, waPhone);
+  if(REPORT_ID && window.__v3Sig === sig){ startPayment(); return; }
+  runKundliAndPay(dob, waPhone, sig);
 });
 
-async function runKundliAndPay(dob, waPhone){
+function v3Sig(dob, waPhone){
+  return JSON.stringify([document.getElementById('f-name').value.trim(), document.getElementById('f-gender').value || '',
+    dob, timeQuality(), document.getElementById('f-place').value.trim(), waPhone]);
+}
+
+async function runKundliAndPay(dob, waPhone, sig){
   var btn = document.getElementById('kundliForm').querySelector('.btn');
   btn.disabled = true; btn.textContent = 'कुंडली बन रही है…';
   var q = timeQuality();
@@ -932,7 +941,18 @@ async function runKundliAndPay(dob, waPhone){
     box.classList.remove('show'); bar.style.width='0';
     btn.innerHTML = 'रिपोर्ट पाएं — <s style="opacity:.65;font-weight:600">₹999</s> ₹499'; btn.disabled = false;
   }
-  if(kundliOk) renderTeaser(teaserData);
+  // Parent page (owner, 22 Dec 2026): no preview step. Once the kundli is built the form goes straight to Razorpay.
+  // The preview (renderTeaser) is still used by the ?rid= win-back link, where a returning visitor taps to pay.
+  if(kundliOk){
+    window.__v3Sig = sig;
+    var sb = document.getElementById('stickyBtn');
+    if(sb){
+      sb.innerHTML = 'पूरी रिपोर्ट अनलॉक करें <s style="opacity:.65;font-weight:600">₹999</s> ₹499';
+      sb.setAttribute('href', 'javascript:void(0)');
+      sb.onclick = function(ev){ ev.preventDefault(); startPayment(); };
+    }
+    startPayment();
+  }
 }
 
 // Renders the free report-teaser section from THIS submission's own
