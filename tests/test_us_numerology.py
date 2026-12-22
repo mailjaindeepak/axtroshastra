@@ -460,10 +460,11 @@ def test_a_failed_us_email_is_retried_by_the_usd_loop(client, accts, monkeypatch
     rid = _create_us(client, 13)["report_id"]
     oid = client.post("/api/mulank/order", json={"report_id": rid}).json()["razorpay_order_id"]
     _hook(client, "/api/mulank/webhook/intl", INTL_WH, _ent(rid, oid, "pay_num_rt_13"))
-    mulank_fulfilment.run_fulfilment(rid)                       # SMTP refuses
+    mulank_fulfilment.run_fulfilment(rid)                       # SMTP refuses again (the webhook's own run was the 1st)
     conn = db_v2.get_conn()
     try:
         assert rid in mulank_recovery.unsent_us_emails(conn, limit=500)
+        assert mulank_fulfilment.get_state(_rec(rid)["payload"]).get("em_tries") == 2
     finally:
         conn.close()
     ok["v"] = True
@@ -473,7 +474,9 @@ def test_a_failed_us_email_is_retried_by_the_usd_loop(client, accts, monkeypatch
         assert rid not in mulank_recovery.unsent_us_emails(conn, limit=500)
     finally:
         conn.close()
-    assert sent.count("buyer13@us-numerology.example") == 2
+    assert sent.count("buyer13@us-numerology.example") == 3     # 2 refused + 1 delivered, then never again
+    mulank_fulfilment.run_fulfilment(rid)
+    assert sent.count("buyer13@us-numerology.example") == 3
 
 
 def test_us_report_pages_show_dollars(client):

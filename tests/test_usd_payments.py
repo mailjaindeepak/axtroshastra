@@ -113,7 +113,7 @@ def _webhook(client, path, secret, rid, pid, *, order_id, amount=4990, currency=
 
 # ------------------------------------------------------------------ market tag at /api/kundli
 def test_us_report_is_tagged_us_and_india_report_is_not(client):
-    rid = _us_report(client, "+14155550101")
+    rid = _us_report(client, "+1 4155550101")
     conn = db_v2.get_conn()
     try:
         assert markets.market_of(db_v2.get_report(conn, rid)) == markets.US
@@ -148,7 +148,7 @@ def test_us_page_refuses_a_product_with_no_usd_price(client):
 # ------------------------------------------------------------------ /api/order
 def test_us_order_is_usd_on_the_international_account(client, intl):
     ic, nc = intl
-    rid = _us_report(client, "+14155550104")
+    rid = _us_report(client, "+1 4155550104")
     o = _order(client, rid)
     assert o["currency"] == "USD" and o["amount"] == 4990 and o["key_id"] == INTL_KEY
     assert ic.created and ic.created[-1]["currency"] == "USD" and ic.created[-1]["amount"] == 4990
@@ -161,7 +161,7 @@ def test_us_order_without_international_keys_is_503(client, monkeypatch):
     monkeypatch.setattr(api, "RZP_INTL_KEY", "")
     monkeypatch.setattr(api, "RZP_INTL_SECRET", "")
     monkeypatch.setattr(api, "_rzp_intl", None)
-    rid = _us_report(client, "+14155550105")
+    rid = _us_report(client, "+1 4155550105")
     assert client.post("/api/order", json={"report_id": rid}).status_code == 503
 
 
@@ -176,7 +176,7 @@ def test_india_order_is_unchanged(client, intl):
 
 # ------------------------------------------------------------------ webhooks
 def test_intl_webhook_settles_a_us_payment(client, intl):
-    rid = _us_report(client, "+14155550107")
+    rid = _us_report(client, "+1 4155550107")
     oid = _order(client, rid)["razorpay_order_id"]
     r = _webhook(client, "/api/webhook/intl", INTL_WH, rid, "pay_us_ok_107", order_id=oid)
     assert r.status_code == 200
@@ -185,21 +185,21 @@ def test_intl_webhook_settles_a_us_payment(client, intl):
 
 
 def test_intl_webhook_rejects_a_wrong_amount(client, intl):
-    rid = _us_report(client, "+14155550108")
+    rid = _us_report(client, "+1 4155550108")
     oid = _order(client, rid)["razorpay_order_id"]
     _webhook(client, "/api/webhook/intl", INTL_WH, rid, "pay_us_low_108", order_id=oid, amount=100)
     assert _status(rid) != "paid"
 
 
 def test_intl_webhook_rejects_inr(client, intl):
-    rid = _us_report(client, "+14155550109")
+    rid = _us_report(client, "+1 4155550109")
     oid = _order(client, rid)["razorpay_order_id"]
     _webhook(client, "/api/webhook/intl", INTL_WH, rid, "pay_us_inr_109", order_id=oid, currency="INR")
     assert _status(rid) != "paid"
 
 
 def test_intl_webhook_rejects_a_bad_signature(client, intl):
-    rid = _us_report(client, "+14155550110")
+    rid = _us_report(client, "+1 4155550110")
     oid = _order(client, rid)["razorpay_order_id"]
     r = _webhook(client, "/api/webhook/intl", "not-the-secret", rid, "pay_us_sig_110", order_id=oid)
     assert r.status_code == 400 and _status(rid) != "paid"
@@ -207,7 +207,7 @@ def test_intl_webhook_rejects_a_bad_signature(client, intl):
 
 def test_india_webhook_never_settles_a_us_report(client, intl):
     import os
-    rid = _us_report(client, "+14155550111")
+    rid = _us_report(client, "+1 4155550111")
     oid = _order(client, rid)["razorpay_order_id"]
     _webhook(client, "/api/webhook", os.environ["RAZORPAY_WEBHOOK_SECRET"], rid, "pay_us_wrong_111", order_id=oid)
     assert _status(rid) != "paid"
@@ -237,7 +237,7 @@ def _verify(client, oid, pid, secret):
 
 def test_verify_settles_a_us_payment_with_the_international_secret(client, intl):
     ic, _ = intl
-    rid = _us_report(client, "+14155550113")
+    rid = _us_report(client, "+1 4155550113")
     oid = _order(client, rid)["razorpay_order_id"]
     ic.payment.ents["pay_us_v_113"] = {"id": "pay_us_v_113", "status": "captured", "amount": 4990,
                                        "currency": "USD", "order_id": oid, "email": "alex@example.com"}
@@ -248,7 +248,7 @@ def test_verify_settles_a_us_payment_with_the_international_secret(client, intl)
 
 
 def test_verify_rejects_a_us_order_signed_with_the_india_secret(client, intl):
-    rid = _us_report(client, "+14155550114")
+    rid = _us_report(client, "+1 4155550114")
     oid = _order(client, rid)["razorpay_order_id"]
     assert _verify(client, oid, "pay_us_v_114", "india-key-secret").status_code == 400
     assert _status(rid) != "paid"
@@ -256,7 +256,7 @@ def test_verify_rejects_a_us_order_signed_with_the_india_secret(client, intl):
 
 def test_verify_holds_a_us_payment_that_is_not_captured_yet(client, intl):
     ic, _ = intl
-    rid = _us_report(client, "+14155550115")
+    rid = _us_report(client, "+1 4155550115")
     oid = _order(client, rid)["razorpay_order_id"]
     ic.payment.ents["pay_us_v_115"] = {"id": "pay_us_v_115", "status": "authorized", "amount": 4990,
                                        "currency": "USD", "order_id": oid}
@@ -269,7 +269,7 @@ def test_verify_holds_a_us_payment_that_is_not_captured_yet(client, intl):
 def test_reconcile_recovers_a_us_payment_from_the_international_account(client, intl, monkeypatch):
     ic, nc = intl
     monkeypatch.setattr(api, "_deliver_paid_report", lambda *a, **k: None)
-    rid = _us_report(client, "+14155550116")
+    rid = _us_report(client, "+1 4155550116")
     oid = _order(client, rid)["razorpay_order_id"]
     ic.order.log_payments[oid] = [{"id": "pay_us_rc_116", "status": "captured", "amount": 4990, "currency": "USD",
                                    "contact": "+14155550116", "email": "alex@example.com"}]
@@ -283,7 +283,7 @@ def test_reconcile_recovers_a_us_payment_from_the_international_account(client, 
 def test_reconcile_skips_a_us_payment_with_the_wrong_amount(client, intl, monkeypatch):
     ic, _ = intl
     monkeypatch.setattr(api, "_deliver_paid_report", lambda *a, **k: None)
-    rid = _us_report(client, "+14155550117")
+    rid = _us_report(client, "+1 4155550117")
     oid = _order(client, rid)["razorpay_order_id"]
     ic.order.log_payments[oid] = [{"id": "pay_us_rc_117", "status": "captured", "amount": 999, "currency": "USD"}]
     api._reconcile_and_deliver(limit=500)
@@ -293,7 +293,7 @@ def test_reconcile_skips_a_us_payment_with_the_wrong_amount(client, intl, monkey
 # ------------------------------------------------------------------ refund + tracking + WhatsApp
 def test_refund_of_a_usd_payment_goes_to_the_international_account(client, intl):
     ic, nc = intl
-    rid = _us_report(client, "+14155550118")
+    rid = _us_report(client, "+1 4155550118")
     oid = _order(client, rid)["razorpay_order_id"]
     _webhook(client, "/api/webhook/intl", INTL_WH, rid, "pay_us_rf_118", order_id=oid)
     calls = []
