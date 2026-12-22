@@ -33,8 +33,9 @@
 -- form-fill (lead), not only at payment.
 CREATE TABLE users (
     id              VARCHAR(32)   NOT NULL,               -- opaque id, e.g. "u_ab12cd34ef56"
-    country_code    VARCHAR(6)    NOT NULL DEFAULT '+91', -- e.g. "+91"
-    mobile          VARCHAR(20)   NOT NULL,               -- national number, no country code
+    country_code    VARCHAR(6)    NULL DEFAULT '+91',     -- e.g. "+91"; NULL only for an email-only account
+    mobile          VARCHAR(20)   NULL,                   -- national number, no country code; NULL = email-only
+                                                          -- account (a /us/ buyer who gave no WhatsApp number)
     email           VARCHAR(255)  NULL,                   -- real email or NULL (never the void@ sentinel)
     name            VARCHAR(120)  NULL,                   -- account label, user-editable
     mobile_verified TINYINT(1)    NOT NULL DEFAULT 0,

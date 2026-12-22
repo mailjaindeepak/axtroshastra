@@ -36,8 +36,8 @@ Pure identity. No birth details here. Created at **form-fill (lead)**, not only 
 | column | type | null | default | notes |
 |---|---|---|---|---|
 | id | VARCHAR(32) | no | — | **PK**, opaque `u_…` |
-| country_code | VARCHAR(6) | no | `'+91'` | e.g. `+91` |
-| mobile | VARCHAR(20) | no | — | national number, no country code |
+| country_code | VARCHAR(6) | yes | `'+91'` | e.g. `+91`; NULL only on an email-only account |
+| mobile | VARCHAR(20) | yes | NULL | national number, no country code; NULL = email-only account |
 | email | VARCHAR(255) | yes | NULL | real email or NULL — **never** `void@razorpay.com` |
 | name | VARCHAR(120) | yes | NULL | account label, user-editable |
 | mobile_verified | TINYINT(1) | no | 0 | set to 1 on successful OTP |
@@ -48,6 +48,12 @@ Pure identity. No birth details here. Created at **form-fill (lead)**, not only 
 
 Keys: PK `id`; **UNIQUE `(country_code, mobile)`** (this enforces "one account per phone");
 INDEX `(email)`. No FKs out.
+
+**Email-only accounts** (2026-12-20, the `/us/` pages where WhatsApp is optional): `country_code` and `mobile`
+are NULL. The unique key allows any number of them. They are matched by email only against other email-only
+accounts (`db_v2.create_or_get_email_user`), never a phone account, and cannot log in (login is by phone OTP).
+Existing databases get the NULL-able columns from `db_v2.allow_email_only_users`, run at start-up only when
+`US_PAGES_ENABLED=1`.
 
 ### `visitors` — one anonymous browser + the stitch to a known user
 | column | type | null | notes |

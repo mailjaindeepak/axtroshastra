@@ -47,7 +47,7 @@ test.beforeAll(() => {
 // read /healthz {version} and run a feature's tests only when its commit is an
 // ancestor of the live SHA. That needs the deploy to stamp APP_COMMIT first.
 const PENDING_DEPLOY = new Set(
-  (process.env.OPS_PENDING_DEPLOY || '/en/marriage-v3,/hi/marriage-v3,/en/business-growth,/hi/business-growth,/en/annual-report,/en/relationship-harmony-vastu')
+  (process.env.OPS_PENDING_DEPLOY || '/en/marriage-v3,/hi/marriage-v3,/en/business-growth,/hi/business-growth,/en/annual-report,/en/relationship-harmony-vastu,/us/life-blueprint,/us/numerology')
     .split(',').map((s) => s.trim()).filter(Boolean),
 );
 
@@ -94,6 +94,9 @@ const ALL_PAGES = [
   { path: '/en/numerology', label: 'Numerology (EN)' },
   { path: '/en/life-blueprint', label: 'Life Blueprint (EN)' },
   { path: '/hi/life-blueprint', label: 'Life Blueprint (HI)' },
+  // USD pages for international buyers: 404 until US_PAGES_ENABLED=1, so they are in PENDING_DEPLOY (skipped while dark).
+  { path: '/us/life-blueprint', label: 'Life Blueprint (US)' },
+  { path: '/us/numerology', label: 'Numerology (US)' },
   { path: '/login',             label: 'Login' },
   { path: '/about',             label: 'About' },
   { path: '/privacy',           label: 'Privacy' },
@@ -171,6 +174,11 @@ async function assertNoHorizontalOverflow(page) {
 // shared prod DB (mobile is the account key). Date.now()+counter+random
 // keeps it unique even within the same millisecond.
 let _phoneSeq = 0;
+// Unique throwaway address for the /us/ forms (email is required there). example.com never receives mail.
+function testEmail() {
+  return `robot.${Date.now()}${_phoneSeq++}@example.com`;
+}
+
 function testPhone() {
   const suffix = String(Date.now() + _phoneSeq++ + Math.floor(Math.random() * 1000)).slice(-9);
   return '9' + suffix;
@@ -309,6 +317,21 @@ async function fillBlueprint(page) {
   await page.locator('#kundliForm button[type="submit"]').click();
 }
 
+// US Life Blueprint (/us/life-blueprint): same #kundliForm ids, a US birth place, email required, WhatsApp left empty.
+async function fillBlueprintUS(page) {
+  await page.fill('#f-name', 'Test Emily');
+  await page.selectOption('#f-gender', 'female');
+  await page.fill('#f-dd', '23');
+  await page.selectOption('#f-mm', '09');
+  await page.fill('#f-yy', '1992');
+  await page.selectOption('#f-hh', TIME.hh);
+  await page.fill('#f-mm2', TIME.mm);
+  await page.selectOption('#f-ap', TIME.ap);
+  await pickCity(page, 'f', 'Austin');
+  await page.fill('#f-email', testEmail());
+  await page.locator('#kundliForm button[type="submit"]').click();
+}
+
 // Fill the IQ test info form, click Start, answer all 20 questions, then submit.
 // The quiz is client-side JS; submitting triggers POST /api/iq-test and sets REPORT_ID.
 async function fillIqTest(page) {
@@ -356,6 +379,17 @@ async function fillNumerology(page) {
   await page.selectOption('#f-mm', '7');
   await page.fill('#f-yy', '1990');
   await page.fill('#f-phone', testPhone());
+  await page.check('#f-consent');
+  await page.locator('#mkForm button[type="submit"]').click();
+}
+
+// US Numerology (/us/numerology): #mkForm with email required, WhatsApp left empty.
+async function fillNumerologyUS(page) {
+  await page.fill('#f-name', 'Robot Customer Numerology US');
+  await page.fill('#f-dd', '29');
+  await page.selectOption('#f-mm', '7');
+  await page.fill('#f-yy', '1990');
+  await page.fill('#f-email', testEmail());
   await page.check('#f-consent');
   await page.locator('#mkForm button[type="submit"]').click();
 }
@@ -451,6 +485,13 @@ const FUNNELS = [
     hasTeaser: true,    // free-preview teaser, same as marriage/compatibility
   },
   {
+    name: 'life-blueprint-us',
+    paths: { en: '/us/life-blueprint' },
+    form: '#kundliForm',
+    fill: fillBlueprintUS,
+    hasTeaser: true,
+  },
+  {
     name: 'annual-report',
     paths: { en: '/en/annual-report' },
     form: '#kundliForm',
@@ -465,6 +506,15 @@ const FUNNELS = [
     hasTeaser: true,    // free preview renders inline in #mkResult
     teaser: '#mkResult',
     reportId: () => sessionStorage.getItem('mk_rid'),   // private id lives in sessionStorage, never on window
+  },
+  {
+    name: 'numerology-us',
+    paths: { en: '/us/numerology' },
+    form: '#mkForm',
+    fill: fillNumerologyUS,
+    hasTeaser: true,
+    teaser: '#mkResult',
+    reportId: () => sessionStorage.getItem('mk_rid_us'),
   },
   {
     name: 'iq-test',

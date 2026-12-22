@@ -1,0 +1,54 @@
+{
+  "tag": "Free preview — a real glimpse of your paid report, computed from your own birth chart.",
+  "cover": {
+    "brand": "Axtroshastra",
+    "title": "Your Life Report",
+    "sub": "Your Chart. Your Story. Your Next Chapter.",
+    "qlabel": "This report answers:",
+    "questions": [
+      "Are your best years still ahead of you?",
+      "When is your next major turning point?",
+      "Will you finally find the right direction in life?",
+      "What does your chart say about your relationships?",
+      "Will you achieve the financial security you want?"
+    ],
+    "ghostCta": "Unlock Answers",
+    "datePrefix": "Report prepared"
+  },
+  "trust": [
+    {"n": "15,000+", "l": "Reports Generated"},
+    {"n": "Vedic", "l": "Sidereal Zodiac"},
+    {"n": "2 min", "l": "Delivery"}
+  ],
+  "locked": {
+    "heading": "Your full report also answers…",
+    "sub": "Locked — unlock with your complete Life Blueprint",
+    "questions": [
+      {"q": "When will your next big career shift happen?", "d": "Dasha (planetary period) windows for promotion, role change or new direction."},
+      {"q": "Is marriage or a serious relationship near?", "d": "Venus, 7th house and navamsa timing decoded."},
+      {"q": "Will you build lasting wealth?", "d": "2nd &amp; 11th house strength, dhana yogas, peak earning years."},
+      {"q": "What hidden strengths does your chart reveal?", "d": "Raja yogas, special combinations only your chart carries."},
+      {"q": "What should you watch out for in the next 2 years?", "d": "Challenging transits and practical remedies to navigate them."}
+    ],
+    "also": [
+      "Energy &amp; Vitality",
+      "Family &amp; Happiness",
+      "Home &amp; Property",
+      "Wealth &amp; Prosperity"
+    ]
+  },
+  "cta": {
+    "text": "Unlock My Complete Life Blueprint — <s>$99</s> $49.90",
+    "sub": "Personalised using your exact birth details",
+    "sticky": "Unlock $49.90"
+  },
+  "proof": {
+    "heading": "",
+    "reviews": [],
+    "creds": [
+      "NASA JPL Data",
+      "IIT-IIM Alumni",
+      "Secure Payment"
+    ]
+  }
+}
