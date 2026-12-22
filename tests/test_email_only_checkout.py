@@ -128,9 +128,9 @@ def test_email_only_buyer_pays_and_gets_the_email_not_whatsapp(client, intl, mon
     rid = _kundli(client, email="payer@us-email-only.example")
     o = client.post("/api/order", json={"report_id": rid, "phone": None, "email": "payer@us-email-only.example"})
     assert o.status_code == 200, o.text
-    assert o.json()["currency"] == "USD"
+    assert o.json()["currency"] == "USD" and o.json()["amount"] == 2999
     ent = {"id": "pay_eo_0204", "contact": "+14155550204", "email": "payer@us-email-only.example",
-           "notes": {"report_id": rid}, "order_id": o.json()["razorpay_order_id"], "amount": 4990,
+           "notes": {"report_id": rid}, "order_id": o.json()["razorpay_order_id"], "amount": o.json()["amount"],
            "currency": "USD", "status": "captured", "method": "card"}
     body = json.dumps({"event": "payment.captured", "payload": {"payment": {"entity": ent}}}).encode()
     sig = hmac.new(INTL_WH.encode(), body, hashlib.sha256).hexdigest()

@@ -167,6 +167,7 @@ def run_fulfilment(rid: str) -> dict:
         except Exception as e:
             logger.error("[mulank] paid report render failed: %s", e.__class__.__name__)
             return _record(conn, rid, FAILED, "render_failed")
+        import numerology_us
         data = None
         try:
             # a US buyer's PDF goes through the same US pass as their on-screen report (names, spelling, dates)
