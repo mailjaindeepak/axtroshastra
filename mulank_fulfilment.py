@@ -80,10 +80,11 @@ def _email_us(conn, rid: str, rec: dict, state: dict) -> dict:
     email = ((rec["payload"].get("meta") or {}).get("_email") or "").strip()
     if not (email and api.PUBLIC_BASE_URL and delivery.email_configured()):
         return state
+    pdf = pdfgen.get_cached(rid)
     subject, body = numerology_us.email_text(rec["payload"].get("name") or "",
-                                             f"{api.PUBLIC_BASE_URL}/en/numerology/report/{rid}")
+                                             f"{api.PUBLIC_BASE_URL}/en/numerology/report/{rid}", has_pdf=bool(pdf))
     try:
-        sent = delivery.send_email(email, subject, body, pdfgen.get_cached(rid),
+        sent = delivery.send_email(email, subject, body, pdf,
                                    pdf_name="Axtroshastra-Numerology-Report.pdf")
     except Exception as e:
         logger.error("[mulank] email delivery failed: %s", e.__class__.__name__)

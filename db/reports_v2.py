@@ -29,7 +29,8 @@ def norm_lang(report: dict) -> str:
 
 
 def save_report(conn, rid: str, report: dict, subjects: list[dict], *,
-                product: str, phone: str | None = None, email_only: bool = False) -> str | None:
+                product: str, phone: str | None = None, email_only: bool = False,
+                phone_parts: tuple | None = None) -> str | None:
     """Write a legacy `report` dict into the v2 tables under id `rid`.
 
     Creates the user (the LEAD) when a phone is supplied, else user_id stays NULL
@@ -41,8 +42,8 @@ def save_report(conn, rid: str, report: dict, subjects: list[dict], *,
     {'self','partner'}). Caller commits. Returns the user_id, or None.
     """
     user_id = None
-    if phone:
-        cc, mobile = split_phone(phone)
+    if phone or phone_parts:
+        cc, mobile = phone_parts or split_phone(phone)
         if mobile:
             email = clean_email(((report.get("meta") or {}).get("_email")))
             user_id = db_v2.create_or_get_user(conn, cc, mobile, email=email)
@@ -77,16 +78,19 @@ def _email_user_or_none(conn, email):
 
 
 def attach_user(conn, rid: str, phone: str | None, email: str | None = None, *,
-                email_only: bool = False) -> str:
+                email_only: bool = False, phone_parts: tuple | None = None) -> str:
     """Attach the popup contact to a report: create/find the user by phone and set
     reports.user_id (the anonymous lead becomes an identified account here). Returns
     the reassembled full number ('+CC' + mobile), or '' if no valid phone. Caller
     commits. Repeat calls are safe — the user is deduped by (country_code, mobile).
 
+    phone_parts=(country code, national number) (the /us/ pages, markets.intl_phone_parts) is used as given,
+    instead of split_phone's guess that a 10-digit number is Indian.
+
     email_only=True (the /us/ pages): with no valid phone, link an email-only account,
     but only to a report that has NO user yet, so a phone account already linked (and its
     WhatsApp delivery) is never replaced by an email-only one."""
-    cc, mobile = split_phone(phone or "")
+    cc, mobile = phone_parts or split_phone(phone or "")
     if not mobile:
         if email_only:
             with conn.cursor() as cur:

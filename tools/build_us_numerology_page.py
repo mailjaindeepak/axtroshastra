@@ -74,7 +74,7 @@ rep("phoneEl.addEventListener('input',function(){ phoneEl.value=phoneEl.value.re
     "  /* optional WhatsApp: '' -> null, a plausible international number -> '+<cc><number>', anything else -> 'invalid' (as /us/life-blueprint) */\n"
     "  function intlPhone(cc,num){ var n=String(num||'').replace(/\\D/g,''); if(!n) return null; var c=String(cc||'').replace(/\\D/g,'');\n"
     "    if(!c||c.length>3) return 'invalid'; if(n.charAt(0)==='0') n=n.slice(1);\n"
-    "    if(n.length<6||c.length+n.length<10||c.length+n.length>15) return 'invalid'; return '+'+c+n; }")
+    "    if(n.length<6||c.length+n.length<10||c.length+n.length>15) return 'invalid'; return '+'+c+' '+n; }  /* keep the space: the server stores the country code as typed */")
 rep("['name','dob','phone'].forEach(function(k){mark(k,'');});", "['name','dob','email','phone'].forEach(function(k){mark(k,'');});")
 rep("""    var ph=phoneEl.value.replace(/[\\s\\-]/g,'');
     if(!ph) fail('phone','Please enter your WhatsApp number.',phoneEl);
@@ -88,7 +88,7 @@ rep("return ok?{name:name,dob:dob.iso,phone:ph}:null;", "return ok?{name:name,do
 rep("gtag('event','begin_checkout',{currency:'INR',value:999});", "gtag('event','begin_checkout',{currency:'USD',value:49});")
 rep("fbq('track','Purchase',{value:999,currency:'INR'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'INR',value:999});",
     "fbq('track','Purchase',{value:49,currency:'USD'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'USD',value:49});")
-rep("prefill:(PHONE?{contact:PHONE}:{})", "prefill:Object.assign({},EMAIL?{email:EMAIL}:{},PHONE?{contact:PHONE}:{})")
+rep("prefill:(PHONE?{contact:PHONE}:{})", "prefill:Object.assign({},EMAIL?{email:EMAIL}:{},PHONE?{contact:PHONE.replace(/\\s/g,'')}:{})")
 rep("lastFocus=null, PHONE=null;", "lastFocus=null, PHONE=null, EMAIL=null;")
 rep("name:v.name,dob:v.dob,country_code:'+91',phone:v.phone,",
     "name:v.name,dob:v.dob,email:v.email,phone:v.phone,variant:'/us/numerology',")

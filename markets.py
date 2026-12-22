@@ -78,3 +78,25 @@ def format_amount(minor, currency) -> str:
     if (currency or "").upper() == "USD":
         return f"${minor // 100}.{minor % 100:02d}"
     return str(minor // 100)
+
+
+def intl_phone_parts(raw):
+    """A /us/ page's optional WhatsApp number -> (country code, national number), or None when empty.
+
+    The /us/ pages send "+<country code> <number>" WITH the space, because the split cannot be recovered from the
+    digits alone: db/flows_v2.split_phone keeps the last 10 digits and calls everything 10 digits long Indian, so
+    Singapore +65 8123 4567 would become +91 6581234567, a stranger's Indian number (audit 2026-12-22, finding 1).
+    Raises ValueError for anything not plausible (E.164: 10 to 15 digits in all), never guesses (CLAUDE.md §1)."""
+    import re
+    s = str(raw or "").strip()
+    if not s:
+        return None
+    m = re.fullmatch(r"\+(\d{1,3})\s+([\d\s\-().]+)", s)
+    if not m:
+        raise ValueError("phone_invalid")
+    cc, national = m.group(1), re.sub(r"\D", "", m.group(2))
+    if national.startswith("0"):                 # trunk prefix (UK, AU, ...)
+        national = national[1:]
+    if len(national) < 6 or not 10 <= len(cc) + len(national) <= 15:
+        raise ValueError("phone_invalid")
+    return "+" + cc, national

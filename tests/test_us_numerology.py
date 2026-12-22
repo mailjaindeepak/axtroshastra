@@ -51,9 +51,11 @@ def _us_form(**kw):
 def test_us_form_needs_email_and_takes_any_country_whatsapp():
     f = numerology_us.validate(_us_form())
     assert f["email"] == "sarah@us-numerology.example" and f["phone"] is None and f["dob_iso"] == "1991-04-17"
-    assert numerology_us.validate(_us_form(phone="+1 (415) 555-0301"))["phone"] == "+14155550301"
-    assert numerology_us.validate(_us_form(phone="+447700900301"))["phone"] == "+447700900301"
+    assert numerology_us.validate(_us_form(phone="+1 (415) 555-0301"))["phone"] == ("+1", "4155550301")
+    assert numerology_us.validate(_us_form(phone="+44 07700 900301"))["phone"] == ("+44", "7700900301")
+    assert numerology_us.validate(_us_form(phone="+65 8123 4567"))["phone"] == ("+65", "81234567")
     for bad, field in [({"email": ""}, "email"), ({"email": "not-an-email"}, "email"), ({"phone": "12345"}, "phone"),
+                       ({"phone": "+6581234567"}, "phone"),     # no space: the country code cannot be told apart
                        ({"phone": "4155550301"}, "phone"), ({"consent_terms": False}, "consent_terms"),
                        ({"dob": "31/02/1990"}, "dob"), ({"name": ""}, "name")]:
         with pytest.raises(mulank_form.FormError) as e:
@@ -102,6 +104,54 @@ def test_us_page_source():
     assert "currency:'USD',value:49" in s and "value:49,currency:'USD'" in s
     for bad in ("₹", "INR", "+91'", "Indian mobile", "revsTrack", "average rating", "Loved across India"):
         assert bad not in s, bad
+
+
+def test_intl_phone_parts_keeps_the_country_code_as_typed():
+    assert markets.intl_phone_parts("") is None and markets.intl_phone_parts(None) is None
+    assert markets.intl_phone_parts("+65 8123 4567") == ("+65", "81234567")
+    assert markets.intl_phone_parts("+47 912 34 567") == ("+47", "91234567")
+    assert markets.intl_phone_parts("+1 (415) 555-0123") == ("+1", "4155550123")
+    assert markets.intl_phone_parts("+44 07700 900123") == ("+44", "7700900123")
+    for bad in ("+6581234567", "6581234567", "+65 1234", "+1234 5678901", "+1 415555012399999"):
+        with pytest.raises(ValueError):
+            markets.intl_phone_parts(bad)
+
+
+def test_us_pages_send_the_country_code_apart():
+    assert "return '+' + c + ' ' + n;" in _src("us-life-blueprint.html")
+    assert "return '+'+c+' '+n;" in _src("us-numerology.html")
+
+
+def test_email_says_pdf_attached_only_when_it_is():
+    assert "The PDF is attached" in numerology_us.email_text("Sarah", "https://x/r", has_pdf=True)[1]
+    body = numerology_us.email_text("Sarah", "https://x/r", has_pdf=False)[1]
+    assert "attached" not in body and "download the PDF" in body
+
+
+def test_us_life_blueprint_consent_is_the_us_text_and_version(monkeypatch):
+    """Audit 2026-12-22: the injected India checkbox promised WhatsApp reminders and recorded 2026-12-wa."""
+    import winback
+    us = api._inject_consent_checkbox(_src("us-life-blueprint.html"))
+    assert "receive emails about this report" in us and 'b.consent_v="%s"' % api.CONSENT_V_US in us
+    assert 'b.consent_v="2026-12-wa"' not in us and api.CONSENT_V_US not in winback.CONSENT_VERSIONS
+    india = api._inject_consent_checkbox(_src("jeevan.html"))
+    assert api._CONSENT_EN in india and api._CONSENT_JS in india          # India pages byte-for-byte as before
+
+
+def test_us_whatsapp_uses_the_intl_template_even_without_a_usd_payment(monkeypatch):
+    """Audit 2026-12-22 finding 2: a free pass or a failed payments read must not send the India template."""
+    import whatsapp_sender
+    sent = []
+    monkeypatch.setattr(api, "PUBLIC_BASE_URL", "https://example.test")
+    monkeypatch.setattr(api, "_paid_amount", lambda rid: (0, "INR"))
+    monkeypatch.setattr(api, "get_report", lambda rid: {"payload": {"meta": {"market": "us"}}})
+    monkeypatch.setattr(whatsapp_sender, "send_whatsapp", lambda to, **k: sent.append(k) or True)
+    monkeypatch.setattr(api, "_mark_sent", lambda *a, **k: None)          # the delivery log is a DB write
+    monkeypatch.delenv("AISENSY_CAMPAIGN_INTL", raising=False)
+    assert api.send_whatsapp_report("+6581234567", "rid_x", "Sam", "blueprint") is False and sent == []
+    monkeypatch.setenv("AISENSY_CAMPAIGN_INTL", "report_message_intl")
+    assert api.send_whatsapp_report("+6581234567", "rid_x", "Sam", "blueprint") is True
+    assert sent[0]["campaign"] == "report_message_intl" and sent[0]["params"][1] == "$0.00"
 
 
 def test_win_back_reminders_never_reach_us_buyers():
@@ -227,8 +277,23 @@ def test_us_create_stores_market_email_and_an_email_only_account(client):
 
 
 def test_us_create_with_whatsapp_keeps_the_number(client):
-    d = _create_us(client, 2, phone="+14155550302")
+    d = _create_us(client, 2, phone="+1 4155550302")
     assert _rec(d["report_id"])["user_phone"] == "+14155550302"
+
+
+def test_a_10_digit_foreign_number_is_never_stored_as_indian(client):
+    """Audit 2026-12-22 finding 1: +65 8123 4567 used to become +91 6581234567 (a stranger's account and WhatsApp)."""
+    d = _create_us(client, 12, phone="+65 8123 4567")
+    assert _rec(d["report_id"])["user_phone"] == "+6581234567"
+    import db_v2
+    conn = db_v2.get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT u.country_code, u.mobile FROM reports r JOIN users u ON u.id=r.user_id WHERE r.id=%s",
+                        (d["report_id"],))
+            assert cur.fetchone() == ("+65", "81234567")
+    finally:
+        conn.close()
 
 
 def test_us_order_is_49_usd_on_the_international_account(client, accts):
@@ -308,7 +373,7 @@ def test_paid_us_report_is_emailed_with_no_whatsapp(client, accts, monkeypatch):
     monkeypatch.setattr(whatsapp_sender, "send_whatsapp", lambda *a, **k: wa.append(k) or True)
     monkeypatch.setattr(pdfgen, "get_cached", lambda rid: b"%PDF-1.4 test")
     monkeypatch.delenv("AISENSY_CAMPAIGN_INTL", raising=False)
-    rid = _create_us(client, 10, phone="+14155550310")["report_id"]
+    rid = _create_us(client, 10, phone="+1 4155550310")["report_id"]
     oid = client.post("/api/mulank/order", json={"report_id": rid}).json()["razorpay_order_id"]
     _hook(client, "/api/mulank/webhook/intl", INTL_WH, _ent(rid, oid, "pay_num_em_10"))
     mulank_fulfilment.run_fulfilment(rid)

@@ -86,7 +86,7 @@ def test_same_email_twice_is_one_account(client):
 
 
 def test_email_only_never_joins_a_phone_account(client):
-    phone_rid = _kundli(client, email="shared@us-email-only.example", phone="+14155550201")
+    phone_rid = _kundli(client, email="shared@us-email-only.example", phone="+1 4155550201")
     email_rid = _kundli(client, email="shared@us-email-only.example")
     assert _user_row(phone_rid)[2] is not None
     assert _user_row(email_rid)[0] != _user_row(phone_rid)[0]          # a stranger's email never reaches their login
@@ -94,13 +94,13 @@ def test_email_only_never_joins_a_phone_account(client):
 
 
 def test_a_phone_given_at_kundli_still_wins(client):
-    rid = _kundli(client, email="withphone@us-email-only.example", phone="+14155550202")
+    rid = _kundli(client, email="withphone@us-email-only.example", phone="+1 4155550202")
     _, cc, mobile, _ = _user_row(rid)
     assert (cc, mobile) == ("+1", "4155550202")
 
 
 def test_email_only_attach_never_replaces_a_phone_account(client):
-    rid = _kundli(client, email="keep@us-email-only.example", phone="+14155550203")
+    rid = _kundli(client, email="keep@us-email-only.example", phone="+1 4155550203")
     before = _user_row(rid)[0]
     conn = db_v2.get_conn()
     try:

@@ -88,21 +88,19 @@ class FormError(mulank_form.FormError):
         return {"field": self.field, "code": self.code, "message": msg}
 
 
-def clean_intl_phone(raw) -> str | None:
-    """Optional WhatsApp number in international form: None when empty, '+<country code><number>' when plausible
-    (10 to 15 digits in all, E.164). Anything else is an error, never a guess (CLAUDE.md §1)."""
-    s = str(raw or "").strip()
-    if not s:
-        return None
-    digits = re.sub(r"[\s\-().]", "", s)
-    if not re.fullmatch(r"\+\d{10,15}", digits):
+def clean_intl_phone(raw) -> tuple | None:
+    """Optional WhatsApp number, sent as "+<country code> <number>": None when empty, else (country code, national
+    number) from markets.intl_phone_parts, so the country code is stored as typed. Anything else is an error."""
+    try:
+        return markets.intl_phone_parts(raw)
+    except ValueError:
         raise FormError("phone", "phone_invalid")
-    return digits
 
 
 def validate(form: dict, today=None) -> dict:
     """The India form's rules for consent, name, date of birth and gender (mulank_form), plus: email required,
-    WhatsApp optional and international. Returns the India shape with phone (or None) and email."""
+    WhatsApp optional and international. Returns the India shape with phone = (country code, national) or None,
+    and email."""
     if not form.get("consent_terms") is True:
         raise FormError("consent_terms", "consent_required")
     try:
@@ -131,10 +129,13 @@ def validate(form: dict, today=None) -> dict:
 
 
 # ------------------------------------------------------------------ delivery email
-def email_text(name: str, link: str) -> tuple[str, str]:
-    """(subject, body) for the paid report email. English, no Hindi greeting (the India email says "Namaste ... ji")."""
+def email_text(name: str, link: str, has_pdf: bool = True) -> tuple[str, str]:
+    """(subject, body) for the paid report email. English, no Hindi greeting (the India email says "Namaste ... ji").
+    Says the PDF is attached only when it is (audit 2026-12-22, finding 3); otherwise points to the download link."""
     who = (name or "").strip() or "there"
+    pdf_line = ("The PDF is attached. Keep this link: it is private to you." if has_pdf else
+                "You can download the PDF from that page. Keep this link: it is private to you.")
     return ("Your Axtroshastra Numerology Report",
             f"Hi {who},\n\nThank you for your purchase. Your complete numerology report is ready:\n{link}\n\n"
-            "The PDF is attached. Keep this link: it is private to you.\n\n"
+            f"{pdf_line}\n\n"
             "Questions? Reply to this email or write to support@axtroshastra.com.\n\nAxtroshastra")

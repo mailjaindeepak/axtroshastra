@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="ax-market" content="us">
 <script>window.__axlang="en";</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vedic Life Blueprint Report — Your Chart, Your Story | Axtroshastra</title>
@@ -1358,7 +1359,7 @@ function axIntlPhone(cc, num){
   if(!c || c.length > 3) return 'invalid';
   if(n.charAt(0) === '0') n = n.slice(1);                       // trunk prefix (UK, AU, ...)
   if(n.length < 6 || c.length + n.length < 10 || c.length + n.length > 15) return 'invalid';
-  return '+' + c + n;
+  return '+' + c + ' ' + n;                                       // '+65 81234567': the server keeps the country code as typed
 }
 
 function _getCookie(name){
@@ -1390,7 +1391,7 @@ async function startPayment(){
     amount: order.amount, currency: order.currency,
     name: 'Axtroshastra', description: 'Life Blueprint Report',
     theme: {color: '#C93B2E'},
-    prefill: AX_CONTACT ? {contact: AX_CONTACT.phone, email: AX_CONTACT.email || ''} : {},
+    prefill: AX_CONTACT ? {contact: (AX_CONTACT.phone || '').replace(/\s/g, ''), email: AX_CONTACT.email || ''} : {},
     handler: function(resp){
       fetch('/api/verify', {method:'POST',
         headers:{'Content-Type':'application/json'},

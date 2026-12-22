@@ -304,6 +304,14 @@ def _wa_params(rid: str, name: str, view_url: str, pdf_url: str, paid=None) -> l
     return [name, markets.format_amount(minor, currency), view_url, pdf_url]
 
 
+def _is_us_report(rid: str) -> bool:
+    """True for a report made on a /us/ page (meta.market). A read error counts as not US, as before this check."""
+    try:
+        return markets.market_of(get_report(rid)) == markets.US
+    except Exception:
+        return False
+
+
 def send_whatsapp_report(phone: str, rid: str, name: str, product: str = "marriage",
                          view_url: str | None = None) -> bool:
     """Fire-and-forget WhatsApp delivery after payment. Never raises; returns True only if sent.
@@ -317,7 +325,11 @@ def send_whatsapp_report(phone: str, rid: str, name: str, product: str = "marria
         view_url = view_url or f"{PUBLIC_BASE_URL}/report/{rid}"
         paid = _paid_amount(rid)
         extra = {}
-        if paid[1] == "USD":
+        if paid[1] == "USD" or _is_us_report(rid):
+            # Chosen by the REPORT's market too, not only the payment row: a free pass or an admin unlock on a /us/
+            # report has no USD payment, and a failed payments read falls back to INR (audit 2026-12-22, finding 2).
+            if paid[1] != "USD":
+                paid = (0, "USD")
             # The India template says "Namaste ... ji" and "₹{{2}}", so a USD buyer gets their own template, named by
             # AISENSY_CAMPAIGN_INTL (owner sets it once a USD template is approved). Unset = skip; the email still goes.
             intl = (os.getenv("AISENSY_CAMPAIGN_INTL") or "").strip()
@@ -1566,6 +1578,21 @@ _CONSENT_EN = (
     'Please accept the Terms of Service to continue.</p></div>'
 )
 
+# /us/ pages (<meta name="ax-market" content="us">): delivery is by email, WhatsApp only if a number is given, and the
+# consent version is NOT in winback.CONSENT_VERSIONS, so no India-template reminder can reach them (audit 2026-12-22).
+CONSENT_V_US = "2026-12-us"
+_CONSENT_EN_US = (
+    '<div class="ax-consent">'
+    '<label><input type="checkbox" id="axConsent">'
+    '<span>I agree to the <a href="/terms" target="_blank">Terms of Service</a>, '
+    '<a href="/privacy" target="_blank">Privacy Policy</a> '
+    'and understand this is an astrology-based report. '
+    'I agree to receive emails about this report and, if I add a WhatsApp number, WhatsApp messages about it, '
+    'including reminders if I leave it unfinished.</span></label>'
+    '<p id="axConsentErr" class="ax-consent-err">'
+    'Please accept the Terms of Service to continue.</p></div>'
+)
+
 _CONSENT_HI = (
     '<div class="ax-consent">'
     '<label><input type="checkbox" id="axConsent">'
@@ -1629,11 +1656,13 @@ def _inject_consent_checkbox(html: str, lang: str = "en") -> str:
         m = re.search(r'(<button\s[^>]*class="btn"[^>]*type="submit"[^>]*>)', html)
         if not m:
             return html
-        consent = _CONSENT_HI if lang == "hi" else _CONSENT_EN
+        us = '<meta name="ax-market" content="us">' in html
+        consent = _CONSENT_EN_US if us else (_CONSENT_HI if lang == "hi" else _CONSENT_EN)
+        js = _CONSENT_JS.replace('b.consent_v="2026-12-wa"', 'b.consent_v="%s"' % CONSENT_V_US) if us else _CONSENT_JS
         insert = _CONSENT_CSS + consent
         html = html[:m.start()] + insert + html[m.start():]
         if '</body>' in html:
-            html = html.replace('</body>', _CONSENT_JS + '</body>', 1)
+            html = html.replace('</body>', js + '</body>', 1)
         return html
     except Exception as e:
         logger.error("[consent-checkbox] injection failed: %s", e)
@@ -2005,11 +2034,18 @@ def create_kundli(inp: KundliIn, request: Request, background_tasks: BackgroundT
                "dob": inp.dob, "tob": tob, "time_quality": inp.time_quality,
                "birth_place": inp.place, "birth_lat": lat, "birth_lon": lon,
                "birth_tz": tz}
+    phone, phone_parts = inp.phone, None
+    if market == markets.US:          # "+<cc> <number>": the country code is kept as typed (markets.intl_phone_parts)
+        try:
+            phone, phone_parts = None, markets.intl_phone_parts(inp.phone)
+        except ValueError:
+            raise HTTPException(422, "phone_invalid")
     conn = db_v2.get_conn()
     try:
         uid = reports_v2.save_report(conn, rid, report, [subject],
-                                     product=(inp.product or "marriage"), phone=inp.phone,
-                                     email_only=(market == markets.US))   # /us/: WhatsApp optional
+                                     product=(inp.product or "marriage"), phone=phone,
+                                     email_only=(market == markets.US),   # /us/: WhatsApp optional
+                                     phone_parts=phone_parts)
         _identify_visitor(conn, request, uid)   # main-form funnels attach the user at submit
         conn.commit()
     finally:
@@ -2427,9 +2463,15 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
         user_phone = rec.get("user_phone") or ""
         if body.phone or body.email:
             try:
-                user_phone = reports_v2.attach_user(
-                    conn, rid, body.phone, body.email,
-                    email_only=(markets.market_of(rec) == markets.US)) or user_phone   # /us/: WhatsApp optional
+                if markets.market_of(rec) == markets.US:      # /us/: WhatsApp optional, "+<cc> <number>"
+                    try:
+                        parts = markets.intl_phone_parts(body.phone)
+                    except ValueError:
+                        parts = None                          # never guessed into an Indian number
+                    user_phone = reports_v2.attach_user(conn, rid, None, body.email, email_only=True,
+                                                        phone_parts=parts) or user_phone
+                else:
+                    user_phone = reports_v2.attach_user(conn, rid, body.phone, body.email) or user_phone
             except Exception as e:
                 logger.error("[contact] persist failed for %s: %s", rid, e)
         # Ad attribution (Meta fbc/fbp + LinkedIn li_fat_id + X twclid + UA/IP)

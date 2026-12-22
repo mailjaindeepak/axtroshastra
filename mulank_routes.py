@@ -358,8 +358,9 @@ def mulank_create(inp: MulankIn, request: Request):
     try:
         conn = db_v2.get_conn()
         try:
-            uid = reports_v2.save_report(conn, rid, report, [subject], product=mp.PRODUCT, phone=f["phone"],
-                                         email_only=us)
+            uid = reports_v2.save_report(conn, rid, report, [subject], product=mp.PRODUCT,
+                                         phone=None if us else f["phone"], email_only=us,
+                                         phone_parts=f["phone"] if us else None)   # US: (cc, national) as typed
             try:
                 api._identify_visitor(conn, request, uid)
             except Exception:

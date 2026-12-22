@@ -510,7 +510,7 @@ fbq('track', 'PageView');
   /* optional WhatsApp: '' -> null, a plausible international number -> '+<cc><number>', anything else -> 'invalid' (as /us/life-blueprint) */
   function intlPhone(cc,num){ var n=String(num||'').replace(/\D/g,''); if(!n) return null; var c=String(cc||'').replace(/\D/g,'');
     if(!c||c.length>3) return 'invalid'; if(n.charAt(0)==='0') n=n.slice(1);
-    if(n.length<6||c.length+n.length<10||c.length+n.length>15) return 'invalid'; return '+'+c+n; }
+    if(n.length<6||c.length+n.length<10||c.length+n.length>15) return 'invalid'; return '+'+c+' '+n; }  /* keep the space: the server stores the country code as typed */
 
   function mark(field,msg){
     var g=$('g-'+field), h=$('h-'+field);
@@ -727,7 +727,7 @@ fbq('track', 'PageView');
       track('checkout');
       await loadRzp();
       var rz=new Razorpay({key:d.key_id,amount:d.amount,currency:d.currency,order_id:d.razorpay_order_id,name:'Axtroshastra',
-        description:'Complete Numerology Blueprint',theme:{color:'#C93B2E'},prefill:Object.assign({},EMAIL?{email:EMAIL}:{},PHONE?{contact:PHONE}:{}),handler:confirmPay,
+        description:'Complete Numerology Blueprint',theme:{color:'#C93B2E'},prefill:Object.assign({},EMAIL?{email:EMAIL}:{},PHONE?{contact:PHONE.replace(/\s/g,'')}:{}),handler:confirmPay,
         modal:{ondismiss:function(){busy(false);say('Payment was not completed. You can try again whenever you are ready.');}}});
       rz.on('payment.failed',function(){busy(false);say('That payment did not go through. You have not been charged for the report, and you can try again.');});
       busy(false); rz.open();
