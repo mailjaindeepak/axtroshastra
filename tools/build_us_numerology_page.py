@@ -73,8 +73,9 @@ rep("phoneEl.addEventListener('input',function(){ phoneEl.value=phoneEl.value.re
     "  $('f-cc').addEventListener('input',function(){ this.value=this.value.replace(/\\D/g,'').slice(0,3); });\n"
     "  /* optional WhatsApp: '' -> null, a plausible international number -> '+<cc><number>', anything else -> 'invalid' (as /us/life-blueprint) */\n"
     "  function intlPhone(cc,num){ var n=String(num||'').replace(/\\D/g,''); if(!n) return null; var c=String(cc||'').replace(/\\D/g,'');\n"
-    "    if(!c||c.length>3||c.charAt(0)==='0') return 'invalid'; if(n.charAt(0)==='0') n=n.slice(1);\n"
-    "    if(n.length<6||c.length+n.length<10||c.length+n.length>15) return 'invalid'; return '+'+c+' '+n; }  /* keep the space: the server stores the country code as typed */")
+    "    if(!c||c.length>3||c.charAt(0)==='0'||String(num).indexOf('+')!==-1) return 'invalid'; if(n.charAt(0)==='0') n=n.slice(1);\n"
+    "    if(n.length<6||c.length+n.length<10||c.length+n.length>15) return 'invalid';\n"
+    "    if(c==='1'&&!/^[2-9]\\d{9}$/.test(n)) return 'invalid'; if(c==='91'&&!/^[6-9]\\d{9}$/.test(n)) return 'invalid'; return '+'+c+' '+n; }  /* keep the space: the server stores the country code as typed */")
 rep("['name','dob','phone'].forEach(function(k){mark(k,'');});", "['name','dob','email','phone'].forEach(function(k){mark(k,'');});")
 rep("""    var ph=phoneEl.value.replace(/[\\s\\-]/g,'');
     if(!ph) fail('phone','Please enter your WhatsApp number.',phoneEl);

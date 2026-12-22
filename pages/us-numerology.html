@@ -509,8 +509,9 @@ fbq('track', 'PageView');
   $('f-cc').addEventListener('input',function(){ this.value=this.value.replace(/\D/g,'').slice(0,3); });
   /* optional WhatsApp: '' -> null, a plausible international number -> '+<cc><number>', anything else -> 'invalid' (as /us/life-blueprint) */
   function intlPhone(cc,num){ var n=String(num||'').replace(/\D/g,''); if(!n) return null; var c=String(cc||'').replace(/\D/g,'');
-    if(!c||c.length>3||c.charAt(0)==='0') return 'invalid'; if(n.charAt(0)==='0') n=n.slice(1);
-    if(n.length<6||c.length+n.length<10||c.length+n.length>15) return 'invalid'; return '+'+c+' '+n; }  /* keep the space: the server stores the country code as typed */
+    if(!c||c.length>3||c.charAt(0)==='0'||String(num).indexOf('+')!==-1) return 'invalid'; if(n.charAt(0)==='0') n=n.slice(1);
+    if(n.length<6||c.length+n.length<10||c.length+n.length>15) return 'invalid';
+    if(c==='1'&&!/^[2-9]\d{9}$/.test(n)) return 'invalid'; if(c==='91'&&!/^[6-9]\d{9}$/.test(n)) return 'invalid'; return '+'+c+' '+n; }  /* keep the space: the server stores the country code as typed */
 
   function mark(field,msg){
     var g=$('g-'+field), h=$('h-'+field);

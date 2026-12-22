@@ -1356,9 +1356,12 @@ function axIntlPhone(cc, num){
   var n = String(num || '').replace(/\D/g, '');
   if(!n) return null;
   var c = String(cc || '').replace(/\D/g, '');
-  if(!c || c.length > 3 || c.charAt(0) === '0') return 'invalid';   // no default country: an empty code is an error, never a guess (CLAUDE.md §1)
+  if(!c || c.length > 3 || c.charAt(0) === '0') return 'invalid';
+  if(String(num).indexOf('+') !== -1) return 'invalid';             // a country code typed into the number box   // no default country: an empty code is an error, never a guess (CLAUDE.md §1)
   if(n.charAt(0) === '0') n = n.slice(1);                       // trunk prefix (UK, AU, ...)
   if(n.length < 6 || c.length + n.length < 10 || c.length + n.length > 15) return 'invalid';
+  if(c === '1' && !/^[2-9]\d{9}$/.test(n)) return 'invalid';     // US/Canada: 10 digits (also catches the 1 typed twice)
+  if(c === '91' && !/^[6-9]\d{9}$/.test(n)) return 'invalid';    // India mobile: 10 digits from 6-9
   return '+' + c + ' ' + n;                                       // '+65 81234567': the server keeps the country code as typed
 }
 

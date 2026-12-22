@@ -146,6 +146,41 @@ def test_us_blueprint_email_says_pdf_attached_only_when_it_is(monkeypatch):
     assert "The PDF is attached." in sent[1][0] and sent[1][1]
 
 
+def test_us_places_never_look_identical_in_the_dropdown():
+    """Audit round 3: two "Morehead, Kentucky" rows (Central vs Eastern time) looked the same; the buyer guessed."""
+    import collections
+    import gazetteer as g
+    g._load_us()
+    labels = collections.Counter(g._public_us(r)["label"] for r in g._US_CITIES)
+    assert [l for l, n in labels.items() if n > 1] == []
+    shown = collections.Counter((g._public_us(r)["name"], g._public_us(r)["region"]) for r in g._US_CITIES)
+    assert [k for k, n in shown.items() if n > 1] == []                  # what the dropdown prints is unique too
+    more = [x for x in g.suggest("Morehead, Kentucky", 5, market="us") if x["name"] == "Morehead"]
+    assert len(more) == 2 and len({x["label"] for x in more}) == 2 and all("(near " in x["label"] for x in more)
+    assert g.resolve(5784853) and g.resolve(5784853)["label"] == g.resolve(5784852)["label"]   # one town listed twice
+
+
+def test_typed_place_must_be_unambiguous_on_us_pages(monkeypatch):
+    c = TestClient(api.app)
+    body = {"name": "Alex Morgan", "dob": "1992-06-14", "tob": "08:30", "time_quality": "T0", "gender": "female",
+            "product": "blueprint", "variant": "/us/life-blueprint", "email": "alex@us-numerology.example"}
+    r = c.post("/api/kundli", json={**body, "place": "Springfield"})
+    assert r.status_code == 422 and "city_not_selected" in r.text      # a dozen Springfields: never a guess
+    r = c.post("/api/kundli", json={**body, "place": "Morehead, Kentucky"})
+    assert r.status_code == 422                                          # two of them: the full label is needed
+
+
+def test_country_code_typed_twice_is_an_error():
+    for bad in ("+1 1 415 555 0123", "+1 0155550123", "+91 919876543210", "+91 5876543210"):
+        with pytest.raises(ValueError):
+            markets.intl_phone_parts(bad)
+    assert markets.intl_phone_parts("+7 7012345678") == ("+7", "7012345678")     # Kazakhstan: starts with its code
+    assert markets.intl_phone_parts("+91 98765 43210") == ("+91", "9876543210")
+    for page in ("us-life-blueprint.html", "us-numerology.html"):
+        src = _src(page).replace(" ", "")
+        assert "c==='1'&&!/^[2-9]\\d{9}$/" in src and "indexOf('+')" in src, page
+
+
 def test_email_says_pdf_attached_only_when_it_is():
     assert "The PDF is attached" in numerology_us.email_text("Sarah", "https://x/r", has_pdf=True)[1]
     body = numerology_us.email_text("Sarah", "https://x/r", has_pdf=False)[1]
@@ -407,6 +442,38 @@ def test_paid_us_report_is_emailed_with_no_whatsapp(client, accts, monkeypatch):
     assert to == "buyer10@us-numerology.example" and pdf and f"/en/numerology/report/{rid}" in body
     assert "Namaste" not in body and "ji" not in body.split()
     assert wa == []                                            # no international WhatsApp template set: none sent
+
+
+def test_a_failed_us_email_is_retried_by_the_usd_loop(client, accts, monkeypatch):
+    """Audit round 3: a failed send was never retried; for an email-only buyer it is the only delivery."""
+    import delivery
+    import mulank_fulfilment
+    import mulank_recovery
+    import pdfgen
+    import db_v2
+    ok = {"v": False}
+    sent = []
+    monkeypatch.setattr(api, "PUBLIC_BASE_URL", "https://example.test")
+    monkeypatch.setattr(delivery, "email_configured", lambda: True)
+    monkeypatch.setattr(delivery, "send_email", lambda to, s, b, pdf=None, pdf_name="": sent.append(to) or ok["v"])
+    monkeypatch.setattr(pdfgen, "get_cached", lambda rid: b"%PDF-1.4 test")
+    rid = _create_us(client, 13)["report_id"]
+    oid = client.post("/api/mulank/order", json={"report_id": rid}).json()["razorpay_order_id"]
+    _hook(client, "/api/mulank/webhook/intl", INTL_WH, _ent(rid, oid, "pay_num_rt_13"))
+    mulank_fulfilment.run_fulfilment(rid)                       # SMTP refuses
+    conn = db_v2.get_conn()
+    try:
+        assert rid in mulank_recovery.unsent_us_emails(conn, limit=500)
+    finally:
+        conn.close()
+    ok["v"] = True
+    mulank_fulfilment.run_fulfilment(rid)                       # what the loop does
+    conn = db_v2.get_conn()
+    try:
+        assert rid not in mulank_recovery.unsent_us_emails(conn, limit=500)
+    finally:
+        conn.close()
+    assert sent.count("buyer13@us-numerology.example") == 2
 
 
 def test_us_report_pages_show_dollars(client):

@@ -1934,10 +1934,18 @@ def create_kundli(inp: KundliIn, request: Request, background_tasks: BackgroundT
         lat, lon = inp.lat, inp.lon
         _off = gazetteer.tz_offset_hours(inp.tz, local_dt); tz = _off if _off is not None else 5.5
     else:
-        _hit = gazetteer.suggest(inp.place or "", 1, market="us" if market == markets.US else "in")
+        _hit = gazetteer.suggest(inp.place or "", 2 if market == markets.US else 1,
+                                 market="us" if market == markets.US else "in")
         _typed = (inp.place or "").strip().lower()
-        if _hit and (_hit[0]["name"].lower() == _typed
-                     or (market == markets.US and _hit[0]["label"].lower() == _typed)):
+        if market == markets.US:
+            # /us/: a typed name counts only when no other US/India place has it ("Springfield" is a dozen
+            # places); a full label is unique by construction (gazetteer._mark_us_duplicates). Never a guess (§1).
+            _name_ok = bool(_hit) and _hit[0]["name"].lower() == _typed and not (
+                len(_hit) > 1 and _hit[1]["name"].lower() == _typed)
+            _ok = _name_ok or (bool(_hit) and _hit[0]["label"].lower() == _typed)
+        else:
+            _ok = bool(_hit) and _hit[0]["name"].lower() == _typed
+        if _ok:
             lat, lon = _hit[0]["lat"], _hit[0]["lon"]
             _off = gazetteer.tz_offset_hours(_hit[0]["tz"], local_dt); tz = _off if _off is not None else 5.5
             geo_source = "gazetteer-text"

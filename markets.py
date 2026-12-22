@@ -101,4 +101,10 @@ def intl_phone_parts(raw):
         national = national[1:]
     if len(national) < 6 or not 10 <= len(cc) + len(national) <= 15:
         raise ValueError("phone_invalid")
+    # The two codes these pages mostly see have fixed shapes, which also catches the code typed twice
+    # ("+1 1 415 555 0123", "+91 91 98765 43210"): US/Canada = 10 digits, never starting 0/1; India mobile = 10 from 6-9.
+    if cc == "1" and not re.fullmatch(r"[2-9]\d{9}", national):
+        raise ValueError("phone_invalid")
+    if cc == "91" and not re.fullmatch(r"[6-9]\d{9}", national):
+        raise ValueError("phone_invalid")
     return "+" + cc, national

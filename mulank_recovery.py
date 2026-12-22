@@ -75,6 +75,24 @@ def recover(client, *, limit: int = 100, rid=None, currency: str = "INR") -> dic
         lock.release()
 
 
+def unsent_us_emails(conn, limit: int = 20) -> list:
+    """Paid, ready /us/numerology reports from the last 7 days whose delivery email has not gone out yet (a failed
+    SMTP send), with tries left. For an email-only buyer that email is the only delivery (audit 2026-12-22, round 3)."""
+    import mulank_fulfilment as mf
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT r.id FROM reports r WHERE r.product=%s AND r.status='paid' "
+            "AND r.created_at > (NOW() - INTERVAL 7 DAY) "
+            "AND JSON_UNQUOTE(JSON_EXTRACT(r.report_data,'$.meta.market'))='us' "
+            "AND JSON_UNQUOTE(JSON_EXTRACT(r.report_data,'$.meta.fulfilment.status'))=%s "
+            "AND JSON_EXTRACT(r.report_data,'$.meta.fulfilment.em') IS NULL "
+            "AND COALESCE(CAST(JSON_EXTRACT(r.report_data,'$.meta.fulfilment.em_tries') AS UNSIGNED),0) < %s "
+            "AND JSON_EXTRACT(r.report_data,%s) IS NULL "
+            "ORDER BY r.created_at LIMIT %s",
+            (mp.PRODUCT, mf.READY, mf.EMAIL_TRIES, "$.meta." + mp.DEMO_UNLOCK_KEY, int(limit)))
+        return [row[0] for row in cur.fetchall()]
+
+
 def start_loop(get_client, fulfil, currency: str = "INR") -> None:
     """Background sweep for one account (INR = India, USD = international); a no-op unless that account is
     configured. Started once per account from the app's startup."""
@@ -90,6 +108,16 @@ def start_loop(get_client, fulfil, currency: str = "INR") -> None:
                 res = recover(client, currency=currency) if client is not None else None
                 for rid in (res or {}).get("paid", []):
                     fulfil(rid, None)
+                if currency == "USD":
+                    import delivery
+                    if delivery.email_configured():          # retry US delivery emails that failed to send
+                        conn = db_v2.get_conn()
+                        try:
+                            retry = unsent_us_emails(conn)
+                        finally:
+                            conn.close()
+                        for rid in retry:
+                            fulfil(rid, None)
             except Exception as e:
                 logger.error("[mulank] recovery cycle error: %s", e.__class__.__name__)
             time.sleep(interval)

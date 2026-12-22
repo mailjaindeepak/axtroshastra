@@ -555,15 +555,75 @@ def _load_us():
                 rows.append({"id": gid, "name": name, "name_l": _ascii(name), "lat": lat, "lon": lon,
                              "pop": pop, "state": state, "tz": tz})
     rows.sort(key=lambda r: -r["pop"])
+    aliases = _mark_us_duplicates(rows)
+    rows = [r for r in rows if r["id"] not in aliases]
     _US_CITIES = rows
     _US_BY_ID = {r["id"]: r for r in rows}
+    for dropped, kept in aliases.items():     # an id that was merged still resolves, to the same place
+        _US_BY_ID[dropped] = kept
+
+
+_NEAR_MIN_POP = 25000
+
+
+def _mark_us_duplicates(rows: list) -> dict:
+    """Some US places share a name AND a state (234 labels, 11 of them in different time zones: two
+    "Morehead, Kentucky"). Rows that would look identical in the dropdown get r["near"] = the nearest larger
+    town in the same state, so the buyer can tell them apart and the chart never uses a coin-flip birthplace
+    (audit 2026-12-22, round 3; CLAUDE.md §1). Rows still alike after that also get the distance in miles.
+    The same town listed twice (same name, state and time zone, under a mile apart) is one place: returns
+    {dropped id: kept row} for the less populous copy. `rows` must be sorted by population, largest first."""
+    import math
+    groups = {}
+    for r in rows:
+        groups.setdefault((r["name"], r["state"]), []).append(r)
+    anchors = {}
+    for r in rows:
+        if r["pop"] >= _NEAR_MIN_POP:
+            anchors.setdefault(r["state"], []).append(r)
+
+    def miles(a, b):
+        la1, lo1, la2, lo2 = map(math.radians, (a["lat"], a["lon"], b["lat"], b["lon"]))
+        h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+        return 3958.8 * 2 * math.asin(math.sqrt(h))
+
+    merged = {}
+    for key, grp in list(groups.items()):
+        kept = []
+        for r in grp:                                   # largest first
+            twin = next((k for k in kept if k["tz"] == r["tz"] and miles(k, r) < 1), None)
+            if twin:
+                merged[r["id"]] = twin
+            else:
+                kept.append(r)
+        groups[key] = kept
+    for (name, state), grp in groups.items():
+        if len(grp) < 2:
+            continue
+        for r in grp:
+            cands = [a for a in anchors.get(state, ()) if a["name"] != name]
+            if cands:
+                a = min(cands, key=lambda a: miles(r, a))
+                r["near"], r["near_mi"] = a["name"], round(miles(r, a))
+        seen = {}
+        for r in grp:
+            seen.setdefault(r.get("near"), []).append(r)
+        for same in seen.values():
+            if len(same) > 1:
+                for r in same:
+                    r["near_show_mi"] = True
+    return merged
 
 
 def _public_us(r: dict) -> dict:
     state = _US_STATES.get(r["state"], r["state"])
     name = r["name"]
     label = "Washington, D.C." if (r["state"] == "DC" and name == "Washington") else f"{name}, {state}"
-    return {"id": r["id"], "name": name, "label": label, "region": state, "country": "United States",
+    region = state
+    if r.get("near"):                     # another place has this exact name and state: say which one this is
+        near = f"near {r['near']}" + (f", {r['near_mi']} mi" if r.get("near_show_mi") else "")
+        label, region = f"{label} ({near})", f"{state}, {near}"
+    return {"id": r["id"], "name": name, "label": label, "region": region, "country": "United States",
             "cc": "US", "lat": r["lat"], "lon": r["lon"], "tz": r["tz"], "pop": r["pop"]}
 
 

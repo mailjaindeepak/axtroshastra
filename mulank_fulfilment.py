@@ -19,6 +19,7 @@ import whatsapp_sender
 
 logger = logging.getLogger("axtroshastra")
 READY, PENDING, FAILED = "ready", "pending", "failed"
+EMAIL_TRIES = 6                        # a /us/numerology report email is retried this many times (5 minutes apart)
 AWAITING = "awaiting_content"          # a pre-order whose report cannot be produced yet (content not approved and complete)
 
 
@@ -69,8 +70,8 @@ def render(rec: dict, today=None):
 
 def _email_us(conn, rid: str, rec: dict, state: dict) -> dict:
     """A /us/numerology buyer gets the report by email (WhatsApp is optional there): once, with the private link and
-    the PDF. India buyers are unchanged (WhatsApp only). A failed send never affects the report and is retried on the
-    next fulfilment run (the link page and the PDF route both run it)."""
+    the PDF. India buyers are unchanged (WhatsApp only). A failed send never affects the report: it is counted in
+    `em_tries` and retried by the USD recovery loop (mulank_recovery.unsent_us_emails), up to EMAIL_TRIES times."""
     import numerology_us
     if state.get("em") or not numerology_us.is_us(rec) or mp.is_demo_unlock(rec.get("payload")):
         return state
@@ -88,10 +89,10 @@ def _email_us(conn, rid: str, rec: dict, state: dict) -> dict:
                                    pdf_name="Axtroshastra-Numerology-Report.pdf")
     except Exception as e:
         logger.error("[mulank] email delivery failed: %s", e.__class__.__name__)
-        return state
+        sent = False
     if not sent:
         logger.error("[mulank] email delivery not accepted for a US report")
-        return state
+        return _record(conn, rid, READY, em_tries=int(state.get("em_tries") or 0) + 1)
     return _record(conn, rid, READY, em=_now())
 
 
