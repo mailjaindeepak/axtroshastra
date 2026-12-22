@@ -2013,6 +2013,14 @@ def create_kundli(inp: KundliIn, request: Request, background_tasks: BackgroundT
     if inp.product == "career_growth" and report["meta"]["lang"] == "hi":
         import career_growth_hi
         report["teaser"] = career_growth_hi.translate_teaser(report["teaser"])
+    if inp.product == "marriage" and report["meta"]["lang"] == "hi":
+        # Additive Devanagari twins (moon_sign_hi, personality_hi, …) for the Hindi
+        # preview cards; the English fields stay as they are for every other reader.
+        try:
+            import shaadi_hi
+            report["teaser"].update(shaadi_hi.teaser_hi_twins(report["teaser"]))
+        except Exception as e:
+            logger.error("[shaadi_hi] teaser twins failed: %s", e)
     # Note: blueprint's teaser is deliberately NOT translated server-side —
     # pages/jeevan.hi.html already translates it client-side (TV_SIGN_HI,
     # TV_PLANET_HI, tvDashaHi, etc.), tested and working. Adding a second,

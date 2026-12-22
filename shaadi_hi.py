@@ -1065,3 +1065,68 @@ _HEAD_HI = (
     "--disp:'Mukta','Noto Sans Devanagari',system-ui,sans-serif}"
     "#axlang{display:none!important}</style>"
 )
+
+
+# ---------------------------------------------------------------- teaser twins
+# The pre-payment marriage teaser (engine.compute_report()["teaser"]) is built in
+# English. A /hi/* funnel (pages/marriage-v2.hi.html) draws the same preview cards,
+# so /api/kundli adds these Devanagari "_hi" twins next to the English fields —
+# every value is a lookup in the dictionaries above (and blueprint's authored
+# LAGNA_PERSONA_HI), never new prose. Anything that does not resolve comes back
+# as "" so the page leaves it blank instead of showing English.
+_PAST_LABEL_HI = {"quiet": "शांत", "mild": "हल्का", "active": "सक्रिय"}
+
+
+def _hi_or_blank(s):
+    if not s:
+        return ""
+    out = _resolve(str(s))
+    if out is None:
+        out = _months_line(str(s))
+    if out:   # a few rule lines keep the dasha abbreviations; spell them as the others do
+        out = re.sub(r"\bAD\b", "अंतर्दशा", re.sub(r"\bMD\b", "महादशा", out))
+    return out if out and not _ASCII_LETTER.search(out) else ""
+
+
+def _persona_hi(line):
+    try:
+        from engine import _LAGNA_PERSONA
+        from blueprint_hi_report import LAGNA_PERSONA_HI
+        return LAGNA_PERSONA_HI[_LAGNA_PERSONA.index(line)]
+    except Exception:
+        return _hi_or_blank(line)
+
+
+def teaser_hi_twins(t):
+    """Devanagari twins for the marriage teaser fields the preview shows."""
+    t = t or {}
+    planets = ((t.get("chart") or {}).get("planets")) or {}
+    pers = t.get("personality") or {}
+    prt = t.get("partner") or {}
+    past = t.get("past_summary") or {}
+    return {
+        "moon_sign_hi": TOK.get(t.get("moon_sign_en") or "", ""),
+        "lagna_sign_hi": TOK.get(t.get("lagna_sign_en") or "", ""),
+        "sun_sign_hi": TOK.get((planets.get("Sun") or {}).get("sign_en") or "", ""),
+        "planets_hi": {p: {"name": TOK.get(p, ""), "sign": TOK.get(v.get("sign_en") or "", "")}
+                       for p, v in planets.items()},
+        "current_dasha_hi": _hi_or_blank(t.get("current_dasha")),
+        "dasha_till_hi": _hi_or_blank(t.get("dasha_till")),
+        "personality_hi": {
+            "sun_line": _persona_hi(pers.get("sun_line")),
+            "lagna_line": _persona_hi(pers.get("lagna_line")),
+            "moon_line": _persona_hi(pers.get("moon_line")),
+            "venus_style": _hi_or_blank(pers.get("venus_style")),
+        },
+        "partner_hi": {
+            "nature": _hi_or_blank(prt.get("nature")),
+            "nature_short": _hi_or_blank(prt.get("nature_short")),
+            "dk_desc": _hi_or_blank(prt.get("dk_desc")),
+            "meeting": _hi_or_blank(prt.get("meeting")),
+        },
+        "past_summary_hi": {"periods": [
+            {"from": _hi_or_blank(p.get("from")), "to": _hi_or_blank(p.get("to")),
+             "label": _PAST_LABEL_HI.get(p.get("label"), ""),
+             "why": [_hi_or_blank(w) for w in (p.get("why") or [])]}
+            for p in (past.get("periods") or [])]},
+    }
