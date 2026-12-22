@@ -631,8 +631,8 @@ fbq('track', 'PageView');
     evId().then(function(id){
       try{
         if(kind==='lead'){ if(window.fbq) fbq('track','Lead',{},{eventID:id}); if(window.gtag) gtag('event','generate_lead',{method:'numerology_preview'}); }
-        if(kind==='checkout'){ if(window.fbq) fbq('track','InitiateCheckout',{},{eventID:id}); if(window.gtag) gtag('event','begin_checkout',{currency:'USD',value:49}); }
-        if(kind==='purchase'){ if(window.fbq) fbq('track','Purchase',{value:49,currency:'USD'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'USD',value:49}); if(window.oaiq) oaiq('measure','order_created',{type:'contents'}); }
+        if(kind==='checkout'){ if(window.fbq) fbq('track','InitiateCheckout',{},{eventID:id}); if(window.gtag) gtag('event','begin_checkout',{currency:'USD',value:29.99}); }
+        if(kind==='purchase'){ if(window.fbq) fbq('track','Purchase',{value:29.99,currency:'USD'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'USD',value:29.99}); if(window.oaiq) oaiq('measure','order_created',{type:'contents'}); }
       }catch(e){}
     });
   }

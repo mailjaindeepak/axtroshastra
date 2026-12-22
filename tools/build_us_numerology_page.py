@@ -222,9 +222,9 @@ rep("if(first) first.focus();\n    return ok?{name:name,dob:dob.iso,phone:ph}:nu
     "    return ok?{name:name,dob:dob.iso,email:em}:null;")
 rep("Working out your Mulank, Bhagyank and Namank\\u2026", "Working out your Birthday, Life Path and Name Numbers\\u2026")
 # whatever the India price is today (it changes), the US events carry the US price
-rep_re(r"gtag\('event','begin_checkout',\{currency:'INR',value:\d+\}\);", "gtag('event','begin_checkout',{currency:'USD',value:49});")
+rep_re(r"gtag\('event','begin_checkout',\{currency:'INR',value:\d+\}\);", "gtag('event','begin_checkout',{currency:'USD',value:29.99});")
 rep_re(r"fbq\('track','Purchase',\{value:\d+,currency:'INR'\},\{eventID:id\}\); if\(window\.gtag\) gtag\('event','purchase',\{transaction_id:id,currency:'INR',value:\d+\}\);",
-       "fbq('track','Purchase',{value:49,currency:'USD'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'USD',value:49});")
+       "fbq('track','Purchase',{value:29.99,currency:'USD'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'USD',value:29.99});")
 rep("prefill:(PHONE?{contact:PHONE}:{})", "prefill:(EMAIL?{email:EMAIL}:{})")
 rep("lastFocus=null, PHONE=null;", "lastFocus=null, EMAIL=null;\n"
     "  /* funnel events without personal data: names, emails, phones and birth dates are never sent */\n"

@@ -5,7 +5,7 @@ and print rupee prices. They are NOT changed for the US: like the Hindi *_hi.loc
 AFTER rendering on a US report's pages and swaps each India price string for the US one. tests/test_us_numerology.py
 renders every page a US buyer sees and fails if a rupee sign survives, so a new India price string cannot slip through.
 
-Decisions (owner, 21 Dec 2026; docs/usd-pages-plan.md): $49, with $99 struck through; email required, WhatsApp
+Decisions (owner, 21 Dec 2026; docs/usd-pages-plan.md; price 22 Dec 2026): $29.99, with $49 struck through; email required, WhatsApp
 optional (any country); English only; canonical /en/numerology; not in the sitemap; not on the homepage.
 """
 import re
@@ -37,7 +37,7 @@ def list_price() -> int:
 
 
 def usd(cents: int) -> str:
-    """'$49', '$99', '$49.90': whole dollars without cents, like the India pages print '₹999'."""
+    """'$49', '$29.99': whole dollars without cents, like the India pages print '₹999'."""
     d, c = divmod(int(cents), 100)
     return f"${d:,}" + (f".{c:02d}" if c else "")
 

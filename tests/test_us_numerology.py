@@ -1,4 +1,4 @@
-"""/us/numerology: $49 (struck $99) on the international Razorpay account, email required, WhatsApp optional.
+"""/us/numerology: $29.99 (struck $49) on the international Razorpay account, email required, WhatsApp optional.
 
 Two parts. The first needs no database: the US form rules, the US pass over every rendered numerology page (no rupee
 sign may survive), the page source, and the route switch. The second drives the real routes against the test MySQL:
@@ -35,9 +35,9 @@ def _src(name):
 
 # ================================================================== no database
 def test_price_and_formatting():
-    assert numerology_us.price() == 4900 and numerology_us.list_price() == 9900
-    assert numerology_us.usd(4900) == "$49" and numerology_us.usd(9900) == "$99" and numerology_us.usd(4990) == "$49.90"
-    assert mp.price_of({"payload": {"meta": {"market": "us"}}}) == (4900, "USD")
+    assert numerology_us.price() == 2999 and numerology_us.list_price() == 4900
+    assert numerology_us.usd(4900) == "$49" and numerology_us.usd(2999) == "$29.99" and numerology_us.usd(4990) == "$49.90"
+    assert mp.price_of({"payload": {"meta": {"market": "us"}}}) == (2999, "USD")
     assert mp.price_of({"payload": {"meta": {}}}) == (mp.MULANK_PRICE_PAISE, "INR")       # India unchanged
 
 
@@ -75,7 +75,7 @@ def test_every_rendered_page_a_us_buyer_sees_is_in_dollars():
     assert "₹" in pv["html"]                                   # the India render really does carry rupee prices...
     us_doc = numerology_us.localize(pv["html"])
     _no_rupee(us_doc, "preview")                               # ...and the US pass removes every one
-    assert "$49" in us_doc and "$99" in us_doc and "$50" in us_doc
+    assert "$29.99" in us_doc and "$49" in us_doc and "$19.01" in us_doc
     _no_rupee(numerology_us.localize(numerology_viewer.render_viewer(pv["html"], "rid_us_test", True)), "preview viewer")
     teaser = numerology_teaser.render(numerology.compute_numerology_blueprint(d, m, y, name), name, True)
     _no_rupee(json.dumps(numerology_us.localize(teaser), ensure_ascii=False), "teaser")
@@ -84,7 +84,7 @@ def test_every_rendered_page_a_us_buyer_sees_is_in_dollars():
                  numerology_landing.price_block()):
         _no_rupee(numerology_us.localize(part), "landing")
     offer = numerology_us.offer()["offer"]
-    assert offer["price"] == "$49" and offer["list_price"] == "$99" and "₹" not in offer["cta"]
+    assert offer["price"] == "$29.99" and offer["list_price"] == "$49" and "₹" not in offer["cta"]
 
 
 def test_landing_links_go_to_the_us_page_but_report_links_stay():
@@ -100,7 +100,7 @@ def test_us_page_source():
     assert 'id="f-email"' in s and 'type="email"' in s
     assert 'id="f-phone"' not in s and 'id="f-cc"' not in s      # no WhatsApp field on the US form (owner, 2026-12-22)
     assert "variant:'/us/numerology'" in s and "SK='mk_rid_us'" in s
-    assert "currency:'USD',value:49" in s and "value:49,currency:'USD'" in s
+    assert "currency:'USD',value:29.99" in s and "value:29.99,currency:'USD'" in s
     for bad in ("₹", "INR", "+91'", "Indian mobile", "revsTrack", "average rating", "Loved across India"):
         assert bad not in s, bad
 
@@ -424,14 +424,14 @@ def _hook(client, path, secret, ent):
     return client.post(path, content=body, headers={"X-Razorpay-Signature": sig})
 
 
-def _ent(rid, oid, pid, amount=4900, currency="USD", status="captured"):
+def _ent(rid, oid, pid, amount=2999, currency="USD", status="captured"):
     return {"id": pid, "order_id": oid, "amount": amount, "currency": currency, "status": status,
             "method": "card", "email": "x@us-numerology.example", "notes": {"report_id": rid}}
 
 
 def test_us_create_stores_market_email_and_an_email_only_account(client):
     d = _create_us(client, 1)
-    assert d["offer"]["price"] == "$49" and d["offer"]["list_price"] == "$99"
+    assert d["offer"]["price"] == "$29.99" and d["offer"]["list_price"] == "$49"
     rec = _rec(d["report_id"])
     meta = rec["payload"]["meta"]
     assert meta["market"] == "us" and meta["variant"] == "/us/numerology" and meta["_email"] == "buyer1@us-numerology.example"
@@ -477,9 +477,9 @@ def test_us_order_is_49_usd_on_the_international_account(client, accts):
     rid = _create_us(client, 3)["report_id"]
     o = client.post("/api/mulank/order", json={"report_id": rid})
     assert o.status_code == 200, o.text
-    assert (o.json()["amount"], o.json()["currency"], o.json()["key_id"]) == (4900, "USD", "rzp_test_intl_num")
+    assert (o.json()["amount"], o.json()["currency"], o.json()["key_id"]) == (2999, "USD", "rzp_test_intl_num")
     assert ic.order.created and not nc.order.created
-    assert _pay_row(rid) == (4900, "USD", "created")
+    assert _pay_row(rid) == (2999, "USD", "created")
 
 
 def test_us_order_without_international_keys_is_503(client, monkeypatch):
@@ -492,10 +492,10 @@ def test_intl_webhook_settles_a_us_numerology_payment(client, accts, no_fulfil):
     rid = _create_us(client, 5)["report_id"]
     oid = client.post("/api/mulank/order", json={"report_id": rid}).json()["razorpay_order_id"]
     assert _hook(client, "/api/mulank/webhook/intl", INTL_WH, _ent(rid, oid, "pay_num_us_5")).status_code == 200
-    assert _rec(rid)["paid"] and _pay_row(rid) == (4900, "USD", "captured") and no_fulfil == [rid]
+    assert _rec(rid)["paid"] and _pay_row(rid) == (2999, "USD", "captured") and no_fulfil == [rid]
 
 
-@pytest.mark.parametrize("amount,currency", [(999, "USD"), (99900, "INR"), (4900, "INR")])
+@pytest.mark.parametrize("amount,currency", [(999, "USD"), (4900, "USD"), (99900, "INR"), (2999, "INR")])
 def test_intl_webhook_refuses_anything_but_exactly_49_usd(client, accts, no_fulfil, amount, currency):
     rid = _create_us(client, f"6{amount}{currency}")["report_id"]
     oid = client.post("/api/mulank/order", json={"report_id": rid}).json()["razorpay_order_id"]
@@ -614,7 +614,7 @@ def test_us_report_pages_show_dollars(client):
     for url in (f"/en/numerology/preview/{rid}", f"/en/numerology/preview/{rid}?fragment=1", f"/api/mulank/state/{rid}"):
         t = client.get(url).text
         assert "₹" not in t and "\\u20b9" not in t, url
-    assert "$49" in client.get(f"/en/numerology/preview/{rid}").text
+    assert "$29.99" in client.get(f"/en/numerology/preview/{rid}").text
 
 
 def test_india_numerology_is_unchanged(client, accts):

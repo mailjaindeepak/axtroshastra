@@ -1,7 +1,7 @@
 """/us/life-blueprint: the USD Life Blueprint landing (docs/usd-pages-plan.md).
 
 Owner decisions (18 Dec 2026): English only, canonical to /en/life-blueprint, not in the sitemap,
-$99 struck / $49.90 price, email required + WhatsApp optional. The route stays dark (404) until
+$49 struck / $29.99 price, email required + WhatsApp optional. The route stays dark (404) until
 US_PAGES_ENABLED=1, because /api/order still creates INR orders on the India account."""
 import json
 import os
@@ -25,8 +25,8 @@ def test_us_page_served_when_enabled(client, monkeypatch):
     # generate_lead as 1 INR; that is shared tracking code, handled with the server-side currency work.)
     with open(os.path.join(os.path.dirname(__file__), "..", "pages", "us-life-blueprint.html"), encoding="utf-8") as fh:
         assert "INR" not in fh.read()
-    assert "<s>$99</s> $49.90" in html
-    assert "currency:'USD',value:49.90" in html            # begin_checkout + purchase
+    assert "<s>$49</s> $29.99" in html
+    assert "currency:'USD',value:29.99" in html            # begin_checkout + purchase
     assert 'id="f-email"' in html and 'id="f-whatsapp"' in html
     assert 'id="axConsent"' in html                        # served through the normal injection chain
     assert 'class="ps-explore"' not in html and 'class="explore"' not in html
@@ -44,4 +44,4 @@ def test_us_teaser_copy_has_no_rupee_and_no_quotes():
     data = json.loads(raw)
     assert "₹" not in raw
     assert data["proof"]["reviews"] == []
-    assert "$49.90" in data["cta"]["sticky"]
+    assert "$29.99" in data["cta"]["sticky"]
