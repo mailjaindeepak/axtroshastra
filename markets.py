@@ -26,13 +26,13 @@ INDIA_ACCOUNT, INTL_ACCOUNT = "in", "intl"
 
 # USD prices in cents, by product. A product missing here cannot be sold on a /us/ page.
 USD_PRICES = {
-    "blueprint": 4990,            # $49.90 (struck $99 on the page), owner 18 Dec 2026
-    "numerology_mulank": 4900,    # $49 (struck $99 on the page), owner 21 Dec 2026; /us/numerology (numerology_us.py)
+    "blueprint": 2999,            # $29.99 (struck $49 on the page), owner 22 Dec 2026 (was $49.90 / $99)
+    "numerology_mulank": 2999,    # $29.99 (struck $49 on the page), owner 22 Dec 2026 (was $49 / $99); /us/numerology (numerology_us.py)
 }
 # The struck-through regular price shown next to the USD price (owner's figures). Never charged.
 USD_LIST_PRICES = {
-    "blueprint": 9900,
-    "numerology_mulank": 9900,
+    "blueprint": 4900,
+    "numerology_mulank": 4900,
 }
 
 _ENV = {
@@ -73,7 +73,7 @@ def creds(account) -> tuple[str, str, str]:
 
 
 def format_amount(minor, currency) -> str:
-    """'$49.90' for USD; '999' for INR (the India WhatsApp template already prints the ₹)."""
+    """'$29.99' for USD; '999' for INR (the India WhatsApp template already prints the ₹)."""
     minor = int(minor or 0)
     if (currency or "").upper() == "USD":
         return f"${minor // 100}.{minor % 100:02d}"

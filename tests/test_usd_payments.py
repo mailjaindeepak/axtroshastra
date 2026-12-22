@@ -103,7 +103,7 @@ def _payment_row(rid):
         conn.close()
 
 
-def _webhook(client, path, secret, rid, pid, *, order_id, amount=4990, currency="USD", status="captured"):
+def _webhook(client, path, secret, rid, pid, *, order_id, amount=2999, currency="USD", status="captured"):
     ent = {"id": pid, "contact": "+14155550000", "email": "alex@example.com", "notes": {"report_id": rid},
            "order_id": order_id, "amount": amount, "currency": currency, "status": status, "method": "card"}
     body = json.dumps({"event": "payment.captured", "payload": {"payment": {"entity": ent}}}).encode()
@@ -150,11 +150,11 @@ def test_us_order_is_usd_on_the_international_account(client, intl):
     ic, nc = intl
     rid = _us_report(client, "+1 4155550104")
     o = _order(client, rid)
-    assert o["currency"] == "USD" and o["amount"] == 4990 and o["key_id"] == INTL_KEY
-    assert ic.created and ic.created[-1]["currency"] == "USD" and ic.created[-1]["amount"] == 4990
+    assert o["currency"] == "USD" and o["amount"] == 2999 and o["key_id"] == INTL_KEY
+    assert ic.created and ic.created[-1]["currency"] == "USD" and ic.created[-1]["amount"] == 2999
     assert not nc.created                                   # nothing on the India account
     amt, cur, status, _ = _payment_row(rid)
-    assert (amt, cur, status) == (4990, "USD", "created")
+    assert (amt, cur, status) == (2999, "USD", "created")
 
 
 def test_us_order_without_international_keys_is_503(client, monkeypatch):
@@ -181,7 +181,7 @@ def test_intl_webhook_settles_a_us_payment(client, intl):
     r = _webhook(client, "/api/webhook/intl", INTL_WH, rid, "pay_us_ok_107", order_id=oid)
     assert r.status_code == 200
     assert _status(rid) == "paid"
-    assert _payment_row(rid)[:3] == (4990, "USD", "captured")
+    assert _payment_row(rid)[:3] == (2999, "USD", "captured")
 
 
 def test_intl_webhook_rejects_a_wrong_amount(client, intl):
@@ -239,12 +239,12 @@ def test_verify_settles_a_us_payment_with_the_international_secret(client, intl)
     ic, _ = intl
     rid = _us_report(client, "+1 4155550113")
     oid = _order(client, rid)["razorpay_order_id"]
-    ic.payment.ents["pay_us_v_113"] = {"id": "pay_us_v_113", "status": "captured", "amount": 4990,
+    ic.payment.ents["pay_us_v_113"] = {"id": "pay_us_v_113", "status": "captured", "amount": 2999,
                                        "currency": "USD", "order_id": oid, "email": "alex@example.com"}
     r = _verify(client, oid, "pay_us_v_113", INTL_SECRET)
     assert r.status_code == 200, r.text
     assert _status(rid) == "paid"
-    assert _payment_row(rid)[:3] == (4990, "USD", "captured")
+    assert _payment_row(rid)[:3] == (2999, "USD", "captured")
 
 
 def test_verify_rejects_a_us_order_signed_with_the_india_secret(client, intl):
@@ -258,7 +258,7 @@ def test_verify_holds_a_us_payment_that_is_not_captured_yet(client, intl):
     ic, _ = intl
     rid = _us_report(client, "+1 4155550115")
     oid = _order(client, rid)["razorpay_order_id"]
-    ic.payment.ents["pay_us_v_115"] = {"id": "pay_us_v_115", "status": "authorized", "amount": 4990,
+    ic.payment.ents["pay_us_v_115"] = {"id": "pay_us_v_115", "status": "authorized", "amount": 2999,
                                        "currency": "USD", "order_id": oid}
     r = _verify(client, oid, "pay_us_v_115", INTL_SECRET)
     assert r.json() == {"ok": False, "status": "pending"}
@@ -271,7 +271,7 @@ def test_reconcile_recovers_a_us_payment_from_the_international_account(client, 
     monkeypatch.setattr(api, "_deliver_paid_report", lambda *a, **k: None)
     rid = _us_report(client, "+1 4155550116")
     oid = _order(client, rid)["razorpay_order_id"]
-    ic.order.log_payments[oid] = [{"id": "pay_us_rc_116", "status": "captured", "amount": 4990, "currency": "USD",
+    ic.order.log_payments[oid] = [{"id": "pay_us_rc_116", "status": "captured", "amount": 2999, "currency": "USD",
                                    "contact": "+14155550116", "email": "alex@example.com"}]
     asked_india = []
     nc.order.payments = lambda order_id: asked_india.append(order_id) or {"items": []}
@@ -297,7 +297,7 @@ def test_refund_of_a_usd_payment_goes_to_the_international_account(client, intl)
     oid = _order(client, rid)["razorpay_order_id"]
     _webhook(client, "/api/webhook/intl", INTL_WH, rid, "pay_us_rf_118", order_id=oid)
     calls = []
-    ic.payment.refund = lambda pid, data: calls.append(("intl", pid)) or {"status": "processed", "amount": 4990}
+    ic.payment.refund = lambda pid, data: calls.append(("intl", pid)) or {"status": "processed", "amount": 2999}
     nc.payment.refund = lambda pid, data: calls.append(("india", pid)) or {"status": "processed"}
     payments.refund("pay_us_rf_118")
     assert calls == [("intl", "pay_us_rf_118")]
@@ -305,16 +305,16 @@ def test_refund_of_a_usd_payment_goes_to_the_international_account(client, intl)
 
 def test_tracking_value_is_usd_for_a_us_report():
     rec = {"product": "blueprint", "payload": {"product": "blueprint", "meta": {"market": "us"}}}
-    assert api._tracking_price(rec) == (49.90, "USD")
+    assert api._tracking_price(rec) == (29.99, "USD")
     rec_in = {"product": "blueprint", "payload": {"product": "blueprint", "meta": {"variant": "/en/life-blueprint"}}}
     assert api._tracking_price(rec_in) == (999.0, "INR")
 
 
 def test_whatsapp_amount_and_template_for_usd(monkeypatch):
-    assert api._wa_params("r", "Alex", "v", "p", paid=(4990, "USD"))[1] == "$49.90"
+    assert api._wa_params("r", "Alex", "v", "p", paid=(2999, "USD"))[1] == "$29.99"
     assert api._wa_params("r", "Asha", "v", "p", paid=(99900, "INR"))[1] == "999"
     monkeypatch.setattr(api, "PUBLIC_BASE_URL", "https://example.test")
-    monkeypatch.setattr(api, "_paid_amount", lambda rid: (4990, "USD"))
+    monkeypatch.setattr(api, "_paid_amount", lambda rid: (2999, "USD"))
     sent = []
     monkeypatch.setattr(whatsapp_sender, "send_whatsapp", lambda to, **kw: sent.append(kw) or False)
     monkeypatch.delenv("AISENSY_CAMPAIGN_INTL", raising=False)
@@ -322,10 +322,10 @@ def test_whatsapp_amount_and_template_for_usd(monkeypatch):
     assert sent == []                                       # no USD template yet: never the ₹ one
     monkeypatch.setenv("AISENSY_CAMPAIGN_INTL", "report_message_intl")
     api.send_whatsapp_report("+14155550119", "rid_us", "Alex", "blueprint")
-    assert sent and sent[-1]["campaign"] == "report_message_intl" and sent[-1]["params"][1] == "$49.90"
+    assert sent and sent[-1]["campaign"] == "report_message_intl" and sent[-1]["params"][1] == "$29.99"
 
 
 def test_format_amount():
-    assert markets.format_amount(4990, "USD") == "$49.90"
+    assert markets.format_amount(2999, "USD") == "$29.99"
     assert markets.format_amount(5000, "usd") == "$50.00"
     assert markets.format_amount(99900, "INR") == "999"

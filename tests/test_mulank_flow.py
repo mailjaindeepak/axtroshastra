@@ -354,7 +354,7 @@ def test_landing_page_has_the_four_fields_and_separate_consents(client):
     assert r.status_code == 200
     h = r.text
     for needle in ('id="f-name"', 'id="f-dd"', 'id="f-mm"', 'id="f-yy"', 'id="f-phone"', "+91",
-                   'id="mkModal"', 'id="mkFrame"',
+                   'id="mkFrame"',
                    'id="f-consent"', 'href="/privacy"', 'href="/terms"', "Get my Numerology Report"):
         assert needle in h, needle
     assert re.search(r'id="f-consent"[^>]*checked', h) is None and 'id="f-marketing"' not in h

@@ -602,7 +602,7 @@ def mulank_landing():
 
 @router.get("/us/numerology", include_in_schema=False)
 def mulank_landing_us():
-    """The US page (numerology_us.py): $49 on the international account, email required, WhatsApp optional.
+    """The US page (numerology_us.py): $29.99 on the international account, email required, WhatsApp optional.
     Dark (404) unless US_PAGES_ENABLED=1, like /us/life-blueprint. Canonical is /en/numerology; not in the sitemap."""
     import api
     if os.getenv("US_PAGES_ENABLED", "") != "1":
@@ -613,7 +613,7 @@ def mulank_landing_us():
         return resp
     state = "sale" if mulank_content.sale_open() else "off"            # no pre-orders on the US page
     body = body.replace("<!--MK_NOTICE-->", numerology_us.localize(numerology_landing.hero_offer(state, {})), 1)
-    body = body.replace("<!--MK_BTNNOTE-->", numerology_us.localize(numerology_landing.btn_note(state)), 1)
+    body = body.replace("<!--MK_BTNNOTE-->", numerology_us.btn_note(state), 1)
     body = body.replace("<!--MK_COMPARE-->", numerology_us.localize(numerology_landing.compare_section(state, {})), 1)
     return HTMLResponse(body)
 

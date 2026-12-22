@@ -1,4 +1,4 @@
-"""/us/numerology: $49 (struck $99) on the international Razorpay account, email required, WhatsApp optional.
+"""/us/numerology: $29.99 (struck $49) on the international Razorpay account, email required, WhatsApp optional.
 
 Two parts. The first needs no database: the US form rules, the US pass over every rendered numerology page (no rupee
 sign may survive), the page source, and the route switch. The second drives the real routes against the test MySQL:
@@ -35,9 +35,9 @@ def _src(name):
 
 # ================================================================== no database
 def test_price_and_formatting():
-    assert numerology_us.price() == 4900 and numerology_us.list_price() == 9900
-    assert numerology_us.usd(4900) == "$49" and numerology_us.usd(9900) == "$99" and numerology_us.usd(4990) == "$49.90"
-    assert mp.price_of({"payload": {"meta": {"market": "us"}}}) == (4900, "USD")
+    assert numerology_us.price() == 2999 and numerology_us.list_price() == 4900
+    assert numerology_us.usd(4900) == "$49" and numerology_us.usd(2999) == "$29.99" and numerology_us.usd(4990) == "$49.90"
+    assert mp.price_of({"payload": {"meta": {"market": "us"}}}) == (2999, "USD")
     assert mp.price_of({"payload": {"meta": {}}}) == (mp.MULANK_PRICE_PAISE, "INR")       # India unchanged
 
 
@@ -75,7 +75,7 @@ def test_every_rendered_page_a_us_buyer_sees_is_in_dollars():
     assert "₹" in pv["html"]                                   # the India render really does carry rupee prices...
     us_doc = numerology_us.localize(pv["html"])
     _no_rupee(us_doc, "preview")                               # ...and the US pass removes every one
-    assert "$49" in us_doc and "$99" in us_doc and "$50" in us_doc
+    assert "$29.99" in us_doc and "$49" in us_doc and "$19.01" in us_doc
     _no_rupee(numerology_us.localize(numerology_viewer.render_viewer(pv["html"], "rid_us_test", True)), "preview viewer")
     teaser = numerology_teaser.render(numerology.compute_numerology_blueprint(d, m, y, name), name, True)
     _no_rupee(json.dumps(numerology_us.localize(teaser), ensure_ascii=False), "teaser")
@@ -84,7 +84,7 @@ def test_every_rendered_page_a_us_buyer_sees_is_in_dollars():
                  numerology_landing.price_block()):
         _no_rupee(numerology_us.localize(part), "landing")
     offer = numerology_us.offer()["offer"]
-    assert offer["price"] == "$49" and offer["list_price"] == "$99" and "₹" not in offer["cta"]
+    assert offer["price"] == "$29.99" and offer["list_price"] == "$49" and "₹" not in offer["cta"]
 
 
 def test_landing_links_go_to_the_us_page_but_report_links_stay():
@@ -98,10 +98,9 @@ def test_us_page_source():
     assert "hreflang" not in s and 'content="https://www.axtroshastra.com/us/numerology"' in s
     assert 'name="robots"' not in s                            # canonical only (owner), not noindex
     assert 'id="f-email"' in s and 'type="email"' in s
-    phone = re.search(r'<input id="f-phone"[^>]*>', s).group(0)
-    assert "required" not in phone                             # WhatsApp optional
+    assert 'id="f-phone"' not in s and 'id="f-cc"' not in s      # no WhatsApp field on the US form (owner, 2026-12-22)
     assert "variant:'/us/numerology'" in s and "SK='mk_rid_us'" in s
-    assert "currency:'USD',value:49" in s and "value:49,currency:'USD'" in s
+    assert "currency:'USD',value:29.99" in s and "value:29.99,currency:'USD'" in s
     for bad in ("₹", "INR", "+91'", "Indian mobile", "revsTrack", "average rating", "Loved across India"):
         assert bad not in s, bad
 
@@ -119,12 +118,11 @@ def test_intl_phone_parts_keeps_the_country_code_as_typed():
 
 def test_us_pages_send_the_country_code_apart():
     assert "return '+' + c + ' ' + n;" in _src("us-life-blueprint.html")
-    assert "return '+'+c+' '+n;" in _src("us-numerology.html")
 
 
 def test_country_code_is_never_pre_filled():
     """Audit round 2: a pre-filled "1" turned an Indian mobile left at the default into a stranger's US number."""
-    for page in ("us-life-blueprint.html", "us-numerology.html"):
+    for page in ("us-life-blueprint.html",):
         box = re.search(r'<input id="f-cc"[^>]*>', _src(page)).group(0)
         assert 'value=""' in box and 'placeholder="1"' in box, page
     for bad in ("+091 9876543210", "+0 4155550123"):
@@ -176,7 +174,7 @@ def test_country_code_typed_twice_is_an_error():
             markets.intl_phone_parts(bad)
     assert markets.intl_phone_parts("+7 7012345678") == ("+7", "7012345678")     # Kazakhstan: starts with its code
     assert markets.intl_phone_parts("+91 98765 43210") == ("+91", "9876543210")
-    for page in ("us-life-blueprint.html", "us-numerology.html"):
+    for page in ("us-life-blueprint.html",):          # /us/numerology has no phone field any more (owner, 2026-12-22)
         src = _src(page).replace(" ", "")
         assert "c==='1'&&!/^[2-9]\\d{9}$/" in src and "indexOf('+')" in src, page
 
@@ -219,6 +217,111 @@ def test_win_back_reminders_never_reach_us_buyers():
     assert numerology_us.CONSENT_V not in winback.CONSENT_VERSIONS
     assert not any(v.startswith("/us/") for _, v in winback.LINKS)
     assert "consent_v:'%s'" % numerology_us.CONSENT_V in _src("us-numerology.html")
+
+
+# ------------------------------------------------------------------ US wording (owner brief, 2026-12-22)
+def test_us_names_match_what_numerology_py_calculates():
+    """Birthday Number = birth day reduced; Life Path Number = day+month+year digit sums reduced, no master numbers;
+    Name Number = Chaldean letters of the full name reduced. Relabelled, never recalculated."""
+    r = numerology.compute_mulank(14, 3, 1991)
+    assert r["mulank"]["number"] == 5                           # 14 -> 1 + 4
+    assert r["bhagyank"]["number"] == 1                         # 1+4 + 3 + 1+9+9+1 = 28 -> 10 -> 1
+    mp_ = numerology.compute_mulank(9, 1, 1990)["bhagyank"]     # 9 + 1 + 1+9+9+0 = 29 -> 11 -> 2: no master number
+    assert mp_["working"] == [29, 11, 2] and mp_["number"] == 2      # (the US FAQ says 11 and 22 show as 2 and 4)
+    assert numerology.compute_namank("Sarah Miller")["number"] == numerology.compute_namank("SARAH MILLER")["number"]
+    names = dict(numerology_us.TERMS)
+    assert names["Mulank"] == "Birthday Number" and names["Bhagyank"] == "Life Path Number" and names["Namank"] == "Name Number"
+
+
+def test_the_us_preview_and_report_use_us_names_spelling_and_dates():
+    """What a US buyer sees: the on-page preview (numerology_teaser), the preview PDF (numerology_preview) and the paid
+    report (blueprint_report, product numerology_blueprint), each through numerology_us.localize."""
+    import datetime
+    import blueprint_report
+    docs = {}
+    for d, m, y, name in ((14, 3, 1991, "Sarah Miller"), (3, 7, 1990, "Kim"), (8, 1, 1980, "Theo Brown"), (13, 6, 1993, "Zoe Quinn")):
+        docs[f"teaser {d}"] = json.dumps(numerology_teaser.render(numerology.compute_numerology_blueprint(d, m, y, name), name, True))
+        docs[f"preview {d}"] = numerology_preview.build_preview(d, m, y, name)["html"]
+        docs[f"report {d}"] = blueprint_report.build_report(d, m, y, name, today=datetime.date(2026, 11, 13))["html"]
+    for label, doc in docs.items():
+        assert "Mulank" in doc, label                           # the India render is unchanged...
+        us = numerology_us.localize(doc)                        # ...and the US pass fixes it
+        text = re.sub(r"<style.*?</style>|<script.*?</script>|<[^>]+>", " ", us, flags=re.S)
+        for bad in ("Mulank", "Bhagyank", "Namank", "Kundli", "Jyotish", "personalised", "colour", "favour", "centre",
+                    "organisation", "stabilise", "channelling", "Sceptre", "recognised", "date of birth",
+                    "Name Number (Name Number)", "Number Numerology Report"):
+            assert bad not in text, (label, bad)
+        assert "Life Path Number" in text and "Birthday Number" in text, label
+        assert not re.search(r"\b\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)\b", text), label
+        assert not re.search(r"\b\d{2}·\d{2}·\d{4}\b", text), label     # 14·03·1991 is day-first: shown as March 14, 1991
+    assert "March 14, 1991" in numerology_us.localize(docs["teaser 14"])
+    assert json.loads(numerology_us.localize(docs["teaser 14"]))   # still valid JSON
+
+
+def test_us_landing_wording():
+    s = _src("us-numerology.html")
+    assert "<h1>Discover your <em>Life Path and Birthday Number</em></h1>" in s
+    assert ("Explore your core numbers and Personal Year cycle in a personalized numerology preview, "
+            "based on your name and birth date.") in s
+    assert "Used to calculate your Name Number." in s
+    assert "Your preview opens right here. We'll email your full report link if you buy." in s
+    assert 'id="heroSampleBtn"' in s and "View a sample report" in s
+    assert s.count("Get My Free Preview") == 5 and "Get my Numerology Report" not in s
+    assert "Download My Full Report" in s                       # payment/download buttons keep their wording
+    for bad in ("Mulank", "Bhagyank", "Namank", "WhatsApp number", "personalised", "date of birth", "marketing_optin:true"):
+        assert bad not in s, bad
+    assert numerology_us.btn_note("sale") == "No credit card required. A paid complete report is available separately."
+    assert "paid" not in numerology_us.btn_note("off")
+    import numerology_landing
+    assert numerology_landing.btn_note("sale") == "Free to view. Nothing is charged to see your preview."   # India unchanged
+
+
+def test_us_birth_date_is_month_day_year_and_sent_as_iso():
+    s = _src("us-numerology.html")
+    assert s.index('id="f-mm"') < s.index('id="f-dd"') < s.index('id="f-yy"')
+    for lbl in ('<label for="f-mm">Month</label>', '<label for="f-dd">Day</label>', '<label for="f-yy">Year</label>'):
+        assert lbl in s
+    assert "var dt=new Date(y,mo-1,d);" in s                    # built from numbers, never a parsed date string
+    assert "return {iso:p(y,4)+'-'+p(mo,2)+'-'+p(d,2)};" in s
+    assert numerology_us.validate(_us_form(dob="1990-07-03"))["dob_iso"] == "1990-07-03"
+    assert numerology_us.validate(_us_form(dob="1990-03-07"))["dob_iso"] == "1990-03-07"
+    assert numerology_us.validate(_us_form(dob="2000-02-29"))["dob_iso"] == "2000-02-29"
+    for bad in ("2001-02-29", "1990-02-30", "1990-13-01"):
+        with pytest.raises(mulank_form.FormError):
+            numerology_us.validate(_us_form(dob=bad))
+
+
+def test_us_consent_is_short_and_has_no_whatsapp_or_marketing_box():
+    s = _src("us-numerology.html")
+    box = re.search(r'<div class="ax-consent" id="g-consent">.*?</div>', s, re.S).group(0)
+    assert box.count('type="checkbox"') == 1 and "WhatsApp" not in box and "reminder" not in box
+    assert "Terms of Service" in box and "Privacy Policy" in box
+    assert "Numerology is a belief system offered for reflection, not scientific prediction." in box
+    assert "consent_v:'%s'" % numerology_us.CONSENT_V in s and numerology_us.CONSENT_V == "2026-12-us-mulank-2"
+    import winback
+    assert numerology_us.CONSENT_V not in winback.CONSENT_VERSIONS
+
+
+def test_us_funnel_events_carry_no_personal_data():
+    s = _src("us-numerology.html")
+    calls = re.findall(r"axEv\('([a-z_]+)'(?:,(\{[^}]*\}))?\)", s)
+    assert "function axEv(n,p)" in s and not re.search(r"function\s*\(\s*axEv\b|var axEv\b", s)   # never shadowed (a handler's `ev` once was)
+    assert {c[0] for c in calls} == {"form_validation_error", "preview_submit_success", "preview_submit_error", "preview_rendered"}
+    for name, payload in calls:
+        assert not re.search(r"name|email|em\b|dob|phone|v\.", payload.replace("reason", "").replace("field:", "")), (name, payload)
+    assert "gtag('event','form_start')" in s                    # the existing form-start event is kept
+
+
+def test_us_sample_report_is_its_own_file_and_the_page_quotes_it():
+    us = open(os.path.join(ROOT, "static", "numerology-sample-us.json"), encoding="utf-8").read()
+    india = open(os.path.join(ROOT, "static", "numerology-sample.json"), encoding="utf-8").read()
+    assert "Mulank" in india and "Mulank" not in us and "Bhagyank" not in us
+    assert "Life Path Number" in us and "Birthday Number" in us and "Name Number" in us
+    assert open(os.path.join(ROOT, "static", "numerology-sample-us.pdf"), "rb").read(4) == b"%PDF"
+    s = _src("us-numerology.html")
+    assert "/static/numerology-sample-us.pdf" in s and "/static/numerology-sample-us.json" in s
+    for quote in re.findall(r'<p class="us-quote">([^<]+)</p>', s):  # the excerpt is real report text, not invented
+        assert quote in us, quote
 
 
 def test_us_page_is_dark_until_switched_on(monkeypatch):
@@ -321,18 +424,32 @@ def _hook(client, path, secret, ent):
     return client.post(path, content=body, headers={"X-Razorpay-Signature": sig})
 
 
-def _ent(rid, oid, pid, amount=4900, currency="USD", status="captured"):
+def _ent(rid, oid, pid, amount=2999, currency="USD", status="captured"):
     return {"id": pid, "order_id": oid, "amount": amount, "currency": currency, "status": status,
             "method": "card", "email": "x@us-numerology.example", "notes": {"report_id": rid}}
 
 
 def test_us_create_stores_market_email_and_an_email_only_account(client):
     d = _create_us(client, 1)
-    assert d["offer"]["price"] == "$49" and d["offer"]["list_price"] == "$99"
+    assert d["offer"]["price"] == "$29.99" and d["offer"]["list_price"] == "$49"
     rec = _rec(d["report_id"])
     meta = rec["payload"]["meta"]
     assert meta["market"] == "us" and meta["variant"] == "/us/numerology" and meta["_email"] == "buyer1@us-numerology.example"
     assert rec["user_phone"] == ""                             # email-only account: no phone
+
+
+def test_us_sample_is_served_and_downloads(client):
+    j = client.get("/static/numerology-sample-us.json")
+    assert j.status_code == 200 and set(j.json()) == {"css", "html"}
+    p = client.get("/static/numerology-sample-us.pdf")
+    assert p.status_code == 200 and p.headers["content-type"] == "application/pdf" and "attachment" in p.headers["content-disposition"]
+
+
+def test_us_create_exactly_as_the_page_sends_it(client):
+    """The US form has no WhatsApp field: it sends phone=null and the new consent version. No phone is made up."""
+    d = _create_us(client, 14, phone=None, consent_v=numerology_us.CONSENT_V, marketing_optin=False, website="")
+    rec = _rec(d["report_id"])
+    assert rec["user_phone"] == "" and rec["payload"]["meta"]["consent_v"] == numerology_us.CONSENT_V
 
 
 def test_us_create_with_whatsapp_keeps_the_number(client):
@@ -360,9 +477,9 @@ def test_us_order_is_49_usd_on_the_international_account(client, accts):
     rid = _create_us(client, 3)["report_id"]
     o = client.post("/api/mulank/order", json={"report_id": rid})
     assert o.status_code == 200, o.text
-    assert (o.json()["amount"], o.json()["currency"], o.json()["key_id"]) == (4900, "USD", "rzp_test_intl_num")
+    assert (o.json()["amount"], o.json()["currency"], o.json()["key_id"]) == (2999, "USD", "rzp_test_intl_num")
     assert ic.order.created and not nc.order.created
-    assert _pay_row(rid) == (4900, "USD", "created")
+    assert _pay_row(rid) == (2999, "USD", "created")
 
 
 def test_us_order_without_international_keys_is_503(client, monkeypatch):
@@ -375,10 +492,10 @@ def test_intl_webhook_settles_a_us_numerology_payment(client, accts, no_fulfil):
     rid = _create_us(client, 5)["report_id"]
     oid = client.post("/api/mulank/order", json={"report_id": rid}).json()["razorpay_order_id"]
     assert _hook(client, "/api/mulank/webhook/intl", INTL_WH, _ent(rid, oid, "pay_num_us_5")).status_code == 200
-    assert _rec(rid)["paid"] and _pay_row(rid) == (4900, "USD", "captured") and no_fulfil == [rid]
+    assert _rec(rid)["paid"] and _pay_row(rid) == (2999, "USD", "captured") and no_fulfil == [rid]
 
 
-@pytest.mark.parametrize("amount,currency", [(999, "USD"), (99900, "INR"), (4900, "INR")])
+@pytest.mark.parametrize("amount,currency", [(999, "USD"), (4900, "USD"), (99900, "INR"), (2999, "INR")])
 def test_intl_webhook_refuses_anything_but_exactly_49_usd(client, accts, no_fulfil, amount, currency):
     rid = _create_us(client, f"6{amount}{currency}")["report_id"]
     oid = client.post("/api/mulank/order", json={"report_id": rid}).json()["razorpay_order_id"]
@@ -444,6 +561,19 @@ def test_paid_us_report_is_emailed_with_no_whatsapp(client, accts, monkeypatch):
     assert wa == []                                            # no international WhatsApp template set: none sent
 
 
+def test_the_paid_us_pdf_uses_the_us_wording(client, accts, monkeypatch):
+    """Review 2026-12-22: the paid PDF (download and email attachment) was built before the US pass."""
+    import mulank_fulfilment
+    import pdfgen
+    made = []
+    monkeypatch.setattr(pdfgen, "get_or_generate", lambda key, html: made.append(html) or b"%PDF-1.4 test")
+    rid = _create_us(client, 15)["report_id"]
+    oid = client.post("/api/mulank/order", json={"report_id": rid}).json()["razorpay_order_id"]
+    _hook(client, "/api/mulank/webhook/intl", INTL_WH, _ent(rid, oid, "pay_num_pdf_15"))
+    mulank_fulfilment.run_fulfilment(rid)
+    assert made and all("Mulank" not in h and "Life Path Number" in h for h in made)
+
+
 def test_a_failed_us_email_is_retried_by_the_usd_loop(client, accts, monkeypatch):
     """Audit round 3: a failed send was never retried; for an email-only buyer it is the only delivery."""
     import delivery
@@ -484,7 +614,7 @@ def test_us_report_pages_show_dollars(client):
     for url in (f"/en/numerology/preview/{rid}", f"/en/numerology/preview/{rid}?fragment=1", f"/api/mulank/state/{rid}"):
         t = client.get(url).text
         assert "₹" not in t and "\\u20b9" not in t, url
-    assert "$49" in client.get(f"/en/numerology/preview/{rid}").text
+    assert "$29.99" in client.get(f"/en/numerology/preview/{rid}").text
 
 
 def test_india_numerology_is_unchanged(client, accts):
