@@ -98,8 +98,7 @@ def test_us_page_source():
     assert "hreflang" not in s and 'content="https://www.axtroshastra.com/us/numerology"' in s
     assert 'name="robots"' not in s                            # canonical only (owner), not noindex
     assert 'id="f-email"' in s and 'type="email"' in s
-    phone = re.search(r'<input id="f-phone"[^>]*>', s).group(0)
-    assert "required" not in phone                             # WhatsApp optional
+    assert 'id="f-phone"' not in s and 'id="f-cc"' not in s      # no WhatsApp field on the US form (owner, 2026-12-22)
     assert "variant:'/us/numerology'" in s and "SK='mk_rid_us'" in s
     assert "currency:'USD',value:49" in s and "value:49,currency:'USD'" in s
     for bad in ("₹", "INR", "+91'", "Indian mobile", "revsTrack", "average rating", "Loved across India"):
@@ -119,12 +118,11 @@ def test_intl_phone_parts_keeps_the_country_code_as_typed():
 
 def test_us_pages_send_the_country_code_apart():
     assert "return '+' + c + ' ' + n;" in _src("us-life-blueprint.html")
-    assert "return '+'+c+' '+n;" in _src("us-numerology.html")
 
 
 def test_country_code_is_never_pre_filled():
     """Audit round 2: a pre-filled "1" turned an Indian mobile left at the default into a stranger's US number."""
-    for page in ("us-life-blueprint.html", "us-numerology.html"):
+    for page in ("us-life-blueprint.html",):
         box = re.search(r'<input id="f-cc"[^>]*>', _src(page)).group(0)
         assert 'value=""' in box and 'placeholder="1"' in box, page
     for bad in ("+091 9876543210", "+0 4155550123"):
@@ -176,7 +174,7 @@ def test_country_code_typed_twice_is_an_error():
             markets.intl_phone_parts(bad)
     assert markets.intl_phone_parts("+7 7012345678") == ("+7", "7012345678")     # Kazakhstan: starts with its code
     assert markets.intl_phone_parts("+91 98765 43210") == ("+91", "9876543210")
-    for page in ("us-life-blueprint.html", "us-numerology.html"):
+    for page in ("us-life-blueprint.html",):          # /us/numerology has no phone field any more (owner, 2026-12-22)
         src = _src(page).replace(" ", "")
         assert "c==='1'&&!/^[2-9]\\d{9}$/" in src and "indexOf('+')" in src, page
 
@@ -219,6 +217,104 @@ def test_win_back_reminders_never_reach_us_buyers():
     assert numerology_us.CONSENT_V not in winback.CONSENT_VERSIONS
     assert not any(v.startswith("/us/") for _, v in winback.LINKS)
     assert "consent_v:'%s'" % numerology_us.CONSENT_V in _src("us-numerology.html")
+
+
+# ------------------------------------------------------------------ US wording (owner brief, 2026-12-22)
+def test_us_names_match_what_numerology_py_calculates():
+    """Birthday Number = birth day reduced; Life Path Number = day+month+year digit sums reduced, no master numbers;
+    Name Number = Chaldean letters of the full name reduced. Relabelled, never recalculated."""
+    r = numerology.compute_mulank(14, 3, 1991)
+    assert r["mulank"]["number"] == 5                           # 14 -> 1 + 4
+    assert r["bhagyank"]["number"] == 1                         # 1+4 + 3 + 1+9+9+1 = 28 -> 10 -> 1
+    mp_ = numerology.compute_mulank(9, 1, 1990)["bhagyank"]     # 9 + 1 + 1+9+9+0 = 29 -> 11 -> 2: no master number
+    assert mp_["working"] == [29, 11, 2] and mp_["number"] == 2      # (the US FAQ says 11 and 22 show as 2 and 4)
+    assert numerology.compute_namank("Sarah Miller")["number"] == numerology.compute_namank("SARAH MILLER")["number"]
+    names = dict(numerology_us.TERMS)
+    assert names["Mulank"] == "Birthday Number" and names["Bhagyank"] == "Life Path Number" and names["Namank"] == "Name Number"
+
+
+def test_the_us_preview_and_report_use_us_names_spelling_and_dates():
+    import datetime
+    import numerology_report
+    pv = numerology_preview.build_preview(14, 3, 1991, "Sarah Miller")["html"]
+    rep = numerology_report.build_report(14, 3, 1991, "Sarah Miller", today=datetime.date(2026, 11, 13), mode="production")["html"]
+    for label, doc in (("preview", pv), ("report", rep)):
+        us = numerology_us.localize(doc)
+        text = re.sub(r"<style.*?</style>|<script.*?</script>|<[^>]+>", " ", us, flags=re.S)
+        for bad in ("Mulank", "Bhagyank", "Namank", "Kundli", "Jyotish", "personalised", "colour", "favourite",
+                    "Name Number (Name Number)", "Number Numerology Report"):
+            assert bad not in text, (label, bad)
+        assert "Life Path Number" in text and "Birthday Number" in text, label
+        assert not re.search(r"\b\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)\b", text), label
+    us_rep = numerology_us.localize(rep)
+    assert "November 13, 2026" in us_rep and "January 1, 2027" in us_rep
+    assert "Mulank" in pv and "Mulank" in rep                   # India renders are unchanged
+
+
+def test_us_landing_wording():
+    s = _src("us-numerology.html")
+    assert "<h1>Discover your <em>Life Path and Birthday Number</em></h1>" in s
+    assert ("Explore your core numbers and Personal Year cycle in a personalized numerology preview, "
+            "based on your name and birth date.") in s
+    assert "Used to calculate your Name Number." in s
+    assert "Your preview opens right here. We'll email your full report link if you buy." in s
+    assert 'id="heroSampleBtn"' in s and "View a sample report" in s
+    assert s.count("Get My Free Preview") == 5 and "Get my Numerology Report" not in s
+    assert "Download My Full Report" in s                       # payment/download buttons keep their wording
+    for bad in ("Mulank", "Bhagyank", "Namank", "WhatsApp number", "personalised", "date of birth", "marketing_optin:true"):
+        assert bad not in s, bad
+    assert numerology_us.btn_note("sale") == "No credit card required. A paid complete report is available separately."
+    assert "paid" not in numerology_us.btn_note("off")
+    import numerology_landing
+    assert numerology_landing.btn_note("sale") == "Free to view. Nothing is charged to see your preview."   # India unchanged
+
+
+def test_us_birth_date_is_month_day_year_and_sent_as_iso():
+    s = _src("us-numerology.html")
+    assert s.index('id="f-mm"') < s.index('id="f-dd"') < s.index('id="f-yy"')
+    for lbl in ('<label for="f-mm">Month</label>', '<label for="f-dd">Day</label>', '<label for="f-yy">Year</label>'):
+        assert lbl in s
+    assert "var dt=new Date(y,mo-1,d);" in s                    # built from numbers, never a parsed date string
+    assert "return {iso:p(y,4)+'-'+p(mo,2)+'-'+p(d,2)};" in s
+    assert numerology_us.validate(_us_form(dob="1990-07-03"))["dob_iso"] == "1990-07-03"
+    assert numerology_us.validate(_us_form(dob="1990-03-07"))["dob_iso"] == "1990-03-07"
+    assert numerology_us.validate(_us_form(dob="2000-02-29"))["dob_iso"] == "2000-02-29"
+    for bad in ("2001-02-29", "1990-02-30", "1990-13-01"):
+        with pytest.raises(mulank_form.FormError):
+            numerology_us.validate(_us_form(dob=bad))
+
+
+def test_us_consent_is_short_and_has_no_whatsapp_or_marketing_box():
+    s = _src("us-numerology.html")
+    box = re.search(r'<div class="ax-consent" id="g-consent">.*?</div>', s, re.S).group(0)
+    assert box.count('type="checkbox"') == 1 and "WhatsApp" not in box and "reminder" not in box
+    assert "Terms of Service" in box and "Privacy Policy" in box
+    assert "Numerology is a belief system offered for reflection, not scientific prediction." in box
+    assert "consent_v:'%s'" % numerology_us.CONSENT_V in s and numerology_us.CONSENT_V == "2026-12-us-mulank-2"
+    import winback
+    assert numerology_us.CONSENT_V not in winback.CONSENT_VERSIONS
+
+
+def test_us_funnel_events_carry_no_personal_data():
+    s = _src("us-numerology.html")
+    calls = re.findall(r"axEv\('([a-z_]+)'(?:,(\{[^}]*\}))?\)", s)
+    assert "function axEv(n,p)" in s and not re.search(r"function\s*\(\s*axEv\b|var axEv\b", s)   # never shadowed (a handler's `ev` once was)
+    assert {c[0] for c in calls} == {"form_validation_error", "preview_submit_success", "preview_submit_error", "preview_rendered"}
+    for name, payload in calls:
+        assert not re.search(r"name|email|em\b|dob|phone|v\.", payload.replace("reason", "").replace("field:", "")), (name, payload)
+    assert "gtag('event','form_start')" in s                    # the existing form-start event is kept
+
+
+def test_us_sample_report_is_its_own_file_and_the_page_quotes_it():
+    us = open(os.path.join(ROOT, "static", "numerology-sample-us.json"), encoding="utf-8").read()
+    india = open(os.path.join(ROOT, "static", "numerology-sample.json"), encoding="utf-8").read()
+    assert "Mulank" in india and "Mulank" not in us and "Bhagyank" not in us
+    assert "Life Path Number" in us and "Birthday Number" in us and "Name Number" in us
+    assert open(os.path.join(ROOT, "static", "numerology-sample-us.pdf"), "rb").read(4) == b"%PDF"
+    s = _src("us-numerology.html")
+    assert "/static/numerology-sample-us.pdf" in s and "/static/numerology-sample-us.json" in s
+    for quote in re.findall(r'<p class="us-quote">([^<]+)</p>', s):  # the excerpt is real report text, not invented
+        assert quote in us, quote
 
 
 def test_us_page_is_dark_until_switched_on(monkeypatch):
@@ -333,6 +429,20 @@ def test_us_create_stores_market_email_and_an_email_only_account(client):
     meta = rec["payload"]["meta"]
     assert meta["market"] == "us" and meta["variant"] == "/us/numerology" and meta["_email"] == "buyer1@us-numerology.example"
     assert rec["user_phone"] == ""                             # email-only account: no phone
+
+
+def test_us_sample_is_served_and_downloads(client):
+    j = client.get("/static/numerology-sample-us.json")
+    assert j.status_code == 200 and set(j.json()) == {"css", "html"}
+    p = client.get("/static/numerology-sample-us.pdf")
+    assert p.status_code == 200 and p.headers["content-type"] == "application/pdf" and "attachment" in p.headers["content-disposition"]
+
+
+def test_us_create_exactly_as_the_page_sends_it(client):
+    """The US form has no WhatsApp field: it sends phone=null and the new consent version. No phone is made up."""
+    d = _create_us(client, 14, phone=None, consent_v=numerology_us.CONSENT_V, marketing_optin=False, website="")
+    rec = _rec(d["report_id"])
+    assert rec["user_phone"] == "" and rec["payload"]["meta"]["consent_v"] == numerology_us.CONSENT_V
 
 
 def test_us_create_with_whatsapp_keeps_the_number(client):

@@ -613,7 +613,7 @@ def mulank_landing_us():
         return resp
     state = "sale" if mulank_content.sale_open() else "off"            # no pre-orders on the US page
     body = body.replace("<!--MK_NOTICE-->", numerology_us.localize(numerology_landing.hero_offer(state, {})), 1)
-    body = body.replace("<!--MK_BTNNOTE-->", numerology_us.localize(numerology_landing.btn_note(state)), 1)
+    body = body.replace("<!--MK_BTNNOTE-->", numerology_us.btn_note(state), 1)
     body = body.replace("<!--MK_COMPARE-->", numerology_us.localize(numerology_landing.compare_section(state, {})), 1)
     return HTMLResponse(body)
 

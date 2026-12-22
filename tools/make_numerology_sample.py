@@ -1,6 +1,7 @@
 """Build the Numerology SAMPLE report that the landing page's "View a sample report" button shows.
 
-    python tools/make_numerology_sample.py
+    python tools/make_numerology_sample.py          (India: static/numerology-sample.json + .pdf)
+    python tools/make_numerology_sample.py --us     (US page: static/numerology-sample-us.json + .pdf, US wording)
 
 Writes static/numerology-sample.json (the report cards, drawn inside the landing page like the preview) and static/numerology-sample.pdf
 (the download). Run it again, and commit the two files, when the report content or design changes or when the sample's years go stale.
@@ -25,7 +26,30 @@ TITLE_OLD = "<title>Your Mulank Numerology Report</title>"
 TITLE_NEW = "<title>Sample Mulank Numerology Report (made-up person)</title>"
 
 
-def build() -> tuple[dict, bytes | None, str]:
+BP_TITLE_OLD = "<title>Numerology Blueprint</title>"
+BP_TITLE_NEW = "<title>Sample Numerology Blueprint (made-up person)</title>"
+
+
+def build_us() -> tuple[dict, bytes | None, str]:
+    """The US sample: the 21-page Numerology Blueprint that /api/mulank buyers get today (product numerology_blueprint,
+    blueprint_report), not the older two-number report the India sample shows. Built with the report's own standard text
+    (no LLM narrative, which needs a model key and varies per buyer), then the US pass a US buyer's report goes through."""
+    import blueprint_report
+    import numerology_us
+    import numerology_viewer
+    import pdfgen
+    res = blueprint_report.build_report(DOB[0], DOB[1], DOB[2], NAME, today=PREPARED)
+    html = res["html"]
+    if BP_TITLE_OLD not in html:
+        raise SystemExit(f"expected text not found in the report, so it cannot be labelled as a sample: {BP_TITLE_OLD}")
+    if res["pages"] != 21:
+        raise SystemExit(f"the blueprint sample must have 21 pages, got {res['pages']}")
+    html = numerology_us.localize(html.replace(BP_TITLE_OLD, BP_TITLE_NEW))
+    frag = numerology_viewer.render_fragment(html)
+    return frag, pdfgen.generate(html), html
+
+
+def build(us: bool = False) -> tuple[dict, bytes | None, str]:
     import mulank_qc
     import numerology_report
     import numerology_viewer
@@ -46,15 +70,17 @@ def build() -> tuple[dict, bytes | None, str]:
 
 
 def main() -> int:
-    frag, pdf, _html = build()
+    us = "--us" in sys.argv[1:]
+    stem = "numerology-sample-us" if us else "numerology-sample"
+    frag, pdf, _html = build_us() if us else build()
     out = os.path.join(ROOT, "static")
-    with open(os.path.join(out, "numerology-sample.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out, stem + ".json"), "w", encoding="utf-8") as f:
         json.dump(frag, f, ensure_ascii=False, separators=(",", ":"))
-    print("wrote static/numerology-sample.json", len(json.dumps(frag)), "bytes")
+    print(f"wrote static/{stem}.json", len(json.dumps(frag)), "bytes")
     if pdf and pdf[:4] == b"%PDF":
-        with open(os.path.join(out, "numerology-sample.pdf"), "wb") as f:
+        with open(os.path.join(out, stem + ".pdf"), "wb") as f:
             f.write(pdf)
-        print("wrote static/numerology-sample.pdf", len(pdf), "bytes")
+        print(f"wrote static/{stem}.pdf", len(pdf), "bytes")
     else:
         print("PDF NOT written: Chrome was not found or failed (set CHROME_BIN)")
         return 1

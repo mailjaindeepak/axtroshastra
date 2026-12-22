@@ -18,7 +18,7 @@ import numerology_preview
 VARIANT = "/us/numerology"
 # The US form's consent wording (email, plus WhatsApp only if a number is given). Deliberately NOT in
 # winback.CONSENT_VERSIONS, and /us/ variants are not in winback.LINKS: no India-template reminder reaches a US buyer.
-CONSENT_V = "2026-12-us-mulank"
+CONSENT_V = "2026-12-us-mulank-2"   # 2: no WhatsApp on the form, terms/privacy only (2026-12-22)
 PRODUCT_KEY = "numerology_mulank"           # key in markets.USD_PRICES
 CURRENCY = "USD"
 
@@ -42,6 +42,35 @@ def usd(cents: int) -> str:
     return f"${d:,}" + (f".{c:02d}" if c else "")
 
 
+# The US names for the three numbers (owner brief, 2026-12-22). Each is checked against numerology.py, not just renamed:
+#   Mulank   = the birth day reduced to one digit (compute_mulank)                    -> "Birthday Number"
+#   Bhagyank = digit sums of day + month + year, reduced to one digit (compute_mulank) -> "Life Path Number"
+#              (we never keep 11/22/33 as master numbers; the US FAQ says so)
+#   Namank   = the full name's Chaldean letter values, reduced to one digit (compute_namank) -> "Name Number"
+# The calculations are unchanged. Combined labels the India renderers print ("Mulank (Birth Day)", "Namank (Name Number)")
+# are listed before the bare words so they never come out doubled ("Name Number (Name Number)").
+TERMS = [
+    ("Sample Mulank Numerology Report", "Sample Numerology Report"),
+    ("Mulank Numerology Report", "Numerology Report"),
+    ('Namank <span class="nc-sub">(Name Number)</span>', "Name Number"),
+    ("Namank (Name Number)", "Name Number"),
+    ("Bhagyank (Life Path)", "Life Path Number"),
+    ("Mulank (Birth Day)", "Birthday Number"),
+    ("(Namank decoded)", "(your Name Number decoded)"),
+    ("reads Mulank as", "reads the Birthday Number as"),
+    ("and Bhagyank as", "and the Life Path Number as"),
+    ("A Kundli reading is", "A birth-chart astrology reading is"),
+    ("used in Jyotish", "used in Vedic astrology"),
+    ("Mulank", "Birthday Number"),
+    ("Bhagyank", "Life Path Number"),
+    ("Namank", "Name Number"),
+]
+# British spellings found in the rendered preview, report and landing parts (American English for the US experience).
+SPELLING = [("personalised", "personalized"), ("Personalised", "Personalized"), ("colours", "colors"),
+            ("colour", "color"), ("Colour", "Color"), ("favourite", "favorite"), ("Favourite", "Favorite"),
+            ("organisation", "organization"), ("Organisation", "Organization")]
+
+
 def _swaps() -> list:
     """(India text, US text) pairs, longest first so '₹1,999' is never half-replaced by '₹999'."""
     inr = numerology_preview.inr
@@ -49,7 +78,17 @@ def _swaps() -> list:
     pairs = [(inr(list_in), usd(list_price())), (inr(list_in - now_in), usd(list_price() - price())),
              (inr(now_in), usd(price())),
              ("href='/en/numerology'", "href='/us/numerology'"), ('href="/en/numerology"', 'href="/us/numerology"')]
-    return sorted(pairs, key=lambda p: -len(p[0]))
+    return sorted(pairs, key=lambda p: -len(p[0])) + TERMS + SPELLING      # TERMS keep their own order (combined labels first)
+
+
+_MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+_DMY = re.compile(r"\b([1-9]|[12]\d|3[01]) (" + _MONTHS + r")(?: (\d{4}))?\b")
+
+
+def _us_date(m) -> str:
+    """'13 November 2026' -> 'November 13, 2026'; '1 January' -> 'January 1' (the report prints dates day first)."""
+    d, mon, y = m.group(1), m.group(2), m.group(3)
+    return f"{mon} {d}, {y}" if y else f"{mon} {d}"
 
 
 def localize(value):
@@ -58,12 +97,21 @@ def localize(value):
     if isinstance(value, str):
         for a, b in _swaps():
             value = value.replace(a, b)
-        return value
+        return _DMY.sub(_us_date, value)
     if isinstance(value, dict):
         return {k: localize(v) for k, v in value.items()}
     if isinstance(value, list):
         return [localize(v) for v in value]
     return value
+
+
+# ------------------------------------------------------------------ landing parts (US wording; India's are unchanged)
+BTN_NOTE = "No credit card required. A paid complete report is available separately."
+BTN_NOTE_OFF = "No credit card required."          # nothing can be bought: do not mention a paid report
+
+
+def btn_note(state: str) -> str:
+    return BTN_NOTE_OFF if state == "off" else BTN_NOTE
 
 
 def offer() -> dict:
