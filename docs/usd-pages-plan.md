@@ -177,6 +177,9 @@ checkout, and a webhook points at `/api/webhook/intl` for `payment.captured`.
 `RAZORPAY_INTL_WEBHOOK_SECRET`; in the international Razorpay dashboard a `payment.captured` webhook to
 `https://www.axtroshastra.com/api/webhook/intl`; optionally `AISENSY_CAMPAIGN_INTL`.
 
+**Owner decision 2026-12-22: both items below are deliberately NOT being fixed for now** (skip the admin
+dashboard and lead-tracking fixes). Until they are, read /us/ revenue from the international Razorpay
+dashboard, not ours, and expect /us/ leads in Google Ads / X to show as 1 INR.
 **Still open:** dashboard revenue counts USD cents as rupees (and shows the INR price for `/us/` rows); the
 injected Google Ads / X bridges still send `generate_lead` as 1 INR.
 
