@@ -111,7 +111,7 @@ def _pay_for_real(client, rz, rid):
     """The real path: server order, signed verification, 'captured' payment."""
     oid = client.post("/api/mulank/order", json={"report_id": rid}).json()["razorpay_order_id"]
     pid = "pay_demo" + oid[-24:]
-    rz.entity = {"id": pid, "order_id": oid, "amount": 99900, "currency": "INR", "status": "captured", "method": "upi", "contact": "+919800000000"}
+    rz.entity = {"id": pid, "order_id": oid, "amount": 49900, "currency": "INR", "status": "captured", "method": "upi", "contact": "+919800000000"}
     sig = hmac.new(SECRET.encode(), f"{oid}|{pid}".encode(), hashlib.sha256).hexdigest()
     r = client.post("/api/mulank/verify", json={"razorpay_order_id": oid, "razorpay_payment_id": pid, "razorpay_signature": sig})
     assert r.status_code == 200 and r.json()["status"] == "paid", r.text
@@ -249,7 +249,7 @@ def test_the_admin_refund_route_works_on_a_numerology_payment(client, rz, eligib
             @staticmethod
             def refund(payment_id, data):
                 assert payment_id == pid and data == {}
-                return {"id": "rfnd_demo1", "amount": 99900, "status": "processed"}
+                return {"id": "rfnd_demo1", "amount": 49900, "status": "processed"}
     monkeypatch.setattr(payments, "_rzp", lambda: _Refund())
     assert client.post(f"/api/refund?key=wrong&payment_id={pid}").status_code == 403
     r = client.post(f"/api/refund?key=refund-test-key&payment_id={pid}")
@@ -258,6 +258,6 @@ def test_the_admin_refund_route_works_on_a_numerology_payment(client, rz, eligib
     try:
         with conn.cursor() as cur:
             cur.execute("SELECT rf.amount_paise, rf.status FROM refunds rf JOIN payments p ON p.id = rf.payment_id WHERE p.razorpay_payment_id=%s", (pid,))
-            assert cur.fetchone() == (99900, "processed")                        # recorded against the Numerology payment
+            assert cur.fetchone() == (49900, "processed")                        # recorded against the Numerology payment
     finally:
         conn.close()

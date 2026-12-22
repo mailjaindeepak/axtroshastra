@@ -105,7 +105,7 @@ def _pid(oid):
 
 
 def _ent(oid, pid=None, **kw):
-    e = {"id": pid or _pid(oid), "order_id": oid, "amount": 99900, "currency": "INR",
+    e = {"id": pid or _pid(oid), "order_id": oid, "amount": 49900, "currency": "INR",
          "status": "captured", "method": "upi", "contact": "+919800000000",
          "email": "b@example.com"}
     e.update(kw)
@@ -125,7 +125,7 @@ def _order(client, rid, **extra):
 
 # ------------------------------------------------------------------ price + order
 def test_price_is_499_rupees_in_inr():
-    assert mp.MULANK_PRICE_PAISE == 99900 and mp.MULANK_CURRENCY == "INR"
+    assert mp.MULANK_PRICE_PAISE == 49900 and mp.MULANK_CURRENCY == "INR"
 
 
 def test_order_refused_while_nothing_is_approved_even_in_demo_mode(client, rz, monkeypatch):
@@ -138,8 +138,8 @@ def test_order_refused_while_nothing_is_approved_even_in_demo_mode(client, rz, m
 
 def test_the_shipped_ledger_lets_a_customer_order_at_the_fixed_price(client, rz):
     r = _order(client, _report())
-    assert r.status_code == 200 and r.json()["amount"] == 99900 and r.json()["currency"] == "INR"
-    assert len(rz.orders) == 1 and rz.orders[0]["amount"] == 99900
+    assert r.status_code == 200 and r.json()["amount"] == 49900 and r.json()["currency"] == "INR"
+    assert len(rz.orders) == 1 and rz.orders[0]["amount"] == 49900
 
 
 def test_sample_ok_content_cannot_open_checkout(client, rz, monkeypatch):
@@ -154,8 +154,8 @@ def test_order_created_server_side_with_fixed_price_ignoring_client(client, rz, 
     rid = _report()
     r = _order(client, rid, amount=100, currency="USD", price=1)
     assert r.status_code == 200, r.text
-    assert r.json() == {"razorpay_order_id": "order_" + rid, "amount": 99900, "currency": "INR", "key_id": api.RZP_KEY}
-    assert rz.orders[0]["amount"] == 99900 and rz.orders[0]["currency"] == "INR"
+    assert r.json() == {"razorpay_order_id": "order_" + rid, "amount": 49900, "currency": "INR", "key_id": api.RZP_KEY}
+    assert rz.orders[0]["amount"] == 49900 and rz.orders[0]["currency"] == "INR"
     assert "secret" not in json.dumps(r.json()).lower()
 
 
