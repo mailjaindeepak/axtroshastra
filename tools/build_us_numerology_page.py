@@ -54,7 +54,7 @@ rep_re(r'      <div class="field" id="g-phone">.*?<div class="field-hint" id="h-
 
       <div class="field" id="g-phone">
         <label for="f-phone">WhatsApp number <span style="font-weight:500;opacity:.7">(optional)</span></label>
-        <div class="wa-wrap"><span>+</span><input id="f-cc" type="tel" inputmode="numeric" autocomplete="tel-country-code" maxlength="4" value="1" aria-label="Country code" style="width:3.4em;flex:0 0 auto"><input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="415 555 0123"></div>
+        <div class="wa-wrap"><span>+</span><input id="f-cc" type="tel" inputmode="numeric" autocomplete="tel-country-code" maxlength="4" value="" placeholder="1" aria-label="Country code" style="width:3.4em;flex:0 0 auto"><input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="415 555 0123"></div>
         <div class="field-hint" id="h-phone"></div>
       </div>
 ''')
@@ -73,7 +73,7 @@ rep("phoneEl.addEventListener('input',function(){ phoneEl.value=phoneEl.value.re
     "  $('f-cc').addEventListener('input',function(){ this.value=this.value.replace(/\\D/g,'').slice(0,3); });\n"
     "  /* optional WhatsApp: '' -> null, a plausible international number -> '+<cc><number>', anything else -> 'invalid' (as /us/life-blueprint) */\n"
     "  function intlPhone(cc,num){ var n=String(num||'').replace(/\\D/g,''); if(!n) return null; var c=String(cc||'').replace(/\\D/g,'');\n"
-    "    if(!c||c.length>3) return 'invalid'; if(n.charAt(0)==='0') n=n.slice(1);\n"
+    "    if(!c||c.length>3||c.charAt(0)==='0') return 'invalid'; if(n.charAt(0)==='0') n=n.slice(1);\n"
     "    if(n.length<6||c.length+n.length<10||c.length+n.length>15) return 'invalid'; return '+'+c+' '+n; }  /* keep the space: the server stores the country code as typed */")
 rep("['name','dob','phone'].forEach(function(k){mark(k,'');});", "['name','dob','email','phone'].forEach(function(k){mark(k,'');});")
 rep("""    var ph=phoneEl.value.replace(/[\\s\\-]/g,'');
@@ -83,7 +83,7 @@ rep("""    var ph=phoneEl.value.replace(/[\\s\\-]/g,'');
     if(!em) fail('email','Please enter your email address. We send your report there.',$('f-email'));
     else if(em.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(em)) fail('email','Please check your email address.',$('f-email'));
     var ph=intlPhone($('f-cc').value,phoneEl.value);
-    if(ph==='invalid') fail('phone','Please check your WhatsApp number, or leave it empty.',phoneEl);""")
+    if(ph==='invalid') fail('phone','Please check your WhatsApp number and country code (1 for the US), or leave it empty.',phoneEl);""")
 rep("return ok?{name:name,dob:dob.iso,phone:ph}:null;", "return ok?{name:name,dob:dob.iso,email:em,phone:ph}:null;")
 rep("gtag('event','begin_checkout',{currency:'INR',value:999});", "gtag('event','begin_checkout',{currency:'USD',value:49});")
 rep("fbq('track','Purchase',{value:999,currency:'INR'},{eventID:id}); if(window.gtag) gtag('event','purchase',{transaction_id:id,currency:'INR',value:999});",

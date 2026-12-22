@@ -95,6 +95,8 @@ def intl_phone_parts(raw):
     if not m:
         raise ValueError("phone_invalid")
     cc, national = m.group(1), re.sub(r"\D", "", m.group(2))
+    if cc.startswith("0"):                       # no country code starts with 0 (+091 would be undeliverable)
+        raise ValueError("phone_invalid")
     if national.startswith("0"):                 # trunk prefix (UK, AU, ...)
         national = national[1:]
     if len(national) < 6 or not 10 <= len(cc) + len(national) <= 15:

@@ -460,7 +460,8 @@ def email_report(to_addr, rid, payload):        # (#7) fire-and-forget; never ra
         if markets.market_of({"payload": payload}) == markets.US:     # /us/ buyers: English, no Hindi greeting
             name = (_display_name(payload) or "").strip() or "there"
             body = (f"Hi {name},\n\nThank you for your purchase. Your Axtroshastra report is ready:\n{link}\n\n"
-                    "The PDF is attached. Keep this link: it is private to you.\n\n"
+                    + ("The PDF is attached." if pdf else "You can download the PDF from that page.")
+                    + " Keep this link: it is private to you.\n\n"
                     "Questions? Reply to this email or write to support@axtroshastra.com.\n\nAxtroshastra")
         else:
             body = f"Namaste! Aapki Axtroshastra report ready hai: {link}"

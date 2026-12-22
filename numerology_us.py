@@ -77,7 +77,7 @@ def offer() -> dict:
 MESSAGES = {
     "email_required": "Please enter your email address. We send your report there.",
     "email_invalid": "Please check your email address.",
-    "phone_invalid": "Please check your WhatsApp number, or leave it empty.",
+    "phone_invalid": "Please check your WhatsApp number and country code (1 for the US), or leave it empty.",
 }
 _EMAIL_RE = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]{2,}")
 

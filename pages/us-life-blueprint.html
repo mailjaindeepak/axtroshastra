@@ -671,7 +671,7 @@ fbq('track', 'PageView');
       </div>
       <div class="field">
         <label for="f-whatsapp">WhatsApp number <span style="font-weight:500;opacity:.7">(optional)</span></label>
-        <div class="wa-wrap"><span>+</span><input id="f-cc" type="tel" inputmode="numeric" autocomplete="tel-country-code" maxlength="4" value="1" aria-label="Country code" style="width:3.4em;flex:0 0 auto;padding:13px 6px 13px 2px;border-right:1px solid var(--line);border-radius:0"><input id="f-whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="415 555 0123"></div>
+        <div class="wa-wrap"><span>+</span><input id="f-cc" type="tel" inputmode="numeric" autocomplete="tel-country-code" maxlength="4" value="" placeholder="1" aria-label="Country code" style="width:3.4em;flex:0 0 auto;padding:13px 6px 13px 2px;border-right:1px solid var(--line);border-radius:0"><input id="f-whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="415 555 0123"></div>
       </div>
       <button class="btn" type="submit">Get Free Birth Chart</button>
       <p class="btn-note">Chart is free · Full report $49.90 · No card needed now</p>
@@ -940,7 +940,7 @@ document.getElementById('kundliForm').addEventListener('submit', async function(
   var axEmail = axNormEmail(document.getElementById('f-email').value);
   if(!axEmail){ alert('Please enter a valid email address.'); document.getElementById('f-email').focus(); return; }
   var waPhone = axIntlPhone(document.getElementById('f-cc').value, document.getElementById('f-whatsapp').value);
-  if(waPhone === 'invalid'){ alert('Please check your WhatsApp number, or leave it empty.'); document.getElementById('f-whatsapp').focus(); return; }
+  if(waPhone === 'invalid'){ alert('Please check your WhatsApp number and country code (1 for the US), or leave it empty.'); document.getElementById('f-whatsapp').focus(); return; }
   var btn = this.querySelector('.btn');
   btn.textContent = 'Reading your chart…'; btn.disabled = true;
   showAnalyzing();
@@ -1356,7 +1356,7 @@ function axIntlPhone(cc, num){
   var n = String(num || '').replace(/\D/g, '');
   if(!n) return null;
   var c = String(cc || '').replace(/\D/g, '');
-  if(!c || c.length > 3) return 'invalid';
+  if(!c || c.length > 3 || c.charAt(0) === '0') return 'invalid';   // no default country: an empty code is an error, never a guess (CLAUDE.md §1)
   if(n.charAt(0) === '0') n = n.slice(1);                       // trunk prefix (UK, AU, ...)
   if(n.length < 6 || c.length + n.length < 10 || c.length + n.length > 15) return 'invalid';
   return '+' + c + ' ' + n;                                       // '+65 81234567': the server keeps the country code as typed

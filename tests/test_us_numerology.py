@@ -122,6 +122,30 @@ def test_us_pages_send_the_country_code_apart():
     assert "return '+'+c+' '+n;" in _src("us-numerology.html")
 
 
+def test_country_code_is_never_pre_filled():
+    """Audit round 2: a pre-filled "1" turned an Indian mobile left at the default into a stranger's US number."""
+    for page in ("us-life-blueprint.html", "us-numerology.html"):
+        box = re.search(r'<input id="f-cc"[^>]*>', _src(page)).group(0)
+        assert 'value=""' in box and 'placeholder="1"' in box, page
+    for bad in ("+091 9876543210", "+0 4155550123"):
+        with pytest.raises(ValueError):
+            markets.intl_phone_parts(bad)
+
+
+def test_us_blueprint_email_says_pdf_attached_only_when_it_is(monkeypatch):
+    import delivery
+    sent = []
+    monkeypatch.setattr(api, "_render_for", lambda product, payload: "<html></html>")
+    monkeypatch.setattr(delivery, "send_email", lambda to, subj, body, pdf=None, **k: sent.append((body, pdf)) or True)
+    us = {"product": "blueprint", "name": "Sam", "meta": {"market": "us"}}
+    monkeypatch.setattr(delivery, "html_to_pdf", lambda html: None)
+    api.email_report("a@us-numerology.example", "rid_e1", us)
+    monkeypatch.setattr(delivery, "html_to_pdf", lambda html: b"%PDF-1.4")
+    api.email_report("a@us-numerology.example", "rid_e2", us)
+    assert "attached" not in sent[0][0] and "download the PDF" in sent[0][0] and sent[0][1] is None
+    assert "The PDF is attached." in sent[1][0] and sent[1][1]
+
+
 def test_email_says_pdf_attached_only_when_it_is():
     assert "The PDF is attached" in numerology_us.email_text("Sarah", "https://x/r", has_pdf=True)[1]
     body = numerology_us.email_text("Sarah", "https://x/r", has_pdf=False)[1]
