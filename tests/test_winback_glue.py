@@ -4,6 +4,7 @@ import io
 import json
 import socket
 import urllib.error
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 import api
 import dashboard.store as store
 import whatsapp_sender as ws
+import winback
 from winback import CHECKOUT, LEAD, SendError
 
 KEY = "test-stats-key"
@@ -195,11 +197,14 @@ def test_dry_run_lists_masked_people_and_sends_nothing(on, monkeypatch):
     rid = c.post("/api/kundli", json=form).json()["report_id"]
     conn = api.db_v2.get_conn()
     try:
+        times = winback.db_times(conn)
+        start, _ = winback.window(times[0])          # only the newest 15-minute slot is followed up
         with conn.cursor() as cur:
-            cur.execute("UPDATE reports SET created_at = NOW() - INTERVAL 1 HOUR WHERE id=%s", (rid,))
+            cur.execute("UPDATE reports SET created_at=%s WHERE id=%s", (start + timedelta(minutes=7), rid))
         conn.commit()
     finally:
         conn.close()
+    monkeypatch.setattr(winback, "db_times", lambda conn: times)   # a slot boundary can't pass mid-test
     r = c.get(f"/api/admin/followups?key={KEY}")
     people = r.json()["flows"][LEAD]["people"]
     assert {"phone": "******0008", "product": "marriage", "page": "/en/marriage-v2"}.items() <= [
