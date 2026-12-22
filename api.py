@@ -2997,8 +2997,8 @@ def _winback_run_once():
 
 
 def _winback_loop():
-    """Wake every 30s; run once per 15-minute slot (claim() makes a rerun harmless, and the 24-hour
-    look-back picks up anything a restart missed)."""
+    """Wake every 30s; run once per 15-minute slot (claim() makes a rerun harmless; a slot a restart
+    missed is not caught up: only the newest slot is ever messaged)."""
     last = None
     while True:
         try:

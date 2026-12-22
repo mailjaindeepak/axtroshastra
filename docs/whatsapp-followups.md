@@ -9,11 +9,11 @@ Code: `winback.py` (who and when), `whatsapp_sender.py` (AiSensy call), `api.py`
 |---|---|
 | Templates | Checkout: `checkout`. Lead: `lead_dropoff`. Both English, also for Hindi visitors. |
 | Timing | Runs every 15 minutes. The 10:00 run handles events from 9:30 to 9:45. |
-| Maximum age | 24 hours. A checkout made after a lead message waits 24 hours first, so its 24 hours start after that wait. |
+| Which events | Only the newest 15-minute slot: the 10:00 run covers 9:30 to 9:45. Nobody older is messaged, so a slot missed by quiet hours, a restart or the per-run cap is skipped, not sent late (owner's decision, 19 Dec 2026). |
 | Frequency | Each message once per person, ever. A person = last 10 digits of the mobile. |
 | Buyers | Anyone who ever paid (or was refunded) is never messaged, also when that number was only used at Razorpay. Checked again just before each send. |
-| Qualifies for both | Checkout only. After a lead message, a checkout message waits 24 hours. |
-| Quiet hours | No sends from 9 pm to 9 am IST. Held messages go after 9 am if still under 24 hours old. |
+| Qualifies for both | Checkout only. No checkout message within 24 hours of a lead message; by then the checkout is too old, so it never gets one. |
+| Quiet hours | No sends from 9 pm to 9 am IST. People from that time are not messaged later. |
 | Link | The person's own saved preview, with the Pay button |
 | Consent | Only people who submitted a form carrying the WhatsApp line (`winback.CONSENT_VERSIONS`) |
 | Schedule | Timer inside the app; the database stops double sends across servers |
@@ -64,7 +64,7 @@ Checked against the live `checkout` and `lead_dropoff` templates and their campa
 ## Failures
 
 `message_log` holds one row per person per message: `claimed`, `sent`, `skipped` or `failed`.
-- A clear rejection is retried up to 3 times, at least 10 minutes apart.
+- A clear rejection is retried, at least 10 minutes later, only while the event is still in the current 15-minute slot; in practice it is not retried.
 - A timeout or a 5xx server error is not retried: the message may have gone out.
 - Opted-out numbers are not retried.
 - An account problem (bad key, no credits, campaign not live, wrong parameters) or an AiSensy outage stops that run
