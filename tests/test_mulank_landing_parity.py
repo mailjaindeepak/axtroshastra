@@ -46,16 +46,19 @@ def test_sections_come_in_the_same_order_as_career_intelligence():
     assert pos_ci == sorted(pos_ci)
 
 
-def test_the_hero_has_the_sample_button_and_a_plain_text_eyebrow():
-    assert 'class="sample-jump"' in PAGE and "View a sample report" in PAGE
+def test_the_hero_has_no_sample_button_and_a_plain_text_eyebrow():
+    assert 'id="heroSampleBtn"' not in PAGE and "View a sample report" not in PAGE      # sample removed (owner, 22 Dec 2026)
     assert '<div class="eyebrow">Complete Numerology Blueprint</div>' in PAGE
     assert "&#128290;" not in PAGE and "🔢" not in PAGE
 
 
 def test_the_preview_and_the_paid_report_are_inline_and_only_the_sample_is_an_overlay():
-    """Owner decision: like Career Intelligence, the preview appears in the page itself. A full-screen sheet read as a new page."""
+    """Owner decision: like Career Intelligence, the preview appears in the page itself. A full-screen sheet read as a new page.
+    The India page has no sample since 22 Dec 2026; the US page, built from it, keeps the sample overlay."""
+    assert '<div class="mk-modal"' not in PAGE
+    us = (ROOT / "pages" / "us-numerology.html").read_text(encoding="utf-8")
     result = PAGE.split('<section class="mk-result"')[1].split("</section>")[0]
-    modal = PAGE.split('<div class="mk-modal"')[1].split('<div class="sticky"')[0]
+    modal = us.split('<div class="mk-modal"')[1].split('<div class="sticky"')[0]
     for needle in ('id="mkPreviewBox"', 'id="mkPaid"', 'id="mkFrame"', 'id="mkPaidFrame"', 'id="mkMsg"'):
         assert needle in result and needle not in modal
     assert 'id="mkSample"' in modal and 'id="mkSample"' not in result
@@ -187,50 +190,38 @@ def live():
     th.join(timeout=10)
 
 
+def test_the_india_page_has_no_sample_report():
+    """Owner, 22 Dec 2026: no sample report on /en/numerology (the US page keeps its own, built by the US builder)."""
+    for gone in ('id="heroSampleBtn"', 'id="mkModal"', "View a sample report", "/static/numerology-sample.pdf"):
+        assert gone not in PAGE, gone
+    us = (ROOT / "pages" / "us-numerology.html").read_text(encoding="utf-8")
+    for kept in ('id="heroSampleBtn"', 'id="mkModal"', "/static/numerology-sample-us.pdf"):
+        assert kept in us, kept
+
+
 @pytest.mark.skipif(not CHROME, reason="no Chrome available (set CHROME_BIN)")
 @pytest.mark.parametrize("size", [(390, 844), (1280, 800)], ids=["mobile-390", "desktop-1280"])
-def test_the_sample_opens_in_the_modal_on_the_same_address_and_the_real_flow_still_works(live, size):
+def test_the_page_without_a_sample_still_works_in_a_real_browser(live, size):
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(executable_path=CHROME, headless=True)
         page = browser.new_context(viewport={"width": size[0], "height": size[1]}).new_page()
         page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(live) else r.abort())
-        popups = []
+        popups, errors = [], []
         page.on("popup", lambda pg: popups.append(pg.url))
+        page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(live + "/en/numerology")
         url0 = page.url
         assert page.evaluate("document.documentElement.scrollWidth") <= size[0]
         for c in ("proof", "why"):
             assert page.locator(f"section.{c}").count() == 1
+        assert page.locator("#heroSampleBtn").count() == 0 and page.locator("#mkModal").count() == 0
+        page.keyboard.press("Escape")                                          # the dialog keys do nothing without a dialog
 
-        page.click("#heroSampleBtn")
-        page.wait_for_selector("#mkModal", state="visible", timeout=10000)
-        page.wait_for_function("document.getElementById('mkSampleFrame').shadowRoot && document.getElementById('mkSampleFrame').shadowRoot.querySelectorAll('section.page').length === 15", timeout=15000)
-        assert page.url == url0 and not popups and page.locator("iframe").count() == 0
-        assert page.inner_text("#mkModalT") == "Sample report" and page.is_visible("#mkSample")
-        assert not page.is_visible("#mkResult") and page.locator("#mkFoot").count() == 0
-        sheet = page.evaluate("(() => { const r = document.getElementById('mkSheet').getBoundingClientRect(); return {w: Math.round(r.width), h: Math.round(r.height), l: Math.round(r.left), t: Math.round(r.top)}; })()")
-        if size[0] <= 560:
-            assert sheet["w"] == size[0] and sheet["l"] == 0, sheet                  # full screen on phones, as the career page's sample modal
-        else:
-            assert sheet["w"] <= 780 and sheet["l"] > 100 and sheet["h"] < size[1], sheet   # a centred panel with the dimmed page showing around it
-        assert page.get_attribute("a[href='/static/numerology-sample.pdf']", "download") is not None
-        shadow_text = page.evaluate("document.getElementById('mkSampleFrame').shadowRoot.textContent")
-        assert "Sample Reader" in shadow_text and LABEL not in shadow_text
-
-        page.click("#mkClose")
-        assert not page.is_visible("#mkModal") and page.url == url0
-        page.click("#heroSampleBtn")                                           # reopening works and does not draw twice
-        page.wait_for_selector("#mkSample", state="visible", timeout=5000)
-        assert page.evaluate("document.getElementById('mkSampleFrame').shadowRoot.querySelectorAll('section.page').length") == 15
-        page.click("#mkSampleCta")
-        assert not page.is_visible("#mkModal")
-        page.wait_for_function("document.activeElement && document.activeElement.id === 'f-name'", timeout=5000)
-
-        # the real flow after the sample: the preview appears inline in the page, the sample overlay stays closed
+        # the real flow: the preview appears inline in the page
         page.fill("#f-name", "Browser Sample Check"); page.fill("#f-dd", "21"); page.select_option("#f-mm", "8"); page.fill("#f-yy", "1988")
         page.fill("#f-phone", "98%08d" % (int(time.time()) % 100000000)); page.check("#f-consent")
         page.click("#mkGo")
         page.wait_for_selector("#mkFrame .tz-cover", state="visible", timeout=25000)
-        assert page.is_visible("#mkResult") and page.is_visible("#mkPreviewBox") and not page.is_visible("#mkModal")
-        assert page.url == url0 and not popups
+        assert page.is_visible("#mkResult") and page.is_visible("#mkPreviewBox")
+        assert page.url == url0 and not popups and not errors, errors
         browser.close()

@@ -89,7 +89,7 @@ def test_the_landing_page_never_sells_directly_the_preview_comes_first(client, m
     assert not re.search(r'<(?:button|a)[^>]*data-action="(?:checkout|preorder)"', h)
     # nothing that offers a purchase is visible until a preview exists: the result section, the sticky bar (which becomes the unlock bar) and the sample overlay all start hidden
     assert 'id="mkResult" hidden' in h and 'id="stickyBar" hidden' in h and 'mkUnlock' not in h and 'id="mkFoot"' not in h
-    assert 'id="mkModal" role="dialog" aria-modal="true" aria-labelledby="mkModalT" hidden' in h
+    assert 'id="mkModal"' not in h                              # no sample report on the India page (owner, 22 Dec 2026)
     assert 'href="#hero"' not in h or True
 
 

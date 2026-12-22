@@ -292,10 +292,6 @@ fbq('track', 'PageView');
     <h1>Your complete <em>numerology blueprint</em></h1>
     <div id="mkIntro">
     <p class="sub">Your Bhagyank, Mulank, Namank and Lo Shu Grid.</p>
-    <a class="sample-jump" id="heroSampleBtn" href="#sampleReport" role="button">
-      View a sample report
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-    </a>
     </div>
 
     <div id="mkReopen" hidden>
@@ -383,24 +379,6 @@ fbq('track', 'PageView');
     </div>
   </div>
 </section>
-
-<!-- the sample report is the only overlay: a panel over the dimmed page, full screen on phones (as the career page's sample modal) -->
-<div class="mk-modal" id="mkModal" role="dialog" aria-modal="true" aria-labelledby="mkModalT" hidden>
- <div class="mk-sheet" id="mkSheet">
-  <div class="mk-head"><div class="mk-hl"><div class="mk-brand"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#E4B04A"/></svg><span>Axtroshastra</span></div><div class="mk-ht" id="mkModalT">Sample report</div></div><button type="button" class="mk-x" id="mkClose" aria-label="Close">&times;</button></div>
-  <div class="mk-body" id="mkBody">
-    <div id="mkSample">
-      <div class="ready">
-        <h2>A sample report</h2>
-        <p>This sample is for a made-up person and date of birth, so you can see how a complete report looks and reads. It is illustrative and is not a real reading.</p>
-        <a class="linkbtn" href="/static/numerology-sample.pdf" download>Download the sample PDF</a>
-      </div>
-      <div class="mk-host" id="mkSampleFrame" role="region" aria-label="A sample numerology report"></div>
-      <div class="pv-links"><button type="button" class="btn" id="mkSampleCta" style="max-width:360px">Get my Numerology Report</button></div>
-    </div>
-  </div>
- </div>
-</div>
 
 <div class="sticky" id="stickyBar" hidden>
   <button type="button" class="btn" id="stickyBtn" style="width:100%">Get my Numerology Report</button>
@@ -558,7 +536,7 @@ fbq('track', 'PageView');
   function calcStop(){ clearInterval(calcT); $('ovBar').style.width='0'; ov.classList.remove('on'); }
   /* the sticky bar, as on Career Intelligence: before the preview it points at the form; once an approved report is offered it unlocks it */
   var hero=document.querySelector('.hero');
-  function modalOpen(){ return !$('mkModal').hidden; }                      /* the sample overlay is the only modal */
+  function modalOpen(){ var m=$('mkModal'); return !!m&&!m.hidden; }      /* the sample overlay, where the page has one */
   function syncBar(){
     var show=false, b=$('stickyBtn'), unlock=false;
     if(modalOpen()) show=false;
@@ -606,14 +584,16 @@ fbq('track', 'PageView');
     $('mkModal').hidden=true; document.body.classList.remove('mk-lock'); syncBar();
     var v=(lastFocus&&document.contains(lastFocus)&&lastFocus.focus)?lastFocus:$('mkView'); try{ v.focus(); }catch(e){}
   }
+  $('mkView').addEventListener('click',showResult);
+  if($('mkModal')){                          /* only where the page has a sample report (the India page has none since 22 Dec 2026) */
   $('mkClose').addEventListener('click',closeModal);
   $('mkModal').addEventListener('mousedown',function(e){ if(e.target===$('mkModal')) closeModal(); });
-  $('mkView').addEventListener('click',showResult);
   $('heroSampleBtn').addEventListener('click',function(e){ e.preventDefault(); openSample(); });
   $('mkSampleCta').addEventListener('click',function(){
     closeModal();
     if(!$('mkFormWrap').hidden){ f.scrollIntoView({behavior:'smooth'}); setTimeout(function(){ try{ $('f-name').focus({preventScroll:true}); }catch(e){} },450); }
   });
+  }
   document.addEventListener('keydown',function(e){
     if(!modalOpen()||ov.classList.contains('on')) return;
     if(e.key==='Escape'){ closeModal(); return; }

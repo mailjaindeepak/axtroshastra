@@ -33,3 +33,11 @@ recorded as the new version); a stale comment in the sample tool (fixed).
 ## State
 
 Not converged: one independent round. Database tests were not run locally (no MySQL); CI runs them on push.
+
+## Owner change: no sample on the India page (22 Dec 2026)
+
+`/en/numerology` no longer has "View a sample report" or the sample overlay. The page script only wires the overlay
+where a page has one. The US builder adds the button and overlay back for `/us/numerology` (US sample files); the
+built US page is byte-identical apart from those guarded script lines. `static/numerology-sample.*` stay on disk, so
+any old shared link still opens. Checked: India form posts (mocked) with no script errors, sticky bar and Escape/Tab
+are safe without a dialog; US sample opens with 21 pages and closes. Not re-audited by an independent reviewer.

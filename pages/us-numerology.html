@@ -609,7 +609,7 @@ fbq('track', 'PageView');
   function calcStop(){ clearInterval(calcT); $('ovBar').style.width='0'; ov.classList.remove('on'); }
   /* the sticky bar, as on Career Intelligence: before the preview it points at the form; once an approved report is offered it unlocks it */
   var hero=document.querySelector('.hero');
-  function modalOpen(){ return !$('mkModal').hidden; }                      /* the sample overlay is the only modal */
+  function modalOpen(){ var m=$('mkModal'); return !!m&&!m.hidden; }      /* the sample overlay, where the page has one */
   function syncBar(){
     var show=false, b=$('stickyBtn'), unlock=false;
     if(modalOpen()) show=false;
@@ -657,15 +657,17 @@ fbq('track', 'PageView');
     $('mkModal').hidden=true; document.body.classList.remove('mk-lock'); syncBar();
     var v=(lastFocus&&document.contains(lastFocus)&&lastFocus.focus)?lastFocus:$('mkView'); try{ v.focus(); }catch(e){}
   }
+  $('mkView').addEventListener('click',showResult);
+  if($('mkModal')){                          /* only where the page has a sample report (the India page has none since 22 Dec 2026) */
   $('mkClose').addEventListener('click',closeModal);
   $('mkModal').addEventListener('mousedown',function(e){ if(e.target===$('mkModal')) closeModal(); });
-  $('mkView').addEventListener('click',showResult);
   $('heroSampleBtn').addEventListener('click',function(e){ e.preventDefault(); openSample(); });
   [].forEach.call(document.querySelectorAll('[data-sample]'),function(a){ a.addEventListener('click',function(e){ e.preventDefault(); openSample(); }); });
   $('mkSampleCta').addEventListener('click',function(){
     closeModal();
     if(!$('mkFormWrap').hidden){ f.scrollIntoView({behavior:'smooth'}); setTimeout(function(){ try{ $('f-name').focus({preventScroll:true}); }catch(e){} },450); }
   });
+  }
   document.addEventListener('keydown',function(e){
     if(!modalOpen()||ov.classList.contains('on')) return;
     if(e.key==='Escape'){ closeModal(); return; }

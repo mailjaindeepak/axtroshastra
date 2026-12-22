@@ -32,6 +32,11 @@ def rep_re(pat, b, n=1, flags=re.S):
     s = new
 
 
+SAMPLE_BUTTON = '    <a class="sample-jump" id="heroSampleBtn" href="#sampleReport" role="button">\n      View a sample report\n      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>\n    </a>\n'
+
+SAMPLE_MODAL = '<!-- the sample report is the only overlay: a panel over the dimmed page, full screen on phones (as the career page\'s sample modal) -->\n<div class="mk-modal" id="mkModal" role="dialog" aria-modal="true" aria-labelledby="mkModalT" hidden>\n <div class="mk-sheet" id="mkSheet">\n  <div class="mk-head"><div class="mk-hl"><div class="mk-brand"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#E4B04A"/></svg><span>Axtroshastra</span></div><div class="mk-ht" id="mkModalT">Sample report</div></div><button type="button" class="mk-x" id="mkClose" aria-label="Close">&times;</button></div>\n  <div class="mk-body" id="mkBody">\n    <div id="mkSample">\n      <div class="ready">\n        <h2>A sample report</h2>\n        <p>This sample is for a made-up person and birth date, so you can see how a complete report looks and reads. It is illustrative and is not a real reading.</p>\n        <a class="linkbtn" href="/static/numerology-sample-us.pdf" download>Download the sample PDF</a>\n      </div>\n      <div class="mk-host" id="mkSampleFrame" role="region" aria-label="A sample numerology report"></div>\n      <div class="pv-links"><button type="button" class="btn" id="mkSampleCta" style="max-width:360px">Get My Free Preview</button></div>\n    </div>\n  </div>\n </div>\n</div>\n\n'
+
+
 # ---- head: canonical stays /en/numerology (owner), no hreflang (English only, not a language twin), og:url is this page
 rep('<link rel="alternate" hreflang="en" href="https://www.axtroshastra.com/en/numerology">\n', '')
 rep('<link rel="alternate" hreflang="x-default" href="https://www.axtroshastra.com/en/numerology">\n', '')
@@ -45,9 +50,12 @@ rep('Get your Mulank, Bhagyank, Namank and Lo Shu Grid in a free numerology prev
 # ---- hero: the US ad's promise, no unexplained Indian terms
 rep('<div class="eyebrow">Complete Numerology Blueprint</div>', '<div class="eyebrow">Free numerology preview</div>')
 rep('<h1>Your complete <em>numerology blueprint</em></h1>', '<h1>Discover your <em>Life Path and Birthday Number</em></h1>')
-rep('<p class="sub">Your Bhagyank, Mulank, Namank and Lo Shu Grid.</p>',
+rep('<p class="sub">Your Bhagyank, Mulank, Namank and Lo Shu Grid.</p>\n',
     '<p class="sub">Explore your core numbers and Personal Year cycle in a personalized numerology preview, '
-    'based on your name and birth date.</p>')
+    'based on your name and birth date.</p>\n' + SAMPLE_BUTTON)
+
+# ---- the US sample report (the India page has none since 22 Dec 2026; its script handles a page without one)
+rep('<div class="sticky" id="stickyBar" hidden>', SAMPLE_MODAL + '<div class="sticky" id="stickyBar" hidden>')
 
 # ---- name, with why we need it
 rep('placeholder="e.g. Priya Sharma" autocomplete="name" maxlength="80" required>',
@@ -88,7 +96,7 @@ rep_re(r'<div class="ax-consent" id="g-consent">.*?Please accept the Terms of Se
         <p id="h-consent" class="ax-consent-err">Please accept the Terms of Service and Privacy Policy to continue.</p></div>''')
 
 # ---- free-preview buttons (not the payment or download buttons, which keep their own wording)
-rep('Get my Numerology Report', 'Get My Free Preview', n=5)
+rep('Get my Numerology Report', 'Get My Free Preview', n=4)
 rep('<li><span class="dot"></span>Built by <b>IIT–IIM alumni</b></li>\n      <li><span class="dot"></span>Report in <b>2 minutes</b></li>',
     '<li><span class="dot"></span>Free preview in <b>under a minute</b></li>\n      <li><span class="dot"></span><b>No credit card</b> needed</li>')
 
@@ -186,9 +194,6 @@ rep('<h2>Your numbers, your grid,<br><em>your complete blueprint.</em></h2>',
     '<h2>Your Life Path and Birthday Number,<br><em>in a free preview.</em></h2>')
 
 # ---- US sample report (its own files; the India sample is untouched)
-rep('This sample is for a made-up person and date of birth, so you can see how a complete report looks and reads. It is illustrative and is not a real reading.',
-    'This sample is for a made-up person and birth date, so you can see how a complete report looks and reads. It is illustrative and is not a real reading.')
-rep('href="/static/numerology-sample.pdf" download>', 'href="/static/numerology-sample-us.pdf" download>')
 rep("draw(host,'/static/numerology-sample.json');", "draw(host,'/static/numerology-sample-us.json');")
 
 # ---- script: its own saved-report key (never restore an India report here), validation, request, events, share
