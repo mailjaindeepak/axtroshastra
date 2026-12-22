@@ -361,15 +361,6 @@ fbq('track', 'PageView');
 .ps-tag{max-width:560px;margin:0 auto 16px;text-align:center;font-size:11.5px;color:#9c8f77;position:relative;z-index:1}
 .ps-wrap{max-width:560px;margin:0 auto;position:relative;z-index:1}
 .premium-sample .eb{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--pgold);text-align:center}
-.ps-hero{background:var(--panel);border:1px solid var(--pline);border-radius:20px;padding:30px 24px 28px;text-align:center;box-shadow:0 18px 44px var(--pshadow);position:relative}
-.ps-hero h3{font-family:var(--disp);font-weight:500;font-size:26px;color:var(--phead);margin:8px 0 4px}
-.ps-hero .moons{font-size:12.5px;color:var(--pmuted);margin-bottom:8px}.ps-hero .moons b{color:var(--pink);font-weight:600}
-.ps-ringwrap{margin:14px auto 6px;width:150px;height:150px;position:relative}
-.ps-ringn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ps-ringn .p{font-family:var(--disp);font-size:40px;color:var(--pink);line-height:1}
-.ps-ringn .l{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--pgold);margin-top:3px;max-width:90px;line-height:1.3}
-.ps-verdict{font-family:var(--disp);font-size:18px;color:var(--phead);margin-top:6px}
-.ps-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;position:relative;z-index:1}
 .ps-block{margin-top:22px;position:relative;z-index:1}
 .premium-sample .ps-tbox{background:var(--tbox);color:#EFE7D8;border-radius:18px;padding:20px 18px;position:relative;overflow:hidden}
 .premium-sample .ps-tbox::before{content:"";position:absolute;top:-40px;right:-40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,var(--tbox-glow),transparent 70%);filter:blur(14px)}
@@ -377,126 +368,299 @@ fbq('track', 'PageView');
 .premium-sample .ps-tbox .nm{font-family:var(--disp);font-weight:500;font-size:23px;line-height:1.15;color:#fff;margin:6px 0 2px;position:relative}
 .premium-sample .ps-tbox .sn{font-size:11.5px;color:rgba(239,231,216,.72);margin-bottom:12px;position:relative}
 .premium-sample .ps-tbox p{font-size:13px;line-height:1.55;position:relative;margin-bottom:9px;color:#EFE7D8}
-.premium-sample .ps-tbox p .k{font-family:var(--disp);color:var(--pgold-lt);font-size:12px;display:block;margin-bottom:1px}
-.ps-sxgrid{display:grid;grid-template-columns:repeat(6,1fr);column-gap:11px;row-gap:8px;margin-top:16px;position:relative;z-index:1}
-.premium-sample .ps-sx{position:relative;overflow:hidden;border-radius:15px;padding:14px;min-height:100px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;color:var(--sx-text);background:var(--sx);border:1px solid var(--sx-border);box-shadow:0 10px 24px rgba(20,12,4,.30);transition:transform .13s ease}
-.premium-sample .ps-sx:hover{transform:translateY(-3px)}
-.premium-sample .ps-sx::before{content:"";position:absolute;top:-30px;left:-20px;width:130px;height:110px;background:radial-gradient(circle,var(--pglow),transparent 68%);filter:blur(16px)}
-.premium-sample .ps-sx .ic{color:var(--pgold-lt);position:relative}
-.premium-sample .ps-sx .t{font-family:var(--disp);font-size:15px;line-height:1.22;color:var(--sx-text);position:relative}
-.premium-sample .ps-sx .sub{font-size:11.5px;color:rgba(240,232,218,.70);position:relative;line-height:1.4}
-.premium-sample .ps-sx .lk{position:absolute;top:11px;right:11px;color:rgba(231,206,143,.55)}
-.premium-sample .ps-s2{grid-column:span 2}.premium-sample .ps-s4{grid-column:span 4}
-.premium-sample .ps-sx.feat{min-height:100px;background:var(--sx-feat)}.premium-sample .ps-sx.feat .t{font-size:17px}
-.ps-sxcap{margin:22px 0 4px;text-align:center;position:relative;z-index:1}
-.ps-sxcap .h{font-family:var(--disp);font-weight:500;font-size:21px;color:var(--phead);margin-top:6px}
-.ps-sxcap .s{font-size:12.5px;color:var(--pmuted);margin-top:5px}
-.ps-locked{background:var(--panel);border:1px solid var(--pline);border-radius:20px;padding:24px;margin-top:16px;text-align:center;box-shadow:0 12px 34px var(--pshadow);position:relative;z-index:1}
-.ps-lbwrap{position:relative;margin:12px 0 2px;padding:6px 4px}
-.ps-lbtext{font-family:var(--disp);font-style:italic;font-size:17px;line-height:1.5;color:var(--phead);filter:blur(6px);user-select:none;-webkit-user-select:none}
-.ps-lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.ps-lock .chip{width:46px;height:46px;border-radius:50%;background:rgba(140,120,90,.14);border:1px solid var(--pline);display:flex;align-items:center;justify-content:center}
 .ps-cta{display:inline-flex;align-items:center;gap:9px;background:var(--pcta);color:#fff;border:0;border-radius:100px;padding:15px 30px;font-size:15.5px;font-weight:700;font-family:var(--body);cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.22);text-decoration:none;margin-top:16px}
 .ps-cta:hover{background:var(--pcta-h)}
 .ps-subnote{font-size:11.5px;color:var(--pmuted);margin-top:11px;line-height:1.6}
 .ps-dec{position:absolute;z-index:0;pointer-events:none;max-width:none;opacity:.9}
-.ps-sechead{text-align:center;margin:30px 0 4px;position:relative;z-index:1}
-.ps-sechead .h{font-family:var(--disp);font-weight:500;font-size:20px;color:var(--phead);margin-top:6px}
-.premium-sample .ps-tbox .ribbon{position:absolute;top:14px;right:16px;background:var(--pgold);color:#2A2015;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:100px;padding:4px 10px;z-index:1}
-.premium-sample .ps-tbox .rows{display:flex;flex-direction:column;gap:11px;margin-top:2px}
-.ps-meetgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;position:relative;z-index:1}
-.premium-sample .ps-meet{background:var(--panel);border:1px solid var(--pline);border-radius:15px;padding:16px 10px;text-align:center;box-shadow:0 6px 18px var(--pshadow)}
-.premium-sample .ps-meet .ic{color:var(--pgold);margin:0 auto 8px;display:flex;justify-content:center}
-.premium-sample .ps-meet .t{font-family:var(--disp);font-size:13px;color:var(--phead);line-height:1.25}
-.ps-timeline{margin-top:12px;position:relative;z-index:1}
-.premium-sample .ps-trow{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--pline);border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:0 6px 18px var(--pshadow)}
-.premium-sample .ps-trow .dot{width:11px;height:11px;border-radius:50%;background:var(--pgold);flex:0 0 auto}
-.premium-sample .ps-trow .dot.soft{background:var(--pline);border:2px solid var(--pgold)}
-.premium-sample .ps-trow .yr{font-family:var(--disp);font-weight:500;font-size:16px;color:var(--phead);flex:0 0 auto;min-width:96px}
-.premium-sample .ps-trow .d{font-size:12.5px;color:var(--pmuted);line-height:1.4}
-.premium-sample .ps-trow .d b{color:var(--pink);font-weight:600}
 .ps-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;position:relative;z-index:1}
-/* exact-month card (identical to EN) */
-.premium-sample .ps-month{text-align:center}
-.premium-sample .ps-month .nm.ps-month-big{font-size:36px;line-height:1.1;margin:10px 0 8px}
-/* partner snapshot: 3 theme boxes (identical to EN) */
 .premium-sample .ps-p3{background:var(--panel);border:1px solid var(--pline);border-radius:15px;padding:16px 12px;text-align:center;box-shadow:0 6px 18px var(--pshadow)}
 .premium-sample .ps-p3 .k{display:block;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--pgold);margin-bottom:7px}
 .premium-sample .ps-p3 .v{display:block;font-family:var(--disp);font-size:14px;color:var(--phead);line-height:1.3}
-.premium-sample .ps-samplebtn{display:inline-flex;align-items:center;gap:6px;margin:2px auto 0;padding:11px 22px;border:1.5px solid var(--pgold);border-radius:100px;background:rgba(201,163,78,.10);color:#7a5a1c;font-family:var(--body);font-weight:700;font-size:13.5px;cursor:pointer;line-height:1.2}
-.premium-sample .ps-samplebtn:hover{background:rgba(201,163,78,.2)}
+/* ghost variant of the sample CTA */
+.premium-sample .ps-cta.ghost{background:transparent;border:1.5px solid var(--pgold);color:var(--phead);box-shadow:none}
+.premium-sample .ps-cta.ghost:hover{background:var(--pglow)}
 /* compact text-style "view full sample" link — sits below the buy CTA */
 .premium-sample .ps-sample-link{display:inline-block;margin-top:12px;background:none;border:0;padding:4px 6px;color:var(--pcta);font-family:var(--body);font-size:13px;font-weight:700;line-height:1.3;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .premium-sample .ps-sample-link:hover{color:var(--pcta-h)}
+/* ---- cover card ---- */
+.ps-cover{background:var(--panel);border:1px solid var(--pline);border-radius:20px;padding:32px 24px 28px;text-align:center;box-shadow:0 18px 44px var(--pshadow);position:relative;overflow:hidden}
+.ps-cover::before{content:"";position:absolute;top:-60px;right:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,var(--pglow),transparent 70%);filter:blur(20px)}
+.ps-cv-brand{font-size:9px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;color:var(--pgold);position:relative}
+.ps-cv-title{font-family:var(--disp);font-weight:600;font-size:26px;color:var(--phead);margin:8px 0 2px;position:relative;line-height:1.15}
+.ps-cv-sub{font-size:13px;color:var(--pmuted);position:relative;margin-bottom:16px}
+.ps-cv-rule{width:40px;height:1.5px;background:var(--pgold);margin:0 auto 16px;position:relative}
+.ps-cv-name{font-family:var(--disp);font-weight:600;font-size:20px;color:var(--phead);position:relative}
+.ps-cv-dob{font-size:12.5px;color:var(--pmuted);margin-bottom:18px;position:relative}
+.ps-cv-qlabel{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pgold);margin-bottom:10px;position:relative}
+.ps-cv-qlist{list-style:none;padding:0;margin:0;text-align:left;position:relative}
+.ps-cv-qlist li{display:flex;align-items:baseline;gap:10px;font-size:13.5px;color:var(--phead);padding:5px 0;line-height:1.4}
+.ps-cv-qlist .qn{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:rgba(201,163,78,.12);border:1px solid rgba(201,163,78,.3);color:var(--pgold);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ps-cv-date{font-size:11px;color:var(--pmuted);margin-top:16px;position:relative}
+/* ---- trust strip ---- */
+.ps-trust-strip{display:flex;gap:0;margin:16px 0}
+.ps-tstat{flex:1;text-align:center;padding:14px 8px;background:var(--panel);border:1px solid var(--pline)}
+.ps-tstat:first-child{border-radius:12px 0 0 12px}
+.ps-tstat:last-child{border-radius:0 12px 12px 0}
+.ps-tstat:not(:last-child){border-right:0}
+.ps-tstat .tn{font-family:var(--disp);font-weight:600;font-size:17px;color:var(--phead)}
+.ps-tstat .tl{font-size:10.5px;color:var(--pmuted);margin-top:1px}
+/* ---- generic card ---- */
+.ps-card{background:var(--panel);border:1px solid var(--pline);border-radius:16px;padding:20px;margin-top:12px;box-shadow:0 8px 24px var(--pshadow)}
+.ps-plabel{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pgold);margin-bottom:8px}
+/* ---- kundli ---- */
+.ps-kundli-wrap{max-width:320px;margin:12px auto 16px}
+.ps-kundli-wrap svg{width:100%;height:auto;display:block}
+.ps-planet-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:12px}
+.ps-planet-tbl th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--pmuted);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--pline)}
+.ps-planet-tbl td{padding:5px 8px;color:var(--phead);border-bottom:1px solid rgba(231,220,198,.5)}
+.ps-planet-tbl tr:last-child td{border-bottom:0}
+.ps-dig{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:100px;margin-left:4px}
+.ps-dig.exalted{background:rgba(46,125,83,.1);color:#2E7D53}
+.ps-dig.own{background:rgba(201,163,78,.12);color:var(--pgold)}
+.ps-dig.retro{background:rgba(122,107,138,.1);color:#7A6B8A}
+.ps-md-bar{display:flex;align-items:center;justify-content:space-between;background:rgba(201,163,78,.08);border:1px solid rgba(201,163,78,.2);border-radius:10px;padding:10px 14px;margin-top:4px}
+.ps-md-bar .lb{font-size:11px;color:var(--pmuted)}
+.ps-md-bar .vl{font-family:var(--disp);font-weight:600;font-size:14px;color:var(--phead)}
+/* ---- nakshatra card ---- */
+.ps-nak-card{margin-top:12px}
+/* ---- section subheading ---- */
+.ps-section-head{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pgold);text-align:center;margin-top:20px;margin-bottom:4px}
+/* ---- navamsa strength ---- */
+.ps-nav-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ps-nav-badge{font-family:var(--disp);font-weight:700;font-size:13px;padding:4px 14px;border-radius:100px;letter-spacing:.04em}
+.ps-nav-badge.strong{background:rgba(46,125,83,.12);color:#2E7D53;border:1px solid rgba(46,125,83,.3)}
+.ps-nav-badge.steady{background:rgba(201,163,78,.12);color:var(--pgold);border:1px solid rgba(201,163,78,.3)}
+.ps-nav-badge.tender{background:rgba(154,123,142,.1);color:#9A7B8E;border:1px solid rgba(154,123,142,.25)}
+.ps-nav-track{height:6px;background:var(--pline);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.ps-nav-fill{height:100%;border-radius:3px}
+.ps-nav-fill.strong{width:85%;background:#2E7D53}
+.ps-nav-fill.steady{width:55%;background:var(--pgold)}
+.ps-nav-fill.tender{width:30%;background:#9A7B8E}
+.ps-nav-note{font-size:12.5px;color:var(--pmuted);line-height:1.45}
+/* ---- current phase ---- */
+.ps-phase{display:flex;align-items:center;gap:14px}
+.ps-phase-icon{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:rgba(201,163,78,.12);border:1.5px solid rgba(201,163,78,.3);display:flex;align-items:center;justify-content:center}
+.ps-phase-label{font-size:11px;color:var(--pmuted);margin-bottom:2px}
+.ps-phase-val{font-family:var(--disp);font-weight:600;font-size:16px;color:var(--phead)}
+/* ---- locked questions (v2 list style) ---- */
+.ps-locked-v2{background:var(--panel);border:1.5px dashed rgba(201,163,78,.45);border-radius:14px;padding:22px 20px;margin-top:16px;text-align:left;position:relative}
+.ps-lk-heading{font-family:var(--disp);font-weight:600;font-size:17px;color:var(--phead);margin-bottom:4px}
+.ps-lk-sub{font-size:12.5px;color:var(--pmuted);margin-bottom:16px}
+.ps-lq{padding:13px 0;border-bottom:1px solid var(--pline);display:flex;gap:12px;align-items:flex-start}
+.ps-lq:last-of-type{border-bottom:0}
+.ps-lq-icon{flex:0 0 auto;width:32px;height:32px;border-radius:8px;background:#F3EAD8;display:flex;align-items:center;justify-content:center;margin-top:1px;color:var(--pgold)}
+.ps-lq-text .qt{font-family:var(--disp);font-weight:600;font-size:14px;color:var(--phead);line-height:1.3;margin-bottom:3px}
+.ps-lq-text .qd{font-size:12.5px;color:var(--pmuted);line-height:1.4}
+.ps-also-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+.ps-also-box{background:#F3EAD8;border:1px dashed rgba(201,163,78,.3);border-radius:8px;padding:10px 12px;font-size:12px;font-weight:600;color:var(--phead);text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.3}
+.ps-also-box svg{color:var(--pgold);flex-shrink:0}
+/* ---- social proof ---- */
+.ps-proof{margin-top:20px;padding-top:18px;border-top:1px dashed var(--pline)}
+.ps-proof-h{font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pgold);text-align:center;margin-bottom:12px}
+.ps-proof-list{display:flex;flex-direction:column;gap:10px}
+.ps-proof-item{background:#F3EAD8;border-radius:10px;padding:12px 14px}
+.ps-proof-stars{font-size:12px;color:var(--pgold);margin-bottom:4px;letter-spacing:1px}
+.ps-proof-text{font-size:13px;color:var(--phead);line-height:1.5;margin-bottom:6px}
+.ps-proof-who{font-size:11.5px;color:var(--pmuted);font-weight:600}
+.ps-cred-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.ps-cred-badge{font-size:10px;font-weight:600;color:var(--pmuted);background:var(--panel);border:1px solid var(--pline);border-radius:100px;padding:4px 10px;display:flex;align-items:center;gap:4px;white-space:nowrap}
+/* ---- personality card ---- */
+.ps-snap{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.ps-snap4{grid-template-columns:repeat(4,1fr)}
+.ps-snap .c{background:#F3EAD8;border-radius:10px;padding:10px 6px}
+.ps-snap .k{display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--pgold);font-weight:600;margin-bottom:3px}
+.ps-snap .v{font-family:var(--disp);font-size:13px;font-weight:600;color:var(--phead)}
+.ps-persona-row{display:flex;flex-direction:column;gap:10px}
+.ps-persona-item{display:flex;flex-direction:column;gap:3px}
+.ps-persona-tag{font-size:10px;font-weight:700;color:var(--pgold);text-transform:uppercase;letter-spacing:.1em}
+.ps-persona-line{font-size:13px;color:var(--phead);line-height:1.45}
+/* ---- past summary (why hasn't happened) ---- */
+.ps-past-periods{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.ps-past-row{border-bottom:1px solid rgba(201,163,78,.15);padding-bottom:9px}
+.ps-past-row:last-child{border-bottom:0;padding-bottom:0}
+.ps-past-top{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.ps-past-top .yr{font-family:var(--disp);font-weight:600;font-size:12.5px;color:rgba(239,231,216,.72)}
+.ps-past-top .tag{padding:2px 9px;border-radius:100px;font-size:10px;font-weight:600}
+.ps-past-top .tag.quiet{background:rgba(154,123,142,.25);color:#c4a8ba}
+.ps-past-top .tag.active{background:rgba(46,125,83,.2);color:#5ec68a}
+.ps-past-top .tag.mild{background:rgba(201,163,78,.2);color:var(--pgold-lt)}
+.ps-past-why{font-size:12px;color:rgba(239,231,216,.65);line-height:1.4;padding-left:2px}
+/* ---- marriage windows ---- */
+.ps-windows-list{display:flex;flex-direction:column;gap:8px}
+.ps-window-row{display:flex;align-items:center;gap:10px;background:#F3EAD8;border-radius:10px;padding:10px 14px}
+.ps-window-year{font-family:var(--disp);font-weight:700;font-size:15px;color:var(--phead);min-width:70px}
+.ps-window-grade{padding:3px 10px;border-radius:100px;font-size:11px;font-weight:700;letter-spacing:.04em}
+.ps-window-grade.A{background:rgba(46,125,83,.15);color:#2E7D53;border:1px solid rgba(46,125,83,.3)}
+.ps-window-grade.B{background:rgba(201,163,78,.15);color:#B8942E;border:1px solid rgba(201,163,78,.3)}
+.ps-window-grade.C{background:rgba(154,123,142,.12);color:#9A7B8E;border:1px solid rgba(154,123,142,.25)}
+.ps-window-months{font-size:12px;color:var(--pmuted);flex:1;text-align:right}
+/* ---- partner personality ---- */
+.ps-partner-nature{text-align:center;margin-bottom:14px}
+.ps-partner-badge{display:inline-block;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--pgold);background:rgba(201,163,78,.1);border:1px solid rgba(201,163,78,.3);border-radius:100px;padding:5px 18px;margin-bottom:8px}
+.ps-partner-desc{font-size:13px;color:var(--phead);line-height:1.5;max-width:320px;margin:0 auto}
+.ps-partner-grid{display:flex;flex-direction:column;gap:8px}
+.ps-partner-row{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--pline)}
+.ps-partner-row:last-child{border-bottom:0}
+.ps-partner-row .k{font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:600;color:var(--pgold);flex:0 0 auto}
+.ps-partner-row .v{font-size:13px;color:var(--phead);text-align:right;flex:1;margin-left:12px}
+/* Devanagari: no letter-spacing on Hindi labels (it splits conjuncts), micro-labels
+   a touch larger, and taller line-height so matras never clip. Latin-only bits
+   (the Axtroshastra brand line, the review stars) keep their spacing. */
+.premium-sample{--disp:'Fraunces','Mukta','Noto Sans Devanagari',Georgia,serif}
+.premium-sample .eb,.premium-sample .ps-tbox .who,.ps-cv-qlabel,.ps-plabel,.ps-planet-tbl th,.ps-section-head,.ps-snap .k,.ps-persona-tag,.ps-partner-row .k,.ps-proof-h,.premium-sample .ps-p3 .k,.ps-window-grade,.ps-tstat .tl{letter-spacing:0}
+.premium-sample .ps-tbox .who{font-size:11.5px}
+.premium-sample .ps-tbox .nm{line-height:1.4}
+.ps-cv-title{line-height:1.4}
+.ps-cv-qlabel,.ps-plabel{font-size:12px}
+.ps-planet-tbl th{font-size:11.5px}
+.ps-snap .k{font-size:11px}
+.ps-persona-tag,.ps-partner-row .k{font-size:11.5px}
+.ps-proof-h{font-size:11.5px}
+.ps-tstat .tl{font-size:11.5px}
+.ps-past-top .tag{font-size:11px}
 @media(max-width:480px){
-  .ps-grid{grid-template-columns:1fr}
-  .ps-grid3{grid-template-columns:1fr;gap:8px}
-  .premium-sample .ps-month .nm.ps-month-big{font-size:30px}
-  .ps-sxgrid{column-gap:7px;row-gap:6px}
-  .premium-sample .ps-sx{min-height:82px;padding:10px;border-radius:12px;gap:4px}
-  .premium-sample .ps-sx .t{font-size:12.5px}.premium-sample .ps-sx.feat{min-height:82px}.premium-sample .ps-sx.feat .t{font-size:14px}
-  .premium-sample .ps-sx .ic svg{width:17px;height:17px}
-  .ps-meetgrid{grid-template-columns:1fr 1fr 1fr;gap:7px}
-  .premium-sample .ps-meet{padding:12px 6px}.premium-sample .ps-meet .t{font-size:11px}
-  .premium-sample .ps-trow{padding:12px}
+  .ps-snap{grid-template-columns:1fr 1fr 1fr}
+  .ps-snap4{grid-template-columns:repeat(2,1fr)}
+  .ps-also-grid{grid-template-columns:1fr 1fr}
 }
 </style>
 <section class="premium-sample" id="sampleReport" hidden>
   <svg class="ps-dec" width="300" height="300" viewBox="0 0 300 300" fill="none" aria-hidden="true" style="top:-110px;right:-160px"><defs><radialGradient id="psSun" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#F1CB6E" stop-opacity=".85"/><stop offset="55%" stop-color="#E6B457" stop-opacity=".3"/><stop offset="100%" stop-color="#E6B457" stop-opacity="0"/></radialGradient></defs><circle cx="150" cy="150" r="150" fill="url(#psSun)"/><circle cx="150" cy="150" r="42" fill="#EFC469" opacity=".5"/><g stroke="#E3B053" stroke-width="3" stroke-linecap="round" opacity=".38"><line x1="207" y1="150" x2="232" y2="150"/><line x1="190" y1="190" x2="208" y2="208"/><line x1="150" y1="207" x2="150" y2="232"/><line x1="110" y1="190" x2="92" y2="208"/><line x1="93" y1="150" x2="68" y2="150"/><line x1="110" y1="110" x2="92" y2="92"/><line x1="150" y1="93" x2="150" y2="68"/><line x1="190" y1="110" x2="208" y2="92"/></g></svg>
-  <h2 style="text-align:center;font-weight:700;font-size:24px;color:#3a2c18;margin:0 auto 8px;max-width:560px">सैंपल रिपोर्ट</h2>
+  <h2 style="text-align:center;font-family:'Fraunces','Mukta','Noto Sans Devanagari',Georgia,serif;font-weight:700;font-size:27px;line-height:1.4;color:#3a2c18;margin:0 auto 8px;max-width:560px">सैंपल रिपोर्ट</h2>
   <p class="ps-tag">अपनी पूरी मैरिज रिपोर्ट में शामिल जानकारियों की एक झलक पाइए।</p>
   <div class="ps-wrap">
 
-    <!-- 1. सबसे संभावित विवाह समय — एक थीम्ड सटीक-महीना कार्ड (फ़ुल-विड्थ) -->
-    <div class="ps-block">
-      <div class="ps-tbox ps-month">
-        <div class="who" style="justify-content:center">सबसे संभावित विवाह समय</div>
-        <div class="nm ps-month-big">अगस्त 2028</div>
-        <p style="margin-bottom:0">आपकी सबसे मज़बूत विंडो — जब मैच मिलने की सबसे ज़्यादा संभावना है।</p>
+    <!-- COVER CARD -->
+    <div class="ps-cover">
+      <div class="ps-cv-brand">Axtroshastra</div>
+      <div class="ps-cv-title">विवाह रिपोर्ट</div>
+      <div class="ps-cv-sub">आपकी टाइमिंग। आपका जीवनसाथी। आपका जवाब।</div>
+      <div class="ps-cv-rule"></div>
+      <div class="ps-cv-name" id="tv-cv-name">सैंपल — प्रिया शर्मा</div>
+      <div class="ps-cv-dob" id="tv-cv-dob">22 अप्रैल 1997 · जयपुर, भारत</div>
+      <div class="ps-cv-qlabel">यह रिपोर्ट इन सवालों का जवाब देती है:</div>
+      <ol class="ps-cv-qlist">
+        <li><span class="qn">1</span> आपकी शादी आख़िर किस सटीक महीने में होगी?</li>
+        <li><span class="qn">2</span> प्रेम विवाह होगा या अरेंज्ड?</li>
+        <li><span class="qn">3</span> रुकावटें क्या हैं और उन्हें कैसे दूर करें?</li>
+        <li><span class="qn">4</span> आपके जीवनसाथी के साथ आपकी अनुकूलता कैसी रहेगी?</li>
+      </ol>
+      <div class="ps-cv-date" id="tv-cv-date"></div>
+    </div>
+
+    <!-- TRUST STRIP -->
+    <div class="ps-trust-strip">
+      <div class="ps-tstat"><div class="tn">25,000+</div><div class="tl">रिपोर्ट</div></div>
+      <div class="ps-tstat"><div class="tn">4.7 ★</div><div class="tl">औसत रेटिंग</div></div>
+      <div class="ps-tstat"><div class="tn">2 मिनट</div><div class="tl">डिलीवरी</div></div>
+    </div>
+
+    <!-- KUNDLI CARD -->
+    <div class="ps-card">
+      <div class="ps-plabel">आपकी जन्म कुंडली</div>
+      <div class="ps-kundli-wrap" id="tv-kundli"></div>
+      <table class="ps-planet-tbl" id="tv-planet-tbl">
+        <thead><tr><th>ग्रह</th><th>राशि</th><th>स्थिति</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="ps-md-bar">
+        <div class="lb">वर्तमान महादशा</div>
+        <div class="vl" id="tv-md">गुरु (2030 तक)</div>
       </div>
     </div>
 
-    <!-- 3. साथी की झलक — तीन अलग थीम बॉक्स, 3-कॉलम ग्रिड (≤480px पर 1 कॉलम) -->
-    <div class="ps-block ps-grid3">
-      <div class="ps-p3"><span class="k">प्रेम या अरेंज्ड</span><span class="v">प्रेम / स्वयं चुना हुआ साथी</span></div>
-      <div class="ps-p3"><span class="k">व्यक्तित्व</span><span class="v">आशावादी और सिद्धांतवादी</span></div>
-      <div class="ps-p3"><span class="k">स्वभाव</span><span class="v">भावनात्मक रूप से जुड़ा, देखभाल करने वाला</span></div>
-    </div>
-
-    <div class="ps-sxcap">
-      <div class="eb">यह तो बस झलक है</div>
-      <div class="h">आपकी पूरी रिपोर्ट यहीं नहीं रुकती</div>
-      <div class="s">कमज़ोर दौर, आपकी कार्य योजना, और हर विंडो की पूरी वजह — सब शामिल है।</div>
-    </div>
-
-    <!-- 6. प्रीमियम लॉक्ड सेक्शन -->
-    <div class="ps-locked">
-      <svg class="ps-dec" width="80" height="80" viewBox="0 0 80 80" fill="none" aria-hidden="true" style="right:-24px;top:-24px"><g opacity=".5"><clipPath id="psRockHi"><circle cx="40" cy="40" r="20"/></clipPath><circle cx="40" cy="40" r="20" fill="#D8C09A"/><g clip-path="url(#psRockHi)" fill="#B99B6F"><circle cx="33" cy="35" r="5" opacity=".7"/><circle cx="46" cy="43" r="3.8" opacity=".7"/><circle cx="38" cy="50" r="3" opacity=".7"/></g></g></svg>
-      <div class="eb">अपनी पूरी रिपोर्ट अनलॉक करें</div>
-      <div class="h" style="font-family:var(--disp);font-weight:500;font-size:21px;color:var(--phead);margin-top:6px">9 चीज़ें जो आपको मिलेंगी</div>
-      <div class="ps-sxgrid" style="margin-top:14px">
-        <div class="ps-sx ps-s2"><span class="lk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
-          <div class="t">शादी का सटीक महीना</div></div>
-        <div class="ps-sx ps-s2"><span class="lk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c-5-4-8-7.5-8-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 3.5-3 7-8 11Z"/></svg></span>
-          <div class="t">मांगलिक कैंसलेशन फ़ैसला</div></div>
-        <div class="ps-sx ps-s2"><span class="lk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c0-3 3-5 6-5s6 2 6 5M14 15c2.5 0 6 2 6 5"/></svg></span>
-          <div class="t">प्रेम बनाम अरेंज्ड, विस्तार से</div></div>
-        <div class="ps-sx ps-s2"><span class="lk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></span>
-          <div class="t">साथी का संभावित स्वभाव</div></div>
-        <div class="ps-sx ps-s2"><span class="lk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-7M12 13c0-3-2-5-5-5 0 3 2 5 5 5ZM12 11c0-3 2-5 5-5 0 3-2 5-5 5Z"/></svg></span>
-          <div class="t">यह विंडो क्यों मज़बूत है</div></div>
-        <div class="ps-sx ps-s2"><span class="lk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></span>
-          <div class="t">कमज़ोर दौर, जिनसे सावधान रहें</div></div>
-        <div class="ps-sx ps-s2"><span class="lk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11 3 17l6 6M15 3l6 6-6 6M3 17h12a6 6 0 0 0 6-6"/></svg></span>
-          <div class="t">आपकी निजी कार्य योजना</div></div>
-        <div class="ps-sx ps-s2"><span class="lk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c3.5 0 6-2.4 6-5.5 0-3.5-3-5-3-8.5-2 1-3 3-3 4.5-1-1-1.5-2.5-1.5-4C6 9 6 12 6 15.5 6 18.6 8.5 21 12 21Z"/></svg></span>
-          <div class="t">आपकी कुंडली के लिए समाधान</div></div>
-        <div class="ps-sx ps-s2"><span class="lk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></span>
-          <div class="t">पूरा ग्रह विश्लेषण</div></div>
+    <!-- YOUR PERSONALITY -->
+    <div class="ps-card" id="tv-personality">
+      <div class="ps-plabel">आप कौन हैं</div>
+      <div class="ps-snap ps-snap4" style="margin-bottom:14px">
+        <div class="c"><div class="k">सूर्य राशि</div><div class="v" id="tv-sun-label">मीन</div></div>
+        <div class="c"><div class="k">चंद्र राशि</div><div class="v" id="tv-moon-label">तुला</div></div>
+        <div class="c"><div class="k">लग्न</div><div class="v" id="tv-lagna">वृषभ</div></div>
+        <div class="c"><div class="k">मांगलिक</div><div class="v" id="tv-manglik-short">मांगलिक नहीं</div></div>
       </div>
-      <a class="ps-cta" href="#kundliForm">↑ मेरी रिपोर्ट पाइए — <s style="opacity:.7;font-weight:600">₹999</s> ₹499</a>
-      <div><button type="button" class="ps-sample-link" id="sampleOpen2">पूरी सैंपल रिपोर्ट देखें →</button></div>
-      <div class="ps-subnote">पेमेंट के तुरंत बाद WhatsApp + स्क्रीन पर डिलीवरी।</div>
+      <div class="ps-persona-row">
+        <div class="ps-persona-item"><span class="ps-persona-tag">☀️ सूर्य राशि</span><span class="ps-persona-line" id="tv-sun-line">लचीले, संवेदनशील, कल्पनाशील — आप सब कुछ अपने अंदर समा लेते हैं, सीमाएँ मिटा देते हैं</span></div>
+        <div class="ps-persona-item"><span class="ps-persona-tag">🌙 चंद्र</span><span class="ps-persona-line" id="tv-moon-line">संतुलन बनाने वाले, रिश्तों में माहिर, सुंदरता-पसंद — आप साझेदारी में सोचते हैं</span></div>
+        <div class="ps-persona-item"><span class="ps-persona-tag">🌅 लग्न</span><span class="ps-persona-line" id="tv-lagna-line">स्थिर, संतुलित, धैर्यवान — आप धीरे-धीरे बनाते हैं और जो बनाया उसे संभाल कर रखते हैं</span></div>
+        <div class="ps-persona-item"><span class="ps-persona-tag">💕 शुक्र</span><span class="ps-persona-line" id="tv-venus-line">प्रेम में सीधे और आवेगी — आप खुलकर आगे बढ़ते हैं</span></div>
+      </div>
+    </div>
+
+    <!-- WHY MARRIAGE HASN'T HAPPENED YET -->
+    <div class="ps-tbox" id="tv-past" style="margin-top:12px">
+      <div class="who">⏳ अब तक क्यों नहीं हुई</div>
+      <div class="nm" id="tv-past-headline">आपके पिछले 3 साल शादी के लिए शांत रहे हैं</div>
+      <div class="ps-past-periods" id="tv-past-periods"></div>
+    </div>
+
+    <!-- YOUR MARRIAGE WINDOWS -->
+    <div class="ps-card" id="tv-windows-card" style="margin-top:12px">
+      <div class="ps-plabel">आपकी विवाह विंडोज़</div>
+      <div class="ps-windows-list" id="tv-windows-list"></div>
+      <p style="font-size:12.5px;color:var(--pmuted);margin-top:10px;text-align:center">सटीक महीने और सबसे मज़बूत समय पूरी रिपोर्ट में हैं।</p>
+    </div>
+
+    <!-- PARTNER PERSONALITY -->
+    <div class="ps-card" id="tv-partner-card" style="margin-top:12px">
+      <div class="ps-plabel">आपका भावी जीवनसाथी</div>
+      <div class="ps-partner-nature" id="tv-partner-nature">
+        <div class="ps-partner-badge" id="tv-partner-badge">गहरे और वफ़ादार</div>
+        <p class="ps-partner-desc" id="tv-partner-desc">गहरे, निजी, बेहद वफ़ादार — एक बंधन जो बनने के बाद बहुत गहरा होता है।</p>
+      </div>
+      <div class="ps-partner-grid">
+        <div class="ps-partner-row"><span class="k">साथी का स्वभाव</span><span class="v" id="tv-dk-desc">भावनात्मक रूप से जुड़े, ख़याल रखने वाले साथी</span></div>
+        <div class="ps-partner-row"><span class="k">संभावित मुलाक़ात</span><span class="v" id="tv-meeting">घर के दायरे से</span></div>
+      </div>
+    </div>
+
+    <!-- LOCKED QUESTIONS -->
+    <div class="ps-locked-v2">
+      <div class="ps-lk-heading">आपकी पूरी रिपोर्ट इनके जवाब देती है</div>
+      <div class="ps-lk-sub">आपकी जन्म कुंडली से गणना की गई है। पढ़ने के लिए अनलॉक करें।</div>
+
+      <div class="ps-lq"><div class="ps-lq-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
+        <div class="ps-lq-text"><div class="qt">आपकी शादी आख़िर किस सटीक महीने में होगी?</div><div class="qd">आपकी विवाह विंडोज़ सटीक महीनों और सबसे मज़बूत समय तक सिमटती हैं — पूरी रिपोर्ट में लॉक है।</div></div></div>
+
+      <div class="ps-lq"><div class="ps-lq-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
+        <div class="ps-lq-text"><div class="qt">प्रेम विवाह होगा या अरेंज्ड?</div><div class="qd">सातवें भाव के स्वामी और शुक्र की स्थिति बताती है कि विवाह का सबसे संभावित रास्ता क्या है।</div></div></div>
+
+      <div class="ps-lq"><div class="ps-lq-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
+        <div class="ps-lq-text"><div class="qt">रुकावटें क्या हैं और उन्हें कैसे दूर करें?</div><div class="qd">आपकी कुंडली की ख़ास रुकावटें — शनि, राहु या अस्त ग्रह — हर एक के शास्त्रीय उपाय के साथ।</div></div></div>
+
+      <div class="ps-lq"><div class="ps-lq-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
+        <div class="ps-lq-text"><div class="qt">आपके जीवनसाथी के साथ आपकी अनुकूलता कैसी रहेगी?</div><div class="qd">आपके विवाह के वादे का नवमांश (D9) विश्लेषण — भावनात्मक मेल, वफ़ादारी और लंबे समय की मज़बूती।</div></div></div>
+
+      <!-- Also includes -->
+      <div class="ps-also-grid">
+        <div class="ps-also-box"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg> साल-दर-साल का हाल</div>
+        <div class="ps-also-box"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg> शुक्र से प्रेम का अंदाज़</div>
+        <div class="ps-also-box"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg> साढ़ेसाती की स्थिति</div>
+        <div class="ps-also-box"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg> शास्त्रीय उपाय</div>
+      </div>
+
+      <!-- CTA -->
+      <div style="text-align:center">
+        <a class="ps-cta" href="#kundliForm">मेरी पूरी विवाह रिपोर्ट अनलॉक करें — <s style="opacity:.7;font-weight:600">₹999</s> ₹499</a>
+        <div class="ps-subnote">आपके सटीक जन्म-विवरण से तैयार</div>
+        <button type="button" class="ps-sample-link" id="sampleOpen2">पूरी सैंपल रिपोर्ट देखें →</button>
+        <div class="offer-timer" style="margin-top:14px;max-width:none;border:0;padding:0;box-shadow:none;background:transparent">🔥 ऑफ़र ख़त्म होने में <b class="clk" id="otClock">30:00</b> — <s>₹999</s> <span class="amt">₹499</span></div>
+      </div>
+
+      <!-- Social proof -->
+      <div class="ps-proof">
+        <div class="ps-proof-h">दूसरे लोग क्या कह रहे हैं</div>
+        <div class="ps-proof-list">
+          <div class="ps-proof-item"><div class="ps-proof-stars">★★★★★</div><div class="ps-proof-text">रिपोर्ट में लिखा था कि 2024 के आख़िर में मज़बूत विंडो है। नवंबर में मेरी सगाई हो गई। मेरे पंडित जी को यक़ीन नहीं हुआ कि एक ऑनलाइन रिपोर्ट ने इतना सही बताया।</div><div class="ps-proof-who">मेघा, 27 · लखनऊ</div></div>
+          <div class="ps-proof-item"><div class="ps-proof-stars">★★★★★</div><div class="ps-proof-text">साथी के बारे में जो लिखा था, वो हैरान करने जितना सही था: "शांत, उसूलों वाले, अपनी भावनाएँ अपने तक रखने वाले।" मेरे पति बिल्कुल ऐसे ही हैं। शादी के बाद यह रिपोर्ट पढ़ी तो रोंगटे खड़े हो गए।</div><div class="ps-proof-who">दिव्या, 30 · चेन्नई</div></div>
+          <div class="ps-proof-item"><div class="ps-proof-stars">★★★★★</div><div class="ps-proof-text">इसमें लिखा था "आप काम के सिलसिले में या किसी प्रोफ़ेशनल माहौल में मिलेंगे।" 3 महीने बाद मैं अपनी मंगेतर से सच में एक ऑफ़िस इवेंट में मिला। अब तक यक़ीन नहीं होता।</div><div class="ps-proof-who">करण, 28 · हैदराबाद</div></div>
+          <div class="ps-proof-item"><div class="ps-proof-stars">★★★★★</div><div class="ps-proof-text">55 पन्ने। पूरे 55 पन्ने। उपाय, दशा का पूरा ब्योरा, साल-दर-साल का हाल। कोई 2 पन्नों की आम PDF नहीं। एक-एक रुपया वसूल।</div><div class="ps-proof-who">प्राची, 25 · जयपुर</div></div>
+        </div>
+        <div class="ps-cred-row">
+          <div class="ps-cred-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--pgold)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> NASA JPL डेटा</div>
+          <div class="ps-cred-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--pgold)" stroke-width="2" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> IIT-IIM एलुमनाई</div>
+          <div class="ps-cred-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--pgold)" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> सुरक्षित पेमेंट</div>
+        </div>
+      </div>
     </div>
 
   </div>
@@ -615,11 +779,13 @@ fbq('track', 'PageView');
 <script>
 // Reuse the existing sample report's UI/CSS (#sampleReport, above) for the
 // post-submit preview (#previewSampleSlot): the same cards/layout are cloned
-// once at load, then re-populated with THIS user's real computed values
-// (moon sign, current dasha) once the kundli is built — see
-// personalizePreviewClone(), called from renderTeaser() below. The static
-// #sampleReport itself is never modified, so "sample report" continues
-// showing the same fixed illustrative example.
+// once at load, then re-populated with THIS user's real computed values once
+// the kundli is built — see personalizePreviewClone(), called from
+// renderTeaser() below. The static #sampleReport itself is never modified, so
+// "sample report" always shows the same fixed illustrative example.
+// Same cards and logic as pages/marriage-v2.html; every Hindi value comes from
+// the Devanagari "_hi" twins /api/kundli adds for /hi/ funnels
+// (shaadi_hi.teaser_hi_twins), never from client-side translation of prose.
 (function(){
   var src = document.getElementById('sampleReport');
   var slot = document.getElementById('previewSampleSlot');
@@ -628,7 +794,13 @@ fbq('track', 'PageView');
   clone.removeAttribute('id');
   clone.id = 'previewSampleClone';
   clone.removeAttribute('hidden');
+  // Re-prefix all tv-* IDs inside clone to pc-* to avoid duplicates
+  var tvEls = clone.querySelectorAll('[id^="tv-"]');
+  for(var i=0;i<tvEls.length;i++){
+    tvEls[i].id = tvEls[i].id.replace('tv-','pc-');
+  }
   var innerId = clone.querySelector('#sampleOpen2'); if(innerId) innerId.removeAttribute('id');
+  var otc = clone.querySelector('#otClock'); if(otc) otc.removeAttribute('id');
   var h2 = clone.querySelector('h2'); if(h2) h2.textContent = 'आपकी रिपोर्ट की एक झलक';
   var tag = clone.querySelector('.ps-tag');
   if(tag) tag.textContent = 'नीचे आपकी असली जन्म जानकारी से बना कैलकुलेशन है।';
@@ -639,50 +811,216 @@ fbq('track', 'PageView');
   slot.appendChild(clone);
 })();
 
-// Classical trait tables used to personalize the cloned preview above —
-// keyed off the SAME real moon sign / current dasha lord already computed
-// by engine.compute_report() and returned in the teaser (t.moon_sign_en,
-// t.current_dasha). Presentation of values already computed server-side,
-// not new astrology.
-var AX_MOON_TRAITS = {
-  Aries:       {personality:"साहसी और तेज़-तर्रार",          nature:"सीधा और रक्षात्मक"},
-  Taurus:      {personality:"स्थिर और रसिक स्वभाव वाला",       nature:"वफ़ादार और आरामप्रिय"},
-  Gemini:      {personality:"जिज्ञासु और हाज़िरजवाब",          nature:"लचीला और मिलनसार"},
-  Cancer:      {personality:"पालन-पोषण करने वाला और सहज",      nature:"भावनात्मक रूप से जुड़ा, देखभाल करने वाला"},
-  Leo:         {personality:"आत्मविश्वासी और गर्मजोशी भरा",    nature:"उदार और वफ़ादार"},
-  Virgo:       {personality:"व्यावहारिक और सिद्धांतवादी",      nature:"चौकस और भरोसेमंद"},
-  Libra:       {personality:"आकर्षक और निष्पक्ष",              nature:"सामंजस्य चाहने वाला और स्नेही"},
-  Scorpio:     {personality:"गहन और दृढ़-निश्चयी",             nature:"गहराई से समर्पित और निजी"},
-  Sagittarius: {personality:"आशावादी और सिद्धांतवादी",         nature:"स्वतंत्र सोच वाला और ईमानदार"},
-  Capricorn:   {personality:"अनुशासित और महत्वाकांक्षी",       nature:"भरोसेमंद और संयमित"},
-  Aquarius:    {personality:"स्वतंत्र और आदर्शवादी",           nature:"अपरंपरागत पर वफ़ादार"},
-  Pisces:      {personality:"स्वप्निल और दयालु",               nature:"भावनात्मक रूप से जुड़ा, देखभाल करने वाला"}
-};
-var AX_DASHA_LOVE = {
-  Sun:"अरेंज्ड, पर स्पष्ट राय के साथ", Moon:"प्रेम / स्वयं चुना हुआ साथी",
-  Mars:"जोशीला, स्वयं-आरंभित मेल", Mercury:"व्यावहारिक, आपसी सहमति वाला मेल",
-  Jupiter:"आशीर्वाद-प्राप्त, परिवार-समर्थित मेल", Venus:"प्रेम / स्वयं चुना हुआ साथी",
-  Saturn:"पारंपरिक, परिवार द्वारा तय मेल", Rahu:"अपरंपरागत, अप्रत्याशित मेल",
-  Ketu:"शांत, परिवार-निर्देशित मेल"
-};
-function axMdLord(dashaStr){ var m = /^([A-Za-z]+)/.exec(dashaStr || ''); return m ? m[1] : null; }
+// Rashi / graha names (same table as pages/jeevan.hi.html TV_SIGN_HI / TV_PLANET_HI,
+// = shaadi_hi.TOK) — only a fallback for a teaser stored before the _hi twins existed.
+var TV_SIGN_HI = {Aries:'मेष', Taurus:'वृषभ', Gemini:'मिथुन', Cancer:'कर्क', Leo:'सिंह',
+  Virgo:'कन्या', Libra:'तुला', Scorpio:'वृश्चिक', Sagittarius:'धनु', Capricorn:'मकर',
+  Aquarius:'कुंभ', Pisces:'मीन'};
+var TV_PLANET_HI = {Sun:'सूर्य', Moon:'चंद्र', Mars:'मंगल', Mercury:'बुध', Jupiter:'गुरु',
+  Venus:'शुक्र', Saturn:'शनि', Rahu:'राहु', Ketu:'केतु'};
+var _MONTHS_HI = ['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'];
+var _PAST_LABEL_HI = {quiet:'शांत', mild:'हल्का', active:'सक्रिय'};
 
-// Fills the cloned preview (see IIFE above) with this submission's real
-// values — called from renderTeaser() once /api/kundli returns.
+function _esc(s){ var d=document.createElement('div'); d.textContent=(s==null?'':s); return d.innerHTML; }
+// The place field holds the English gazetteer label (server geocoding needs it);
+// show the Devanagari city name the user picked from the list when we have it.
+function _placeHi(place){
+  var p = window.__axPlaceHi;
+  if(p && place && p.label === place) return p.hi;
+  return place || '';
+}
+function _fmtDob(dob, place){
+  if(!dob) return '';
+  var parts = dob.split('-');
+  if(parts.length !== 3) return dob;
+  var d = parseInt(parts[2],10), m = parseInt(parts[1],10)-1, y = parts[0];
+  var s = d + ' ' + (_MONTHS_HI[m]||'') + ' ' + y;
+  place = _placeHi(place);
+  return place ? s + ' · ' + place : s;
+}
+function _fmtToday(){
+  var d = new Date();
+  return 'रिपोर्ट तैयार: ' + d.getDate() + ' ' + _MONTHS_HI[d.getMonth()] + ' ' + d.getFullYear();
+}
+function _monHi(s){
+  var M = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+  return String(s||'').replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, function(_,k){ return _MONTHS_HI[M[k]]; });
+}
+
+// Kundli in Devanagari: full rashi names, the compact graha codes the Hindi report's
+// chart already uses (shaadi_hi.PCODE), लग्न for the ascendant, (व) = वक्री. No
+// letter-spacing on these labels — it splits Devanagari conjuncts.
+var _SIGNS_SHORT=['मेष','वृषभ','मिथुन','कर्क','सिंह','कन्या','तुला','वृश्चिक','धनु','मकर','कुंभ','मीन'];
+var _PL_ABBR={Sun:'सू',Moon:'चं',Mars:'मं',Mercury:'बु',Jupiter:'गु',Venus:'शु',Saturn:'श',Rahu:'रा',Ketu:'के'};
+var _PL_ORDER=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'];
+var _H_SIGN=[{x:150,y:28},{x:232,y:16},{x:285,y:55},{x:265,y:153},{x:285,y:252},{x:232,y:290},{x:150,y:278},{x:68,y:290},{x:15,y:252},{x:35,y:153},{x:15,y:55},{x:68,y:16}];
+var _H_PLANET=[{x:150,y:80},{x:225,y:48},{x:265,y:95},{x:218,y:125},{x:265,y:215},{x:225,y:258},{x:150,y:228},{x:75,y:258},{x:35,y:215},{x:82,y:125},{x:35,y:95},{x:75,y:48}];
+var _KFONT = '\'Mukta\',\'Noto Sans Devanagari\',sans-serif';
+
+function _buildKundli(chart, name, dob, place){
+  var ref = chart.ref_sign;
+  var planets = chart.planets || {};
+  var byHouse = {};
+  for(var pn in planets){
+    var pi = planets[pn];
+    var house = ((pi.sign - ref) % 12 + 12) % 12;
+    if(!byHouse[house]) byHouse[house] = [];
+    var abbr = _PL_ABBR[pn] || '';
+    if(pi.retro) abbr += '(व)';
+    var fill = '#3A2C18', fw = '500';
+    if(pi.dignity === 'exalted' || pi.dignity === 'own'){ fill = '#2D7A3A'; fw = '600'; }
+    else if(pi.retro){ fill = '#7A6B8A'; }
+    byHouse[house].push({abbr:abbr, fill:fill, fw:fw});
+  }
+  var svg = '<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">'
+    + '<rect x="1" y="1" width="298" height="298" fill="#FBF7EF" stroke="#C9A34E" stroke-width="1.5" rx="2"/>'
+    + '<polygon points="150,0 300,150 150,300 0,150" fill="none" stroke="#C9A34E" stroke-width="1"/>'
+    + '<line x1="0" y1="0" x2="300" y2="300" stroke="#C9A34E" stroke-width="0.7" opacity=".5"/>'
+    + '<line x1="300" y1="0" x2="0" y2="300" stroke="#C9A34E" stroke-width="0.7" opacity=".5"/>'
+    + '<polygon points="150,0 225,75 150,150 75,75" fill="rgba(201,163,78,.07)" stroke="none"/>';
+  for(var h=0;h<12;h++){
+    var si = (ref + h) % 12;
+    var sp = _H_SIGN[h];
+    if(h === 0){
+      svg += '<text x="'+sp.x+'" y="'+sp.y+'" text-anchor="middle" font-family="'+_KFONT+'" font-size="9" fill="#C9A34E" opacity=".8" font-weight="600">' + _SIGNS_SHORT[si] + '</text>';
+      svg += '<text x="'+sp.x+'" y="'+(sp.y+12)+'" text-anchor="middle" font-family="'+_KFONT+'" font-size="8" fill="#C9A34E" font-weight="700">लग्न</text>';
+    } else {
+      svg += '<text x="'+sp.x+'" y="'+sp.y+'" text-anchor="middle" font-family="'+_KFONT+'" font-size="8" fill="#8A7E6E" opacity=".7">' + _SIGNS_SHORT[si] + '</text>';
+    }
+    var pls = byHouse[h];
+    if(pls && pls.length){
+      var pp = _H_PLANET[h];
+      if(pls.length === 1){
+        svg += '<text x="'+pp.x+'" y="'+pp.y+'" text-anchor="middle" font-family="'+_KFONT+'" font-size="'+(h===0?'14':'12')+'" font-weight="'+pls[0].fw+'" fill="'+pls[0].fill+'">'+_esc(pls[0].abbr)+'</text>';
+      } else {
+        for(var pi=0;pi<pls.length;pi++){
+          var yoff = pp.y - 7*(pls.length-1)/2 + 14*pi;
+          svg += '<text x="'+pp.x+'" y="'+yoff+'" text-anchor="middle" font-family="'+_KFONT+'" font-size="11" font-weight="'+pls[pi].fw+'" fill="'+pls[pi].fill+'">'+_esc(pls[pi].abbr)+'</text>';
+        }
+      }
+    }
+  }
+  var firstName = (name||'').split(' ')[0] || 'आप';
+  svg += '<text x="150" y="143" text-anchor="middle" font-family="'+_KFONT+'" font-size="11" font-weight="600" fill="#3A2C18">'+_esc(firstName)+'</text>';
+  var dobParts = (dob||'').split('-');
+  var dobShort = dobParts.length===3 ? dobParts[2]+'-'+dobParts[1]+'-'+dobParts[0] : dob;
+  svg += '<text x="150" y="158" text-anchor="middle" font-size="8.5" fill="#8A7E6E">'+_esc(dobShort)+'</text>';
+  place = _placeHi(place);
+  if(place) svg += '<text x="150" y="170" text-anchor="middle" font-family="'+_KFONT+'" font-size="8.5" fill="#8A7E6E">'+_esc(place)+'</text>';
+  svg += '</svg>';
+  return svg;
+}
+function _buildPlanetTable(planets, planetsHi){
+  var html = '';
+  planetsHi = planetsHi || {};
+  for(var i=0;i<_PL_ORDER.length;i++){
+    var pn = _PL_ORDER[i];
+    var pi = planets[pn]; if(!pi) continue;
+    var ph = planetsHi[pn] || {};
+    var badge = '';
+    if(pi.dignity === 'exalted') badge = '<span class="ps-dig exalted">उच्च</span>';
+    else if(pi.dignity === 'own') badge = '<span class="ps-dig own">स्वगृही</span>';
+    if(pi.retro) badge += (badge?' ':'') + '<span class="ps-dig retro">वक्री</span>';
+    html += '<tr><td class="pn">'+_esc(ph.name || TV_PLANET_HI[pn] || '')+'</td><td>'+_esc(ph.sign || TV_SIGN_HI[pi.sign_en] || '')+'</td><td>'+badge+'</td></tr>';
+  }
+  return html;
+}
+// Prose lines come only from the server's _hi twins; with none, hide the line
+// rather than show English (or the sample persona's text) to a buyer.
+function _setLine(el, txt){
+  if(!el) return;
+  var row = el.closest('.ps-persona-item, .ps-partner-row') || el;
+  if(txt){ el.textContent = txt; row.style.display = ''; }
+  else { el.textContent = ''; row.style.display = 'none'; }
+}
+
 function personalizePreviewClone(t){
   var clone = document.getElementById('previewSampleClone');
   if(!clone) return;
   t = t || {};
-  var monthEl = clone.querySelector('.ps-month-big');
-  if(monthEl) monthEl.textContent = (t.first_window_teaser && t.first_window_teaser !== '—') ? t.first_window_teaser : 'अपनी रिपोर्ट में देखें';
-  var capEl = clone.querySelector('.ps-tbox.ps-month p');
-  if(capEl) capEl.textContent = 'आपकी सबसे मज़बूत विंडो — सटीक महीना आपकी पूरी रिपोर्ट में है।';
-  var traits = AX_MOON_TRAITS[t.moon_sign_en] || null;
-  var love = AX_DASHA_LOVE[axMdLord(t.current_dasha)] || null;
-  var vals = clone.querySelectorAll('.ps-p3 .v');
-  if(vals[0] && love) vals[0].textContent = love;
-  if(vals[1] && traits) vals[1].textContent = traits.personality;
-  if(vals[2] && traits) vals[2].textContent = traits.nature;
+
+  // Cover card
+  var cvn = document.getElementById('pc-cv-name');
+  if(cvn) cvn.textContent = t.name || 'आपका नाम';
+  var cvd = document.getElementById('pc-cv-dob');
+  if(cvd) cvd.textContent = _fmtDob(t.dob, t.place);
+  var cvdt = document.getElementById('pc-cv-date');
+  if(cvdt) cvdt.textContent = _fmtToday();
+
+  // Kundli chart
+  if(t.chart){
+    var kw = document.getElementById('pc-kundli');
+    if(kw) kw.innerHTML = _buildKundli(t.chart, t.name, t.dob, t.place);
+    var pt = clone.querySelector('.ps-planet-tbl');
+    if(pt){ var tb = pt.querySelector('tbody'); if(tb) tb.innerHTML = _buildPlanetTable(t.chart.planets || {}, t.planets_hi); }
+  }
+
+  // Mahadasha
+  var md = document.getElementById('pc-md');
+  if(md) md.textContent = (t.current_dasha_hi || '—') + (t.dasha_till_hi ? ' (' + t.dasha_till_hi + ' तक)' : '');
+
+  // Personality card — sun sign from chart planets
+  var pers = t.personality_hi || {};
+  var sunEn = (t.chart && t.chart.planets && t.chart.planets.Sun) ? t.chart.planets.Sun.sign_en : '';
+  var sunEl = document.getElementById('pc-sun-label');
+  if(sunEl && (t.sun_sign_hi || TV_SIGN_HI[sunEn])) sunEl.textContent = t.sun_sign_hi || TV_SIGN_HI[sunEn];
+  var lagEl = document.getElementById('pc-lagna');
+  if(lagEl) lagEl.textContent = t.lagna_sign_hi || TV_SIGN_HI[t.lagna_sign_en] || 'मेष';
+  var moonLbl = document.getElementById('pc-moon-label');
+  if(moonLbl) moonLbl.textContent = t.moon_sign_hi || TV_SIGN_HI[t.moon_sign_en] || 'मेष';
+  _setLine(document.getElementById('pc-sun-line'), pers.sun_line);
+  _setLine(document.getElementById('pc-lagna-line'), pers.lagna_line);
+  _setLine(document.getElementById('pc-moon-line'), pers.moon_line);
+  _setLine(document.getElementById('pc-venus-line'), pers.venus_style);
+
+  // Manglik short
+  var mk = t.manglik || {};
+  var mkEl = document.getElementById('pc-manglik-short');
+  if(mkEl){
+    var ms = mk.status || '';
+    mkEl.textContent = ms === 'manglik' ? 'मांगलिक' : (ms === 'manglik_cancelled' ? 'निवारित' : 'मांगलिक नहीं');
+  }
+
+  // Past summary — per-period with individual reasons
+  var ps = t.past_summary || {};
+  var psHi = (t.past_summary_hi && t.past_summary_hi.periods) || [];
+  var pastHd = document.getElementById('pc-past-headline');
+  if(pastHd){
+    if(ps.quiet_count > 0) pastHd.textContent = 'आपके पिछले ' + (ps.total || 3) + ' दौर में से ' + ps.quiet_count + ' शादी के लिए शांत रहे';
+    else pastHd.textContent = 'आपके हाल के दौर शादी के लिए सक्रिय रहे हैं';
+  }
+
+  var pastPeriods = document.getElementById('pc-past-periods');
+  if(pastPeriods && ps.periods && ps.periods.length){
+    var ph = '';
+    for(var pi=0;pi<ps.periods.length;pi++){
+      var pp = ps.periods[pi], hp = psHi[pi] || {};
+      var lbl = pp.label || 'quiet';
+      var span = (hp.from || _monHi(pp.from)) + ' – ' + (hp.to || _monHi(pp.to));
+      var reason = (hp.why && hp.why.length) ? hp.why[0] : '';
+      ph += '<div class="ps-past-row"><div class="ps-past-top"><span class="yr">' + _esc(span) + '</span><span class="tag ' + _esc(lbl) + '">' + _esc(hp.label || _PAST_LABEL_HI[lbl] || '') + '</span></div>';
+      if(reason) ph += '<div class="ps-past-why">' + _esc(reason) + '</div>';
+      ph += '</div>';
+    }
+    pastPeriods.innerHTML = ph;
+  }
+
+  // Marriage windows — show only the first window in the teaser
+  var wl = document.getElementById('pc-windows-list');
+  if(wl && t.windows && t.windows.length){
+    var w = t.windows[0];
+    var yr = w.start_year === w.end_year ? w.start_year : w.start_year + '–' + w.end_year;
+    wl.innerHTML = '<div class="ps-window-row"><span class="ps-window-year">' + _esc(yr) + '</span><span class="ps-window-months">सटीक महीने लॉक हैं</span></div>';
+  }
+
+  // Partner personality
+  var prt = t.partner_hi || {};
+  var pBadge = document.getElementById('pc-partner-badge');
+  if(pBadge){ pBadge.textContent = prt.nature_short || ''; pBadge.style.display = prt.nature_short ? '' : 'none'; }
+  var pDesc = document.getElementById('pc-partner-desc');
+  if(pDesc){ pDesc.textContent = prt.nature || ''; pDesc.style.display = prt.nature ? '' : 'none'; }
+  _setLine(document.getElementById('pc-dk-desc'), prt.dk_desc);
+  _setLine(document.getElementById('pc-meeting'), prt.meeting);
 }
 </script>
 
@@ -1118,7 +1456,7 @@ window.addEventListener('scroll', function(){
     }).join('');
     list.classList.add('open');
   }
-  function pick(c){selected=c;inp.value=c.label;hint.textContent='';items=[];active=-1;render();}
+  function pick(c){selected=c;window.__axPlaceHi=c.name_hi?{label:c.label,hi:c.name_hi}:null;inp.value=c.label;hint.textContent='';items=[];active=-1;render();}
   inp.addEventListener('input',function(){
     hint.textContent='';var q=inp.value.trim();if(selected&&q===selected.label){items=[];render();clearTimeout(timer);return;}
     clearTimeout(timer);
