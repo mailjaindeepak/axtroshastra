@@ -20,7 +20,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "db"))
 
 NAME = "Sample Reader"                      # clearly made up
-DOB = (14, 3, 1991)                         # day, month, year: Mulank 5, Bhagyank 2 (neither is a 4 or 7 edge case)
+DOB = (14, 3, 1991)                         # day, month, year: Mulank 5, Bhagyank 1 (neither is a 4 or 7 edge case)
 PREPARED = datetime.date(2026, 11, 13)      # pinned, so the personal years in the sample are stable
 TITLE_OLD = "<title>Your Mulank Numerology Report</title>"
 TITLE_NEW = "<title>Sample Mulank Numerology Report (made-up person)</title>"

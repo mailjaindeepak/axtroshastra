@@ -426,12 +426,13 @@ fbq('track', 'PageView');
 
     <div class="block">
       <h3>Your free preview</h3>
-      <p>A six-page preview, ready in under a minute:</p>
+      <p>Free, right on this page, in under a minute. You can also download it as a PDF.</p>
       <ul class="us-list">
-        <li>Your three core numbers: Birthday Number, Life Path Number and Name Number</li>
-        <li>Your Lo Shu Grid, with missing and repeated numbers highlighted</li>
-        <li>A 3-year snapshot of your Personal Year cycle</li>
-        <li>A first look at your working style and personality</li>
+        <li>Your Birthday Number, Life Path Number and Name Number, with the working shown</li>
+        <li>The personality type linked with your Birthday and Life Path Numbers</li>
+        <li>How your name adds up, letter by letter</li>
+        <li>Your Lo Shu Grid, with the numbers you have and the ones you are missing</li>
+        <li>What your current Personal Year is about</li>
       </ul>
     </div>
 
@@ -505,7 +506,7 @@ fbq('track', 'PageView');
     <details><summary>What do I need to enter?</summary><p>Your full name, your birth date and your email address. Nothing else, and no credit card.</p></details>
     <details><summary>Why do you need my name?</summary><p>Your Name Number is calculated from the letters of your full name (using the Chaldean system). Your Birthday Number and Life Path Number come from your birth date.</p></details>
     <details><summary>How are the numbers worked out?</summary><p>Your Birthday Number is the day you were born, added down to a single digit (the 14th gives 1 + 4 = 5). Your Life Path Number adds every digit of your full birth date, then adds the total down to a single digit. We reduce every number to a single digit, so a Life Path of 11 or 22 shows here as 2 or 4, which may differ from sites that keep "master numbers".</p></details>
-    <details><summary>What is free, and what is paid?</summary><p>The six-page preview is free and opens on this page as soon as you submit. The complete 21-page report is a separate, optional purchase you can make after reading your preview.</p></details>
+    <details><summary>What is free, and what is paid?</summary><p>The preview is free and opens on this page as soon as you submit. The complete 21-page report is a separate, optional purchase you can make after reading your preview.</p></details>
     <details><summary>How do I get the complete report?</summary><p>Right after payment it opens on this page, and you can download the PDF straight away. We also email you a private link, so you can download it again later without paying twice.</p></details>
     <details><summary>How is my information used?</summary><p>We use your name and birth date to calculate your numbers and prepare your preview and report, and your email to send your report link and messages about your order. Payments are handled by Razorpay. We use analytics and advertising tools, such as Google and Meta, to measure how the site is used. We do not sell or rent your personal information. To ask us to delete your data, email support@axtroshastra.com. See our <a href="/privacy">Privacy Policy</a>.</p></details>
     <details><summary>Is numerology a science?</summary><p>No. Numerology is a belief system, offered for reflection, not scientific prediction. The readings follow contemporary numerology writing.</p></details>
@@ -757,7 +758,7 @@ fbq('track', 'PageView');
       await sleep(2000);
     }
     busy(false);
-    say('We could not confirm your payment yet. If money was deducted, please do not pay again. Come back to this same page in a few minutes and your payment will be recognised.');
+    say('We could not confirm your payment yet. If money was deducted, please do not pay again. Come back to this same page in a few minutes and your payment will be recognized.');
   }
   var paying=false;
   function ck(n){ try{ var m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)')); return m?decodeURIComponent(m[1]):''; }catch(e){ return ''; } }

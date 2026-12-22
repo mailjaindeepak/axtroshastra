@@ -234,21 +234,28 @@ def test_us_names_match_what_numerology_py_calculates():
 
 
 def test_the_us_preview_and_report_use_us_names_spelling_and_dates():
+    """What a US buyer sees: the on-page preview (numerology_teaser), the preview PDF (numerology_preview) and the paid
+    report (blueprint_report, product numerology_blueprint), each through numerology_us.localize."""
     import datetime
-    import numerology_report
-    pv = numerology_preview.build_preview(14, 3, 1991, "Sarah Miller")["html"]
-    rep = numerology_report.build_report(14, 3, 1991, "Sarah Miller", today=datetime.date(2026, 11, 13), mode="production")["html"]
-    for label, doc in (("preview", pv), ("report", rep)):
-        us = numerology_us.localize(doc)
+    import blueprint_report
+    docs = {}
+    for d, m, y, name in ((14, 3, 1991, "Sarah Miller"), (3, 7, 1990, "Kim"), (8, 1, 1980, "Theo Brown"), (13, 6, 1993, "Zoe Quinn")):
+        docs[f"teaser {d}"] = json.dumps(numerology_teaser.render(numerology.compute_numerology_blueprint(d, m, y, name), name, True))
+        docs[f"preview {d}"] = numerology_preview.build_preview(d, m, y, name)["html"]
+        docs[f"report {d}"] = blueprint_report.build_report(d, m, y, name, today=datetime.date(2026, 11, 13))["html"]
+    for label, doc in docs.items():
+        assert "Mulank" in doc, label                           # the India render is unchanged...
+        us = numerology_us.localize(doc)                        # ...and the US pass fixes it
         text = re.sub(r"<style.*?</style>|<script.*?</script>|<[^>]+>", " ", us, flags=re.S)
-        for bad in ("Mulank", "Bhagyank", "Namank", "Kundli", "Jyotish", "personalised", "colour", "favourite",
+        for bad in ("Mulank", "Bhagyank", "Namank", "Kundli", "Jyotish", "personalised", "colour", "favour", "centre",
+                    "organisation", "stabilise", "channelling", "Sceptre", "recognised", "date of birth",
                     "Name Number (Name Number)", "Number Numerology Report"):
             assert bad not in text, (label, bad)
         assert "Life Path Number" in text and "Birthday Number" in text, label
         assert not re.search(r"\b\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)\b", text), label
-    us_rep = numerology_us.localize(rep)
-    assert "November 13, 2026" in us_rep and "January 1, 2027" in us_rep
-    assert "Mulank" in pv and "Mulank" in rep                   # India renders are unchanged
+        assert not re.search(r"\b\d{2}·\d{2}·\d{4}\b", text), label     # 14·03·1991 is day-first: shown as March 14, 1991
+    assert "March 14, 1991" in numerology_us.localize(docs["teaser 14"])
+    assert json.loads(numerology_us.localize(docs["teaser 14"]))   # still valid JSON
 
 
 def test_us_landing_wording():
@@ -552,6 +559,19 @@ def test_paid_us_report_is_emailed_with_no_whatsapp(client, accts, monkeypatch):
     assert to == "buyer10@us-numerology.example" and pdf and f"/en/numerology/report/{rid}" in body
     assert "Namaste" not in body and "ji" not in body.split()
     assert wa == []                                            # no international WhatsApp template set: none sent
+
+
+def test_the_paid_us_pdf_uses_the_us_wording(client, accts, monkeypatch):
+    """Review 2026-12-22: the paid PDF (download and email attachment) was built before the US pass."""
+    import mulank_fulfilment
+    import pdfgen
+    made = []
+    monkeypatch.setattr(pdfgen, "get_or_generate", lambda key, html: made.append(html) or b"%PDF-1.4 test")
+    rid = _create_us(client, 15)["report_id"]
+    oid = client.post("/api/mulank/order", json={"report_id": rid}).json()["razorpay_order_id"]
+    _hook(client, "/api/mulank/webhook/intl", INTL_WH, _ent(rid, oid, "pay_num_pdf_15"))
+    mulank_fulfilment.run_fulfilment(rid)
+    assert made and all("Mulank" not in h and "Life Path Number" in h for h in made)
 
 
 def test_a_failed_us_email_is_retried_by_the_usd_loop(client, accts, monkeypatch):

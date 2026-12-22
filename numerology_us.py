@@ -65,10 +65,17 @@ TERMS = [
     ("Bhagyank", "Life Path Number"),
     ("Namank", "Name Number"),
 ]
-# British spellings found in the rendered preview, report and landing parts (American English for the US experience).
-SPELLING = [("personalised", "personalized"), ("Personalised", "Personalized"), ("colours", "colors"),
-            ("colour", "color"), ("Colour", "Color"), ("favourite", "favorite"), ("Favourite", "Favorite"),
-            ("organisation", "organization"), ("Organisation", "Organization")]
+# British spellings found in the rendered teaser, preview, blueprint report and landing parts (American English for the
+# US experience). Stems, so every form is covered ("favour" -> favor, favours, favoured, favourable, favourite).
+# No stem may sit inside another word ("realis" would hit "realism"), so only safe stems are listed.
+SPELLING = [("favour", "favor"), ("Favour", "Favor"), ("colour", "color"), ("Colour", "Color"),
+            ("centred", "centered"), ("centre", "center"), ("Centre", "Center"),
+            ("behaviour", "behavior"), ("Behaviour", "Behavior"), ("honour", "honor"), ("labour", "labor"),
+            ("organisation", "organization"), ("Organisation", "Organization"), ("organise", "organize"),
+            ("organising", "organizing"), ("recognis", "recogniz"), ("Recognis", "Recogniz"),
+            ("personalis", "personaliz"), ("Personalis", "Personaliz"), ("prioritis", "prioritiz"), ("stabilis", "stabiliz"), ("Stabilis", "Stabiliz"),
+            ("realise", "realize"), ("realising", "realizing"), ("programme", "program"), ("channelling", "channeling"), ("Sceptre", "Scepter"), ("sceptre", "scepter"),
+            ("date of birth", "birth date"), ("Date of birth", "Birth date")]
 
 
 def _swaps() -> list:
@@ -85,6 +92,15 @@ _MONTHS = "January|February|March|April|May|June|July|August|September|October|N
 _DMY = re.compile(r"\b([1-9]|[12]\d|3[01]) (" + _MONTHS + r")(?: (\d{4}))?\b")
 
 
+_DOTTED = re.compile(r"\b(0[1-9]|[12]\d|3[01])·(0[1-9]|1[0-2])·(\d{4})\b")
+_MONTH_NAMES = _MONTHS.split("|")
+
+
+def _us_dotted(m) -> str:
+    """'14·03·1991' (day·month·year, in the preview's working) -> 'March 14, 1991': unambiguous for a US reader."""
+    return f"{_MONTH_NAMES[int(m.group(2)) - 1]} {int(m.group(1))}, {m.group(3)}"
+
+
 def _us_date(m) -> str:
     """'13 November 2026' -> 'November 13, 2026'; '1 January' -> 'January 1' (the report prints dates day first)."""
     d, mon, y = m.group(1), m.group(2), m.group(3)
@@ -97,7 +113,7 @@ def localize(value):
     if isinstance(value, str):
         for a, b in _swaps():
             value = value.replace(a, b)
-        return _DMY.sub(_us_date, value)
+        return _DOTTED.sub(_us_dotted, _DMY.sub(_us_date, value))
     if isinstance(value, dict):
         return {k: localize(v) for k, v in value.items()}
     if isinstance(value, list):

@@ -169,7 +169,8 @@ def run_fulfilment(rid: str) -> dict:
             return _record(conn, rid, FAILED, "render_failed")
         data = None
         try:
-            data = pdfgen.get_or_generate(rid, html)
+            # a US buyer's PDF goes through the same US pass as their on-screen report (names, spelling, dates)
+            data = pdfgen.get_or_generate(rid, numerology_us.localize(html) if numerology_us.is_us(rec) else html)
         except Exception as e:
             logger.error("[mulank] pdf generation failed: %s", e.__class__.__name__)
         if not data:
