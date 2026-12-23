@@ -298,7 +298,7 @@ def _paid_amount(rid: str) -> tuple[int, str]:
 def _wa_params(rid: str, name: str, view_url: str, pdf_url: str, paid=None) -> list:
     """The 4 report_message template params, in order. Amount = what was actually charged
     (payments.amount_paise), so a free pass or an admin unlock with no payment is '0'.
-    INR: '999' (the India template prints the ₹). USD: '$29.99' (the international template
+    INR: '999' (the India template prints the ₹). USD: '$9.99' (the international template
     must NOT add its own currency sign; see AISENSY_CAMPAIGN_INTL in send_whatsapp_report)."""
     minor, currency = paid or _paid_amount(rid)
     return [name, markets.format_amount(minor, currency), view_url, pdf_url]

@@ -43,7 +43,7 @@ def run(rid: str) -> bool:
         finally:
             conn.close()
         meta = (rec.get("payload") or {}).get("meta") or {}
-        amount, currency = mp.price_of(rec)                     # $29.99 USD for a /us/numerology report
+        amount, currency = mp.price_of(rec)                     # $9.99 USD for a /us/numerology report
         us = currency != mp.MULANK_CURRENCY
         tracking.track_purchase(
             mp.numerology_event_id(rid), amount / 100, currency,
