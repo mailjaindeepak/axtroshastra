@@ -602,7 +602,7 @@ def mulank_landing():
 
 @router.get("/us/numerology", include_in_schema=False)
 def mulank_landing_us():
-    """The US page (numerology_us.py): $29.99 on the international account, email required, WhatsApp optional.
+    """The US page (numerology_us.py): $9.99 on the international account, email required, WhatsApp optional.
     Dark (404) unless US_PAGES_ENABLED=1, like /us/life-blueprint. Canonical is /en/numerology; not in the sitemap."""
     import api
     if os.getenv("US_PAGES_ENABLED", "") != "1":
