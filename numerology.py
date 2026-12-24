@@ -262,10 +262,14 @@ def _personal_month(py_number: int, cal_month: int) -> dict:
     }
 
 
-def compute_personal_months(day: int, month: int, year: int) -> list:
-    """All 12 personal months for a calendar year."""
-    py = _personal_year(day, month, year)
-    return [_personal_month(py["number"], m) for m in range(1, 13)]
+def compute_personal_months(day: int, month: int, year: int, start_month: int = 1) -> list:
+    """12 consecutive personal months from start_month of `year`. Each entry carries its calendar year; a month in the
+    next calendar year uses that year's personal year."""
+    out = []
+    for i in range(12):
+        y, m = year + (start_month - 1 + i) // 12, (start_month - 1 + i) % 12 + 1
+        out.append({"year": y, **_personal_month(_personal_year(day, month, y)["number"], m)})
+    return out
 
 
 # ======================================================================== #
@@ -356,7 +360,7 @@ def compute_numerology_blueprint(day: int, month: int, year: int, name: str,
     lo_shu = compute_lo_shu(day, month, year)
 
     year_cycle = compute_personal_year_cycle(day, month, ref.year, n=9)
-    monthly = compute_personal_months(day, month, ref.year)
+    monthly = compute_personal_months(day, month, ref.year, ref.month)      # from the reference (purchase) month on, never months already gone
 
     interplay = compute_interplay(
         base["mulank"]["number"],

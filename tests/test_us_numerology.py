@@ -306,6 +306,19 @@ def test_us_preview_pdf_says_belief_system_once():
     assert us.count("belief system") == 1 and us.index("belief system") > us.index("$9.99")
 
 
+@pytest.mark.parametrize("today,year,starts", [((2026, 12, 24), 2027, True), ((2026, 10, 1), 2027, True),
+                                               ((2026, 9, 30), 2026, False), ((2027, 1, 1), 2027, False)])
+def test_preview_year_ahead_is_not_a_year_that_is_nearly_over(today, year, starts):
+    import datetime
+    E = numerology.compute_numerology_blueprint(14, 3, 1991, "Sarah Miller", today=datetime.date(*today))
+    html = numerology_teaser.render(E, "Sarah Miller", True)["html"]
+    assert f"Personal year {year}" in html and f"Personal year {year - 1}" not in html
+    assert (f"starts 1 January {year}" in html) is starts
+    assert (f"starts January 1, {year}" in numerology_us.localize(html)) is starts      # US date order
+    number = E["personal_year"]["next" if starts else "current"]["number"]
+    assert f'<span class="tz-yr-num">{number}</span>' in html
+
+
 def test_us_birth_date_is_month_day_year_and_sent_as_iso():
     s = _src("us-numerology.html")
     assert s.index('id="f-mm"') < s.index('id="f-dd"') < s.index('id="f-yy"')

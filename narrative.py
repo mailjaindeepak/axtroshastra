@@ -210,7 +210,7 @@ SECTION_SPECS = {
         ("relationships", "4-5 sentences on how they love, what they need in a partner, and the patterns that repeat in their close relationships — drawn from the Mulank, Bhagyank and Namank together."),
         ("interplay", "3-4 sentences on the dynamic between all three core numbers — whether they reinforce, complement or create tension with each other, and what that means day to day."),
         ("year_timeline_intro", "2-3 sentences framing where this person is in their current nine-year cycle and the overall shape of the years ahead."),
-        ("monthly_guide_intro", "2-3 sentences introducing the month-by-month energy for the current year and how to read the personal month themes that follow."),
+        ("monthly_guide_intro", "2-3 sentences introducing the month-by-month energy of the 12 months listed in personal_months (they start in the month of purchase and can run into the next calendar year) and how to read the personal month themes that follow."),
         ("compounds", "3-4 sentences on the compound numbers behind their Mulank, Bhagyank and Namank — the layer of meaning the single-digit reduction hides."),
         ("growth", "4-5 sentences as a personal growth blueprint — what to lean into, what to watch for, and the single most impactful shift their numbers suggest. Warm, actionable, never prescriptive."),
         ("closing_note", "A warm 3-4 sentence closing note to the reader, by first name — the emotional payload of the report."),

@@ -150,7 +150,7 @@ VALUE = '''<section class="why" id="whatYouGet">
         <li>The personality type linked with your Birthday and Life Path Numbers</li>
         <li>How your name adds up, letter by letter</li>
         <li>Your Lo Shu Grid, with the numbers you have and the ones you are missing</li>
-        <li>What your current Personal Year is about</li>
+        <li>What your Personal Year ahead is about</li>
       </ul>
     </div>
 

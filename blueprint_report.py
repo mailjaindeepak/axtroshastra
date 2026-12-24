@@ -524,10 +524,11 @@ def _ch_year_timeline(E: dict, prose, ref_year: int) -> list:
     return pages
 
 
-def _ch_monthly_guide(E: dict, prose, ref_year: int) -> list:
-    months = E["personal_months"]
+def _ch_monthly_guide(E: dict, prose) -> list:
+    months = E["personal_months"]                 # 12 months from the purchase month on
+    first, last = (f'{calendar.month_name[e["month"]]} {e["year"]}' for e in (months[0], months[-1]))
     intro = prose("monthly_guide_intro",
-                  f"Here is your month-by-month guide for {ref_year}. Each month carries "
+                  f"Here is your month-by-month guide from {first} to {last}. Each month carries "
                   "its own theme — use it to plan, prepare and make the most of the "
                   "energy available.")
     pages = []
@@ -535,12 +536,12 @@ def _ch_monthly_guide(E: dict, prose, ref_year: int) -> list:
     for idx, chunk in enumerate(chunks):
         if idx == 0:
             top = (f'{_eyebrow("CHAPTER 11")}'
-                   f'{_head(f"{ref_year} Monthly Guide")}'
+                   f'{_head("Your Next 12 Months")}'
                    f'{_rule()}'
                    f'{_prose_block(intro)}')
         else:
             top = (f'{_eyebrow("CHAPTER 11 — CONTINUED")}'
-                   f'{_head(f"{ref_year} Monthly Guide")}'
+                   f'{_head("Your Next 12 Months")}'
                    f'{_rule()}')
         grid = ''
         for entry in chunk:
@@ -549,7 +550,7 @@ def _ch_monthly_guide(E: dict, prose, ref_year: int) -> list:
             theme = bank.monthly_theme(num)
             grid += (
                 f'<div class="mo-card">'
-                f'<div class="mo-month">{_month_name(mn)}</div>'
+                f'<div class="mo-month">{_month_name(mn)} {entry["year"]}</div>'
                 f'<div class="mo-num">{num}</div>'
                 f'<div class="mo-theme">{escape(theme["theme"])}</div>'
                 '</div>'
@@ -561,7 +562,7 @@ def _ch_monthly_guide(E: dict, prose, ref_year: int) -> list:
             theme = bank.monthly_theme(num)
             detail += (
                 f'<div class="pt"><div class="pi"><svg class="ic"><use href="#i-clock"/></svg></div>'
-                f'<div class="tx"><b>{_month_name(mn)} &mdash; {escape(theme["theme"])}</b>'
+                f'<div class="tx"><b>{_month_name(mn)} {entry["year"]} &mdash; {escape(theme["theme"])}</b>'
                 f'{escape(theme["text"])}</div></div>'
             )
         pages.append(_page(
@@ -700,7 +701,7 @@ def build_report(day: int, month: int, year: int, name: str,
     pages.append(_ch_relationships(E, prose))                # ch 8
     pages.append(_ch_interplay(E, prose))                    # ch 9
     pages.extend(_ch_year_timeline(E, prose, ref_year))      # ch 10 (3 pages)
-    pages.extend(_ch_monthly_guide(E, prose, ref_year))      # ch 11 (2 pages)
+    pages.extend(_ch_monthly_guide(E, prose))      # ch 11 (2 pages)
     pages.append(_ch_compounds(E, prose))                    # ch 12
     pages.append(_ch_growth(E, prose))                       # ch 13
     pages.append(_ch_quick_ref(E))                           # ch 14

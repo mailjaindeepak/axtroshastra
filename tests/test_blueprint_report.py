@@ -158,6 +158,25 @@ def test_ch11_twelve_months():
         assert m in all_mo, f"Month {m} missing"
 
 
+def test_ch11_starts_in_the_purchase_month_and_never_shows_past_months():
+    r = R.build_report(29, 7, 1990, "Kiran Mehta", today=date(2026, 12, 24))
+    guide = _text("".join(_pages(r)[15:17]))
+    assert "from December 2026 to November 2027" in guide and "Your Next 12 Months" in guide
+    shown = re.findall(r"\b([A-Z][a-z]{2}) (20\d\d) —", guide)
+    assert shown == [("Dec", "2026")] + [(m, "2027") for m in
+                     ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov")]
+
+
+def test_personal_months_use_the_personal_year_of_their_own_calendar_year():
+    ms = numerology.compute_personal_months(29, 7, 1990 + 36, 12)
+    assert [(m["year"], m["month"]) for m in ms[:2]] == [(2026, 12), (2027, 1)]
+    # 29 July: personal year 2026 = 11+7+10 = 28 -> 1, and 2027 = 11+7+11 = 29 -> 2 (checked by hand)
+    assert ms[0]["number"] == 4                                # 1 + (1+2)
+    assert ms[1]["number"] == 3                                # 2 + 1, not 1 + 1
+    january = numerology.compute_personal_months(29, 7, 2026)   # a January purchase is still January to December
+    assert [m["month"] for m in january] == list(range(1, 13)) and {m["year"] for m in january} == {2026}
+
+
 # ------------------------------------------------------------------ chapters 12-15
 def test_ch12_compounds():
     p = _pages(_build())[17]
