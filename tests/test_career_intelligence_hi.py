@@ -1,4 +1,4 @@
-"""/hi/career-intelligence: Hindi page and Hindi free preview, English paid report (said before payment)."""
+"""/hi/career-intelligence: Hindi page, Hindi free preview, Hindi paid report."""
 import json
 import re
 from pathlib import Path
@@ -50,10 +50,9 @@ def test_name_is_not_carried_across_the_switch():
         assert "'f-dd'" in js and "f-name" not in js
 
 
-def test_the_page_says_the_paid_report_is_in_english(client):
-    html = client.get(HI).text
-    assert html.index("पूरी रिपोर्ट अंग्रेज़ी में है") < html.index('id="kundliForm"')
-    assert "अंग्रेज़ी में" in json.loads((ROOT / "static/tv-ci-hi.json").read_text(encoding="utf-8"))["cta"]["sub"]
+def test_nothing_still_says_the_paid_report_is_in_english():
+    for f in ("pages/career-intelligence.hi.html", "static/tv-ci-hi.json", "explore_block.py"):
+        assert "अंग्रेज़ी में" not in (ROOT / f).read_text(encoding="utf-8"), f
 
 
 def test_no_ratings_or_reviews_on_the_hindi_page():
@@ -74,16 +73,25 @@ def test_every_teaser_text_has_a_hindi_value():
             assert value in ci_hi._TRAITS[key], value
 
 
-def test_hindi_preview_english_report(client):
-    d = client.post("/api/kundli", json=FORM).json()
+def test_hindi_order_gives_a_hindi_preview_and_report(client):
+    d = client.post("/api/kundli", json={**FORM, "place": "जयपुर", "lat": 26.9124, "lon": 75.7873, "tz_offset_hours": 5.5}).json()
     t = d["teaser"]
     shown = [t[k] for k in ("archetype", "archetype_blurb", "phase", "decision_style", "current_md", "quote")] + list(t["about_you"].values())
     assert not [s for s in shown if re.search("[A-Za-z]", s)]
     assert client.get("/api/report/" + d["report_id"]).json()["teaser"]["archetype"] == t["archetype"]
     assert client.post(f"/api/_demo_pay/{d['report_id']}").status_code == 200
     html = client.get(f"/report/{d['report_id']}").text
-    assert html.count('<section class="page') == 59
-    assert not any(v in html for v in ci_hi.ARCHETYPE_HI.values())
+    assert html.count('<section class="page') == 59 and '<html lang="hi">' in html
+    assert t["archetype"] in html
+    assert not _latin(html)
+
+
+def test_english_order_still_gives_the_english_report(client):
+    d = client.post("/api/kundli", json={**FORM, "variant": EN}).json()
+    assert client.post(f"/api/_demo_pay/{d['report_id']}").status_code == 200
+    html = client.get(f"/report/{d['report_id']}").text
+    assert html.count('<section class="page') == 59 and '<html lang="en">' in html
+    assert "Your career verdict" in html and "आपके करियर का निष्कर्ष" not in html
 
 
 def test_english_preview_is_unchanged(client):

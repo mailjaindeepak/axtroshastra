@@ -40,7 +40,7 @@ REPORTS = {
         "en": ("/en/career-intelligence", "What kind of work am I built for?",
                "How you work and decide, and your next three years.", "Career Intelligence"),
         "hi": ("/hi/career-intelligence", "मैं किस तरह के काम के लिए बना हूँ?",
-               "आपके काम और फ़ैसलों का तरीका, और अगले तीन साल। पूरी रिपोर्ट अंग्रेज़ी में है।", "करियर इंटेलिजेंस"),
+               "आपके काम और फ़ैसलों का तरीका, और अगले तीन साल।", "करियर इंटेलिजेंस"),
     }),
     "business-growth": ("#B4674A", '<path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/>', {
         "en": ("/en/business-growth", "Why isn't my business moving?",

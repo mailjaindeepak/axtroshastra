@@ -1,7 +1,6 @@
 """career_intelligence_hi.py: Hindi values for the Career Intelligence free preview (/hi/career-intelligence).
 
-Only the preview is in Hindi. The paid report (career_intelligence_report.render_career_intelligence)
-is English, and the Hindi page says so before payment.
+The paid report in Hindi is career_intelligence_hi_report.py, which reuses the names below.
 
 Every text value in the teaser comes from a fixed set of constants, so exact lookups cover all of it.
 An unknown value passes through unchanged.

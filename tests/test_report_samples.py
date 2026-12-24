@@ -1,4 +1,4 @@
-"""The Marriage / Business Growth sample reports: every page image is shown, none is missing, and the PDFs carry no health vocabulary."""
+"""The Marriage / Business Growth / Hindi Career Intelligence sample reports: every page image is shown, none is missing, and the PDFs carry no health vocabulary."""
 import glob
 import importlib.util
 import os
@@ -11,7 +11,7 @@ _spec = importlib.util.spec_from_file_location("make_report_samples", os.path.jo
 ms = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ms)
 
-NAMES = ["mv2s-en", "mv2s-hi", "vyapar-sample", "vyapar-sample-hi"]
+NAMES = ms.NAMES
 
 
 @pytest.mark.parametrize("name", NAMES)

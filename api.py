@@ -422,7 +422,10 @@ def _render_for(product, payload):
     if product == "relationship_harmony":        # English-only for now; /api/order stays closed (409) until the owner approves the rules and this report
         import relationship_harmony_report
         return relationship_harmony_report.render_relationship_harmony(payload)
-    if product == "career_intelligence":         # English-only premium report
+    if product == "career_intelligence":
+        if (payload.get("meta") or {}).get("lang") == "hi":     # bought on /hi/career-intelligence
+            import career_intelligence_hi_report
+            return career_intelligence_hi_report.render_career_intelligence_hi(payload)
         return career_intelligence_report.render_career_intelligence(payload)
     if product == "career_intelligence_v2":
         return career_intelligence_report.render_career_intelligence(payload)
@@ -2008,15 +2011,17 @@ def create_kundli(inp: KundliIn, request: Request, background_tasks: BackgroundT
         report["meta"]["consent_ts"] = inp.consent_ts
         report["meta"]["consent_v"] = inp.consent_v or "2026-09"
     # per-locale report language (Devanagari for /hi/* funnels); mirrors milan.
-    if inp.product in ("annual_report", "career_intelligence"):
+    if inp.product == "annual_report":
         report["meta"]["lang"] = "en"            # the paid report is English-only, also when bought on a /hi/ page
+    elif inp.product == "career_intelligence":
+        report["meta"]["lang"] = "hi" if (inp.variant or "").startswith("/hi/") else "en"
     elif inp.product != "diwali":                # diwali sets its own meta.lang ("en", English-only)
         report["meta"]["lang"] = "hi" if (inp.variant or "").startswith("/hi/") else "english"
     if inp.product == "career_growth" and report["meta"]["lang"] == "hi":
         import career_growth_hi
         report["teaser"] = career_growth_hi.translate_teaser(report["teaser"])
-    if inp.product == "career_intelligence" and (inp.variant or "").startswith("/hi/"):
-        import career_intelligence_hi            # Hindi page: the free preview is Hindi, the paid report stays English
+    if inp.product == "career_intelligence" and report["meta"]["lang"] == "hi":
+        import career_intelligence_hi            # the free preview; the paid report is translated in _render_for
         report["teaser"] = career_intelligence_hi.translate_teaser(report["teaser"])
     if inp.product == "marriage" and report["meta"]["lang"] == "hi":
         # Additive Devanagari twins (moon_sign_hi, personality_hi, …) for the Hindi
