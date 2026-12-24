@@ -325,6 +325,7 @@ fbq('track', 'PageView');
          layout and content, reused rather than rebuilt. ============ -->
     <div id="previewSampleSlot"></div>
   </div>
+<!--AX-EXPLORE-PREVIEW:marriage-->
 </section>
 
 <!-- ============ TRUST STRIP (below the form, above the preview) ============ -->
@@ -1070,6 +1071,8 @@ function personalizePreviewClone(t){
   </div>
 </section>
 
+<!--AX-EXPLORE:marriage-->
+
 <!-- ============ FAQ ============ -->
 
 <section class="faq">
@@ -1423,7 +1426,8 @@ window.addEventListener('scroll', function(){
     }).join('');
     list.classList.add('open');
   }
-  function pick(c){selected=c;inp.value=c.label;hint.textContent='';items=[];active=-1;render();}
+  function pick(c){selected=c;window.__axCity=c;inp.value=c.label;hint.textContent='';items=[];active=-1;render();}
+  window.__axApplyCity=pick;
   inp.addEventListener('input',function(){
     hint.textContent='';var q=inp.value.trim();if(selected&&q===selected.label){items=[];render();clearTimeout(timer);return;}
     clearTimeout(timer);
