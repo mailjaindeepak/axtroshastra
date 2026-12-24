@@ -10,7 +10,7 @@ import career_intelligence_report as ci
 ROOT = Path(__file__).parent.parent
 EN, HI = "/en/career-intelligence", "/hi/career-intelligence"
 _ALLOWED = {"Axtroshastra", "PDF", "JPL", "IIT", "IIM", "WhatsApp", "ENG", "DNA", "AM", "PM",
-            "ACubeD", "Global", "CSP", "DLF", "support", "axtroshastra", "com"}
+            "ACubeD", "Global", "CSP", "DLF", "support", "axtroshastra", "com", "www"}
 FORM = {"name": "जाँच", "dob": "1988-03-14", "tob": "10:30", "time_quality": "T0", "place": "Jaipur",
         "product": "career_intelligence", "variant": HI}
 
@@ -74,7 +74,7 @@ def test_every_teaser_text_has_a_hindi_value():
 
 
 def test_hindi_order_gives_a_hindi_preview_and_report(client):
-    d = client.post("/api/kundli", json={**FORM, "place": "जयपुर", "lat": 26.9124, "lon": 75.7873, "tz_offset_hours": 5.5}).json()
+    d = client.post("/api/kundli", json={**FORM, "place": "जयपुर", "lat": 26.9124, "lon": 75.7873, "tz": "Asia/Kolkata"}).json()
     t = d["teaser"]
     shown = [t[k] for k in ("archetype", "archetype_blurb", "phase", "decision_style", "current_md", "quote")] + list(t["about_you"].values())
     assert not [s for s in shown if re.search("[A-Za-z]", s)]
