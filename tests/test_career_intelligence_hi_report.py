@@ -113,6 +113,23 @@ def test_routing_picks_the_report_language():
     assert api._render_for("career_intelligence", p) == ci.render_career_intelligence(p)
 
 
+@pytest.mark.parametrize("product,lang,pdf,share", [
+    ("career_intelligence", "hi", "PDF डाउनलोड करें", "WhatsApp पर शेयर करें"),
+    ("career_intelligence", "en", "Download PDF", "Share on WhatsApp"),
+    ("career_intelligence_v2", "en", "Download PDF", "Share on WhatsApp")])
+def test_report_page_has_buttons_and_the_pdf_does_not(monkeypatch, product, lang, pdf, share):
+    import api
+    p = _chart(5)
+    p["product"], p["meta"]["lang"] = product, lang
+    monkeypatch.setattr(api, "get_report", lambda rid: {"paid": True, "payload": p})
+    monkeypatch.setattr(api.users, "get_user_for_report", lambda *a: None)
+    page = api.report_page("rid1").body.decode()
+    assert re.search(rf'onclick="return axPdfDl\(event\);">\s*{pdf}</a>', page)
+    assert f'onclick="axShare()">{share}</button>' in page and "window.print();return false;" not in page
+    printed = api._full_report_html(p)
+    assert "ax-dwbar" not in printed and share not in printed
+
+
 def test_buyer_text_is_escaped_and_kept_as_typed():
     p = _chart(3)
     p["person"].update(name="Asha <b>Rao</b>", place="Pune & Co")

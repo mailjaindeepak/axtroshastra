@@ -3478,6 +3478,13 @@ _DIWALI_ACTIONS = (
 
 _ANNUAL_ACTIONS = _DIWALI_ACTIONS.replace("My Diwali report from Axtroshastra",
                                           "My Annual Report from Axtroshastra")
+_CI_ACTIONS = {"en": _DIWALI_ACTIONS.replace("My Diwali report from Axtroshastra",
+                                             "My Career Intelligence report from Axtroshastra")
+               .replace("padding:12px 14px;font", "padding:12px 6px;white-space:nowrap;font")}
+_CI_ACTIONS["hi"] = (_CI_ACTIONS["en"]
+                     .replace("My Career Intelligence report from Axtroshastra", "Axtroshastra से मेरी करियर इंटेलिजेंस रिपोर्ट")
+                     .replace("Download PDF", "PDF डाउनलोड करें").replace("Share on WhatsApp", "WhatsApp पर शेयर करें")
+                     .replace("600 14px/1 ", "600 14px/1.4 Mukta,"))    # taller line: matras
 
 
 def _add_diwali_actions(html: str, bar: str = _DIWALI_ACTIONS) -> str:
@@ -3524,6 +3531,8 @@ def report_page(rid: str, v2: int = 1):
         html = _add_diwali_actions(html)
     elif payload.get("product") == "annual_report":
         html = _add_diwali_actions(html, _ANNUAL_ACTIONS)
+    elif payload.get("product") in ("career_intelligence", "career_intelligence_v2"):
+        html = _add_diwali_actions(html, _CI_ACTIONS[lang])
     return HTMLResponse(_wire_report_chrome(html, rid, lang))
 
 

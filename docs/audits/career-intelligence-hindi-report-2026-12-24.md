@@ -23,9 +23,11 @@ Page 42 contradicted page 43 on ties (caused by the round 1 fix); period "just b
 ## Open: in the English report too, not changed here
 - Fixed sample-customer text on every English report: "Saturn-ruled", "Phase ends ~2029", "between 45 and 55", "Year 2 ahead", archetype matrix position, decision reading (section 22).
 - Page 2 can say "not the right time to switch" while page 3 says the window is now.
-- The report page has no PDF or WhatsApp share button (section 9); the landing-page FAQ promises a PDF download.
 - A blank name crashes the renderer.
 - Life-stage scores are often tied or flat, because the dasha tree stops about 10 years ahead.
+
+## Added after round 2
+PDF download and WhatsApp share buttons (section 9) on the English, English v2 and Hindi report pages: the fixed bar the Diwali and Annual reports use. It is on the served page only, never in the PDF.
 
 ## Release note
 Previews made on `/hi/career-intelligence` before this change have `lang = en` and would unlock an English report. Ship the landing page and this change together.

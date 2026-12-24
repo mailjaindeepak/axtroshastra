@@ -83,6 +83,7 @@ def test_hindi_order_gives_a_hindi_preview_and_report(client):
     html = client.get(f"/report/{d['report_id']}").text
     assert html.count('<section class="page') == 59 and '<html lang="hi">' in html
     assert t["archetype"] in html
+    assert "return axPdfDl(event)" in html and 'onclick="axShare()">WhatsApp पर शेयर करें' in html
     assert not _latin(html)
 
 

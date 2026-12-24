@@ -7,8 +7,10 @@ blueprint) before these tests existed — a missing button here must fail CI
 and block the deploy.
 
 Covers every renderer a customer can actually be served:
-  marriage (render_report_v2), milan (milan_v2), blueprint, vidyarthi, vyapar, annual_report.
+  marriage (render_report_v2), milan (milan_v2), blueprint, vidyarthi, vyapar, annual_report, career_intelligence (+ v2).
 """
+import re
+
 import pytest
 
 KUNDLI = {"name": "Button Check", "dob": "1995-08-15", "tob": "10:30",
@@ -46,15 +48,18 @@ def _paid_report_html(client, product):
 
 @pytest.mark.parametrize("product",
                          [None, "milan", "blueprint", "vidyarthi", "vyapar",
-                          "career_growth", "iq_test", "annual_report"],
+                          "career_growth", "iq_test", "annual_report",
+                          "career_intelligence", "career_intelligence_v2"],
                          ids=["marriage", "milan", "blueprint", "vidyarthi",
-                              "vyapar", "career_growth", "iq_test", "annual_report"])
+                              "vyapar", "career_growth", "iq_test", "annual_report",
+                              "career_intelligence", "career_intelligence_v2"])
 def test_report_page_has_pdf_and_whatsapp_buttons(client, product):
     html = _paid_report_html(client, product)
     # one-tap PDF: the renderer's sentinel must exist AND be swapped by
     # _wire_pdf_download — axPdfDl present, no raw print sentinel left.
-    assert "axPdfDl" in html, "PDF download button missing or not wired"
+    assert "return axPdfDl(event)" in html, "PDF download button missing or not wired"
     assert "window.print();return false;" not in html, \
         "print sentinel survived — _wire_pdf_download did not swap it"
     # WhatsApp share: the axShare hook (navigator.share / wa.me fallback).
-    assert "axShare" in html, "WhatsApp share button missing"
+    # The in-app-browser script names axShare on every report, so look for a real click handler.
+    assert re.search(r"""onclick=["']axShare\(""", html), "WhatsApp share button missing"
