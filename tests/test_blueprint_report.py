@@ -220,3 +220,32 @@ def test_bad_dob_rejected():
     for args in ((31, 2, 1990), (1, 1, 2999), (1, 13, 1990)):
         with pytest.raises(numerology.NumerologyInputError):
             R.build_report(*args, "Name", today=TODAY)
+
+
+# ------------------------------------------------------------------ the PDF must not lose text (24 Dec 2026)
+def test_report_carries_the_pdf_fit_and_the_page_fragment_does_not():
+    import numerology_viewer
+    html = R.build_report(2, 2, 2000, "Kim Lee")["html"]
+    assert "nb-measure" in html and "beforeprint" in html
+    assert "<script" not in numerology_viewer.render_fragment(html)["html"]
+
+
+@pytest.mark.parametrize("dob", [(14, 3, 1991), (2, 2, 2000)])     # 2 Feb 2000: the most missing numbers
+def test_no_text_is_cut_off_in_the_report_pdf(dob):
+    """A print page is a fixed 830px with overflow hidden. June was missing from the monthly guide, December was cut short
+    and headings were sliced off. Chrome leaves text it clips away out of the PDF, so every letter must be in there."""
+    import collections
+    import pdfgen
+    fitz = pytest.importorskip("pymupdf")
+    if not pdfgen.chrome_bin():
+        pytest.skip("no Chrome")
+    doc = R.build_report(*dob, "Kim Lee")["html"]
+    data = pdfgen.generate(doc)
+    assert data, "Chrome could not render the PDF"
+    pdf = fitz.open(stream=data, filetype="pdf")
+    assert len(pdf) == 21
+    letters = lambda t: collections.Counter(c for c in t.lower() if c.isascii() and c.isalpha())
+    body = re.sub(r"<(style|script|svg|title)\b.*?</\1>", " ", doc, flags=re.S)
+    want = letters(html_mod.unescape(re.sub(r"<[^>]+>", " ", body)))
+    lost = sum((want - letters(" ".join(p.get_text() for p in pdf))).values())
+    assert lost <= 40, f"{lost} letters of the report are not in the PDF"      # a few ligatures may extract differently; the bug lost 300+

@@ -82,7 +82,9 @@ def _swaps() -> list:
     """(India text, US text) pairs, longest first so '₹1,999' is never half-replaced by '₹999'."""
     inr = numerology_preview.inr
     now_in, list_in = mulank_pricing.MULANK_PRICE_PAISE, mulank_pricing.MULANK_LIST_PRICE_PAISE
-    pairs = [(inr(list_in), usd(list_price())), (inr(list_in - now_in), usd(list_price() - price())),
+    pairs = [(numerology_preview.fine(), ""),        # preview PDF: the statement stays once, on the page with the price
+             ('<span>Secure payment</span>', '<span>Secure one-time payment. No subscription.</span>'),
+             (inr(list_in), usd(list_price())), (inr(list_in - now_in), usd(list_price() - price())),
              (inr(now_in), usd(price())),
              ("href='/en/numerology'", "href='/us/numerology'"), ('href="/en/numerology"', 'href="/us/numerology"')]
     return sorted(pairs, key=lambda p: -len(p[0])) + TERMS + SPELLING      # TERMS keep their own order (combined labels first)
@@ -122,7 +124,8 @@ def localize(value):
 
 
 # ------------------------------------------------------------------ landing parts (US wording; India's are unchanged)
-BTN_NOTE = "No credit card required. A paid complete report is available separately."
+BTN_NOTE = ("No credit card needed for the preview. The full report is optional: "
+            f"{usd(price())}, one-time, no subscription.")
 BTN_NOTE_OFF = "No credit card required."          # nothing can be bought: do not mention a paid report
 
 
@@ -202,4 +205,5 @@ def email_text(name: str, link: str, has_pdf: bool = True) -> tuple[str, str]:
     return ("Your Axtroshastra Numerology Report",
             f"Hi {who},\n\nThank you for your purchase. Your complete numerology report is ready:\n{link}\n\n"
             f"{pdf_line}\n\n"
+            "What did you think? Reply with an honest review, good or bad. We publish it only if you say we may.\n\n"
             "Questions? Reply to this email or write to support@axtroshastra.com.\n\nAxtroshastra")

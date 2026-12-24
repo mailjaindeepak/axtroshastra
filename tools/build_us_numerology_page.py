@@ -12,6 +12,10 @@ import re
 import sys
 
 repo = sys.argv[1]
+sys.path.insert(0, repo)
+import numerology_us  # noqa: E402  (the price comes from markets.USD_PRICES, never typed here)
+
+PRICE = numerology_us.usd(numerology_us.price())
 src = open(f"{repo}/pages/numerology.html", encoding="utf-8-sig").read()
 s = src
 
@@ -32,7 +36,18 @@ def rep_re(pat, b, n=1, flags=re.S):
     s = new
 
 
-SAMPLE_BUTTON = '    <a class="sample-jump" id="heroSampleBtn" href="#sampleReport" role="button">\n      View a sample report\n      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>\n    </a>\n'
+# Three real pages of the US sample report (tools/make_us_sample_thumbs.py)
+SHOTS = (("core-numbers", "Core Numbers page of the sample report, with Birthday, Life Path and Name Numbers"),
+         ("strengths", "Strengths and Blind Spots page of the sample report"),
+         ("timeline", "Personal Timeline page of the sample report, with a theme for each year"))
+SAMPLE_BUTTON = (
+    '    <a class="us-peek" id="heroSampleBtn" href="#sampleReport" role="button">\n      <span class="us-fan" aria-hidden="true">'
+    + "".join(f'<img src="/static/numerology-us-page-{f}.jpg" alt="" width="480" height="640">' for f, _ in SHOTS)
+    + '</span>\n      <span class="sample-jump">View a sample report\n      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+      'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>\n    </a>\n')
+SHOT_ROW = ('<div class="us-shots">' + "".join(
+    f'<a href="#sampleReport" data-sample role="button"><img src="/static/numerology-us-page-{f}.jpg" alt="{alt}" width="480" height="640" loading="lazy"></a>'
+    for f, alt in SHOTS) + '</div>')
 
 SAMPLE_MODAL = '<!-- the sample report is the only overlay: a panel over the dimmed page, full screen on phones (as the career page\'s sample modal) -->\n<div class="mk-modal" id="mkModal" role="dialog" aria-modal="true" aria-labelledby="mkModalT" hidden>\n <div class="mk-sheet" id="mkSheet">\n  <div class="mk-head"><div class="mk-hl"><div class="mk-brand"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#E4B04A"/></svg><span>Axtroshastra</span></div><div class="mk-ht" id="mkModalT">Sample report</div></div><button type="button" class="mk-x" id="mkClose" aria-label="Close">&times;</button></div>\n  <div class="mk-body" id="mkBody">\n    <div id="mkSample">\n      <div class="ready">\n        <h2>A sample report</h2>\n        <p>This sample is for a made-up person and birth date, so you can see how a complete report looks and reads. It is illustrative and is not a real reading.</p>\n        <a class="linkbtn" href="/static/numerology-sample-us.pdf" download>Download the sample PDF</a>\n      </div>\n      <div class="mk-host" id="mkSampleFrame" role="region" aria-label="A sample numerology report"></div>\n      <div class="pv-links"><button type="button" class="btn" id="mkSampleCta" style="max-width:360px">Get My Free Preview</button></div>\n    </div>\n  </div>\n </div>\n</div>\n\n'
 
@@ -98,7 +113,7 @@ rep_re(r'<div class="ax-consent" id="g-consent">.*?Please accept the Terms of Se
 # ---- free-preview buttons (not the payment or download buttons, which keep their own wording)
 rep('Get my Numerology Report', 'Get My Free Preview', n=4)
 rep('<li><span class="dot"></span>Built by <b>IIT–IIM alumni</b></li>\n      <li><span class="dot"></span>Report in <b>2 minutes</b></li>',
-    '<li><span class="dot"></span>Free preview in <b>under a minute</b></li>\n      <li><span class="dot"></span><b>No credit card</b> needed</li>')
+    '<li><span class="dot"></span>Free preview in <b>under a minute</b></li>\n      <li><span class="dot"></span>Full report <b>' + PRICE + ' one-time</b></li>')
 
 # ---- page styles for the new parts
 rep('.dob-row input{text-align:center}',
@@ -109,6 +124,13 @@ rep('.dob-row input{text-align:center}',
     '.dob-part input,.dob-part select{width:100%;height:48px;box-sizing:border-box}\n'
     '.us-list{margin:10px 0 0 18px}.us-list li{margin:5px 0}\n'
     '.us-quote{margin:12px 0 0;padding:6px 0 6px 14px;border-left:3px solid var(--haldi);font-style:italic}\n'
+    '.us-peek{display:flex;align-items:center;gap:16px;margin-top:18px;text-decoration:none}.us-peek .sample-jump{margin-top:0}\n'
+    '.us-fan{display:flex;flex:none}.us-fan img{width:66px;height:88px;border:1px solid #CDBE9F;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.4)}.us-fan img+img{margin-left:-24px}\n'
+    '.us-shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 4px}.us-shots a{display:block}\n'
+    '.us-shots img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}\n'
+    '@media(max-width:559px){.us-shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.us-shots a{flex:0 0 62%;scroll-snap-align:start}}\n'
+    '@media(min-width:720px){.us-fan img{width:96px;height:128px}.us-fan img+img{margin-left:-20px}}\n'
+    '.us-price b{font-size:20px;color:var(--ink)}\n'
     '.us-note{font-size:13px;color:var(--muted);margin-top:12px}\n'
     '.ax-consent .us-fine{margin:6px 0 0 24px;color:var(--muted);font-size:12.5px}')
 
@@ -133,8 +155,10 @@ VALUE = '''<section class="why" id="whatYouGet">
     </div>
 
     <div class="block">
-      <h3>The complete report (paid, optional)</h3>
-      <p>A 21-page, 15-chapter report you can unlock after your preview:</p>
+      <h3>The complete report (optional)</h3>
+      <p class="us-price"><b>''' + PRICE + '''</b> one-time payment. No subscription.</p>
+      <p>A 21-page report you can unlock after your preview. These are real pages from our sample:</p>
+      ''' + SHOT_ROW + '''
       <ul class="us-list">
         <li>A personality portrait and your Name Number decoded</li>
         <li>Your Lo Shu Grid read plane by plane</li>
@@ -164,8 +188,12 @@ VALUE = '''<section class="why" id="whatYouGet">
 <section class="proof">'''
 rep('<section class="proof">', VALUE)
 
-# ---- proof: no review quotes and no rating tile on the US page (they are from Indian buyers; FTC endorsement rules)
-rep('<h2>Loved across India</h2>', '<h2>Trusted by readers</h2>')
+# ---- proof: no review quotes and no rating tile on the US page (they are from Indian buyers; FTC endorsement rules).
+#      The count is the site-wide one used on the other pages, a floor under /api/count (47,960 on 24 Dec 2026), and says what it counts.
+rep('<h2>Loved across India</h2>', '<h2>See it before you pay</h2>')
+rep('<div class="stat-tile"><div class="n">1,000+</div><div class="c">reports generated</div></div>',
+    '<div class="stat-tile"><div class="n">25,000+</div><div class="c">astrology and numerology readings generated on Axtroshastra, free previews included</div></div>\n'
+    '      <div class="stat-tile"><div class="n">21 pages</div><div class="c">of a full sample report, open to read</div></div>')
 rep_re(r'\s*<div class="stat-tile"><div class="n">4\.7<span class="star">★</span></div><div class="c">average rating</div></div>', '')
 rep_re(r'\s*<div class="revs" id="revsTrack">.*?</div>\s*<p class="revs-hint">[^<]*</p>', '')
 
@@ -184,7 +212,7 @@ rep_re(r'<h2>Frequently asked questions</h2>.*?</div>\n</section>',
     <details><summary>What do I need to enter?</summary><p>Your full name, your birth date and your email address. Nothing else, and no credit card.</p></details>
     <details><summary>Why do you need my name?</summary><p>Your Name Number is calculated from the letters of your full name (using the Chaldean system). Your Birthday Number and Life Path Number come from your birth date.</p></details>
     <details><summary>How are the numbers worked out?</summary><p>Your Birthday Number is the day you were born, added down to a single digit (the 14th gives 1 + 4 = 5). Your Life Path Number adds every digit of your full birth date, then adds the total down to a single digit. We reduce every number to a single digit, so a Life Path of 11 or 22 shows here as 2 or 4, which may differ from sites that keep "master numbers".</p></details>
-    <details><summary>What is free, and what is paid?</summary><p>The preview is free and opens on this page as soon as you submit. The complete 21-page report is a separate, optional purchase you can make after reading your preview.</p></details>
+    <details><summary>What is free, and what is paid?</summary><p>The preview is free and opens on this page as soon as you submit. The complete 21-page report is optional: ''' + PRICE + ''', paid once, after you have read your preview. There is no subscription and nothing renews.</p></details>
     <details><summary>How do I get the complete report?</summary><p>Right after payment it opens on this page, and you can download the PDF straight away. We also email you a private link, so you can download it again later without paying twice.</p></details>
     <details><summary>How is my information used?</summary><p>We use your name and birth date to calculate your numbers and prepare your preview and report, and your email to send your report link and messages about your order. Payments are handled by Razorpay. We use analytics and advertising tools, such as Google and Meta, to measure how the site is used. We do not sell or rent your personal information. To ask us to delete your data, email support@axtroshastra.com. See our <a href="/privacy">Privacy Policy</a>.</p></details>
     <details><summary>Is numerology a science?</summary><p>No. Numerology is a belief system, offered for reflection, not scientific prediction. The readings follow contemporary numerology writing.</p></details>
@@ -247,6 +275,9 @@ rep("      showErr('We could not reach the server. Please check your connection 
 
 # ---- American spelling in the page text
 rep('>Share Axtroshastra on WhatsApp</button>', '>Share Axtroshastra with a friend</button>')
+# ---- after payment: ask for an honest review. Nothing is published without the buyer's written OK.
+rep('        <div class="keep">', '        <p class="us-note">What did you think? <a href="mailto:support@axtroshastra.com?subject=My%20numerology%20report%20review">Send us an honest review</a>. '
+    'We publish it only if you say we may.</p>\n        <div class="keep">')
 for a, b in (("personalised", "personalized"), ("Personalised", "Personalized"), ("date of birth", "birth date"),
              ("recognised", "recognized"), ("colour", "color"), ("favour", "favor"), ("centred", "centered")):
     s = s.replace(a, b)

@@ -168,6 +168,13 @@ footer a{color:#E4B04A;text-decoration:none}
 .dob-part input,.dob-part select{width:100%;height:48px;box-sizing:border-box}
 .us-list{margin:10px 0 0 18px}.us-list li{margin:5px 0}
 .us-quote{margin:12px 0 0;padding:6px 0 6px 14px;border-left:3px solid var(--haldi);font-style:italic}
+.us-peek{display:flex;align-items:center;gap:16px;margin-top:18px;text-decoration:none}.us-peek .sample-jump{margin-top:0}
+.us-fan{display:flex;flex:none}.us-fan img{width:66px;height:88px;border:1px solid #CDBE9F;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.4)}.us-fan img+img{margin-left:-24px}
+.us-shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 4px}.us-shots a{display:block}
+.us-shots img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+@media(max-width:559px){.us-shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.us-shots a{flex:0 0 62%;scroll-snap-align:start}}
+@media(min-width:720px){.us-fan img{width:96px;height:128px}.us-fan img+img{margin-left:-20px}}
+.us-price b{font-size:20px;color:var(--ink)}
 .us-note{font-size:13px;color:var(--muted);margin-top:12px}
 .ax-consent .us-fine{margin:6px 0 0 24px;color:var(--muted);font-size:12.5px}
 #f-dd{flex:0 0 24%}#f-mm{flex:1}#f-yy{flex:0 0 30%}
@@ -298,9 +305,10 @@ fbq('track', 'PageView');
     <h1>Discover your <em>Life Path and Birthday Number</em></h1>
     <div id="mkIntro">
     <p class="sub">Explore your core numbers and Personal Year cycle in a personalized numerology preview, based on your name and birth date.</p>
-    <a class="sample-jump" id="heroSampleBtn" href="#sampleReport" role="button">
-      View a sample report
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    <a class="us-peek" id="heroSampleBtn" href="#sampleReport" role="button">
+      <span class="us-fan" aria-hidden="true"><img src="/static/numerology-us-page-core-numbers.jpg" alt="" width="480" height="640"><img src="/static/numerology-us-page-strengths.jpg" alt="" width="480" height="640"><img src="/static/numerology-us-page-timeline.jpg" alt="" width="480" height="640"></span>
+      <span class="sample-jump">View a sample report
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
     </a>
     </div>
 
@@ -363,7 +371,7 @@ fbq('track', 'PageView');
   <div class="wrap">
     <ul>
       <li><span class="dot"></span>Free preview in <b>under a minute</b></li>
-      <li><span class="dot"></span><b>No credit card</b> needed</li>
+      <li><span class="dot"></span>Full report <b>$9.99 one-time</b></li>
     </ul>
   </div>
 </div>
@@ -385,6 +393,7 @@ fbq('track', 'PageView');
         <p>Payment received. Your complete 21-page personalized report is below, and you can download it as a PDF now. You can come back to this link any time to download it again, with no second payment.</p>
         <button type="button" class="btn" data-dl-paid>Download My Full Report</button>
         <button type="button" class="linkbtn" id="mkShare" style="margin-top:10px">Share Axtroshastra with a friend</button>
+        <p class="us-note">What did you think? <a href="mailto:support@axtroshastra.com?subject=My%20numerology%20report%20review">Send us an honest review</a>. We publish it only if you say we may.</p>
         <div class="keep">Keep this link: <a id="mkKeepA" href="#"><span id="mkKeep"></span></a></div>
       </div>
       <div class="mk-host" id="mkPaidFrame" role="region" aria-label="Your complete 21-page report"></div>
@@ -437,8 +446,10 @@ fbq('track', 'PageView');
     </div>
 
     <div class="block">
-      <h3>The complete report (paid, optional)</h3>
-      <p>A 21-page, 15-chapter report you can unlock after your preview:</p>
+      <h3>The complete report (optional)</h3>
+      <p class="us-price"><b>$9.99</b> one-time payment. No subscription.</p>
+      <p>A 21-page report you can unlock after your preview. These are real pages from our sample:</p>
+      <div class="us-shots"><a href="#sampleReport" data-sample role="button"><img src="/static/numerology-us-page-core-numbers.jpg" alt="Core Numbers page of the sample report, with Birthday, Life Path and Name Numbers" width="480" height="640" loading="lazy"></a><a href="#sampleReport" data-sample role="button"><img src="/static/numerology-us-page-strengths.jpg" alt="Strengths and Blind Spots page of the sample report" width="480" height="640" loading="lazy"></a><a href="#sampleReport" data-sample role="button"><img src="/static/numerology-us-page-timeline.jpg" alt="Personal Timeline page of the sample report, with a theme for each year" width="480" height="640" loading="lazy"></a></div>
       <ul class="us-list">
         <li>A personality portrait and your Name Number decoded</li>
         <li>Your Lo Shu Grid read plane by plane</li>
@@ -469,10 +480,11 @@ fbq('track', 'PageView');
   <div class="sx-art sx-dust" aria-hidden="true"><svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M626.4 239.6 L628.8 242 L626.4 244.4 L623.9 242Z" fill="#B8892E"/><path d="M919.3 209.1 L921.5 211.3 L919.3 213.4 L917.2 211.3Z" fill="#B8892E"/><path d="M32.3 112.9 L34.7 115.3 L32.3 117.6 L29.9 115.3Z" fill="#B8892E"/><path d="M601.9 91.8 L605.3 95.2 L601.9 98.6 L598.5 95.2Z" fill="#B8892E"/><text x="481.9" y="299.5" font-size="26" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">4</text><text x="181.1" y="211.7" font-size="24" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">4</text><path d="M397.2 34.9 L399.3 37.1 L397.2 39.2 L395.1 37.1Z" fill="#B8892E"/><path d="M491.6 149.2 L494.6 152.2 L491.6 155.1 L488.6 152.2Z" fill="#B8892E"/><text x="719.9" y="204.8" font-size="22" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">6</text><text x="21.4" y="111.7" font-size="26" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">6</text><text x="60.4" y="143.2" font-size="14" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">7</text><path d="M286.7 164.3 L289.5 167 L286.7 169.8 L283.9 167Z" fill="#B8892E"/><path d="M431.6 77.9 L433.9 80.2 L431.6 82.4 L429.4 80.2Z" fill="#B8892E"/><text x="724.7" y="166.7" font-size="16" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">5</text><text x="790.3" y="275" font-size="19" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">2</text><text x="1090.8" y="173.5" font-size="14" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">1</text><text x="903.9" y="104.4" font-size="18" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">8</text><text x="759.7" y="218.7" font-size="15" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">8</text><path d="M24.8 166.7 L27.4 169.3 L24.8 171.9 L22.2 169.3Z" fill="#B8892E"/><text x="878" y="287.9" font-size="20" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">3</text><text x="234.8" y="75.4" font-size="15" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">4</text><text x="60.3" y="292" font-size="19" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">6</text><text x="59.3" y="277.8" font-size="26" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">5</text><text x="1006.7" y="197.2" font-size="15" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">9</text><text x="102.2" y="191" font-size="22" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">5</text><text x="691.2" y="240.4" font-size="21" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">7</text><text x="989.3" y="66.7" font-size="24" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">8</text><text x="92.9" y="137.8" font-size="21" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">6</text><text x="983.5" y="290.9" font-size="25" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">9</text><text x="507.2" y="268" font-size="23" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">3</text><path d="M1115.7 164.2 L1118.3 166.8 L1115.7 169.3 L1113.2 166.8Z" fill="#B8892E"/><text x="1197.7" y="226.4" font-size="19" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">8</text><text x="709.8" y="155.6" font-size="17" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">9</text><text x="918" y="134.8" font-size="22" fill="#B8892E" font-family="Georgia,'Times New Roman',serif">3</text></svg></div>
   <div class="wrap">
     <div class="sec-head" style="max-width:none;text-align:center">
-      <h2>Trusted by readers</h2>
+      <h2>See it before you pay</h2>
     </div>
     <div class="stats-row">
-      <div class="stat-tile"><div class="n">1,000+</div><div class="c">reports generated</div></div>
+      <div class="stat-tile"><div class="n">25,000+</div><div class="c">astrology and numerology readings generated on Axtroshastra, free previews included</div></div>
+      <div class="stat-tile"><div class="n">21 pages</div><div class="c">of a full sample report, open to read</div></div>
     </div>
   </div>
 </section>
@@ -506,7 +518,7 @@ fbq('track', 'PageView');
     <details><summary>What do I need to enter?</summary><p>Your full name, your birth date and your email address. Nothing else, and no credit card.</p></details>
     <details><summary>Why do you need my name?</summary><p>Your Name Number is calculated from the letters of your full name (using the Chaldean system). Your Birthday Number and Life Path Number come from your birth date.</p></details>
     <details><summary>How are the numbers worked out?</summary><p>Your Birthday Number is the day you were born, added down to a single digit (the 14th gives 1 + 4 = 5). Your Life Path Number adds every digit of your full birth date, then adds the total down to a single digit. We reduce every number to a single digit, so a Life Path of 11 or 22 shows here as 2 or 4, which may differ from sites that keep "master numbers".</p></details>
-    <details><summary>What is free, and what is paid?</summary><p>The preview is free and opens on this page as soon as you submit. The complete 21-page report is a separate, optional purchase you can make after reading your preview.</p></details>
+    <details><summary>What is free, and what is paid?</summary><p>The preview is free and opens on this page as soon as you submit. The complete 21-page report is optional: $9.99, paid once, after you have read your preview. There is no subscription and nothing renews.</p></details>
     <details><summary>How do I get the complete report?</summary><p>Right after payment it opens on this page, and you can download the PDF straight away. We also email you a private link, so you can download it again later without paying twice.</p></details>
     <details><summary>How is my information used?</summary><p>We use your name and birth date to calculate your numbers and prepare your preview and report, and your email to send your report link and messages about your order. Payments are handled by Razorpay. We use analytics and advertising tools, such as Google and Meta, to measure how the site is used. We do not sell or rent your personal information. To ask us to delete your data, email support@axtroshastra.com. See our <a href="/privacy">Privacy Policy</a>.</p></details>
     <details><summary>Is numerology a science?</summary><p>No. Numerology is a belief system, offered for reflection, not scientific prediction. The readings follow contemporary numerology writing.</p></details>
