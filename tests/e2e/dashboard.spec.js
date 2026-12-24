@@ -166,10 +166,12 @@ test('a failed status save says why', async ({ page }) => {
   });
   await openDash(page, 'whatsapp');
   const dlg = page.waitForEvent('dialog');
-  await page.locator('#dl-log button[data-status="delivered"]').click();
+  // Not awaited yet: an open alert can keep click() from resolving, so close the alert first (CI hung here for 30s).
+  const click = page.locator('#dl-log button[data-status="delivered"]').click();
   const d = await dlg;
-  expect(d.message()).toMatch(/server had a problem/i);
   await d.dismiss();
+  await click;
+  expect(d.message()).toMatch(/server had a problem/i);
 });
 
 test('a status save that hangs times out with a message', async ({ page }) => {
@@ -180,10 +182,12 @@ test('a status save that hangs times out with a message', async ({ page }) => {
   });
   await openDash(page, 'whatsapp');
   const dlg = page.waitForEvent('dialog', { timeout: 6000 });
-  await page.locator('#dl-log button[data-status="delivered"]').click();
+  // Not awaited yet: an open alert can keep click() from resolving, so close the alert first (CI hung here for 30s).
+  const click = page.locator('#dl-log button[data-status="delivered"]').click();
   const d = await dlg;
-  expect(d.message()).toMatch(/too long/i);
   await d.dismiss();
+  await click;
+  expect(d.message()).toMatch(/too long/i);
 });
 
 test('the Customers search box does not promise name search it cannot do', async ({ page }) => {

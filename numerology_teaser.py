@@ -159,15 +159,21 @@ def _name_decoded(E, name: str) -> str:
             f'<div class="tz-ntot">{esc(name)} = {compound} → <b>{final}</b> ({planet})</div></section>')
 
 
+YEAR_AHEAD_FROM_MONTH = 10
+
+
 def _personal_year(E) -> str:
-    py = E["personal_year"]["current"]
+    # "Your year ahead": from October the current year is nearly over, so show the one that is about to start
+    ahead = int(E["meta"]["reference_date"][5:7]) >= YEAR_AHEAD_FROM_MONTH
+    py = E["personal_year"]["next" if ahead else "current"]
+    starts = f' &middot; starts 1 January {py["year"]}' if ahead else ""
     yr_num = py["number"]
     yr = py["year"]
     theme = BB.year_theme(yr_num)
     return (f'<section class="tz-card"><div class="tz-label">Your year ahead</div>'
             f'<div class="tz-yr"><span class="tz-yr-num">{yr_num}</span>'
             f'<div class="tz-yr-meta"><span class="tz-yr-theme">{esc(theme["theme"])}</span>'
-            f'<span class="tz-yr-y">Personal year {yr}</span></div></div>'
+            f'<span class="tz-yr-y">Personal year {yr}{starts}</span></div></div>'
             f'<div class="tz-yr-txt">{esc(theme["text"])}</div>'
             f'<div class="tz-yr-focus"><b>Focus:</b> {esc(theme["focus"])}</div></section>')
 

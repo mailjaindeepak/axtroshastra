@@ -442,6 +442,16 @@ EXTRA_CSS = """
 .chap-head{display:flex;gap:8px;align-items:center}
 .chap-head b{font-family:var(--serif);font-size:14px;color:var(--ink);font-weight:600;flex:1;line-height:1.25}
 .chap-teaser{font-size:12px;color:var(--muted);line-height:1.4;margin-top:4px}
+/* PDF only: a print page is a fixed 830px with overflow hidden, and ten chapter cards were taller than that, so the heading
+   and the last chapter were cut off. The blurred placeholder lines are dropped in print and the cards sit closer. */
+@media print{
+  .page.roomy{padding:26px 30px 44px}
+  .page.roomy .col{zoom:.82}
+  .page.roomy .blurval,.page.roomy .blurval+i{display:none!important}
+  .page.roomy .chap-list{gap:6px}
+  .page.roomy .chap-card{padding:7px 12px}
+  .page.roomy .chap-teaser{margin-top:2px;line-height:1.35}
+}
 
 /* -- CTA (page 6) -- */
 .stackvis{position:relative;width:100%;height:178px;margin-top:14px}

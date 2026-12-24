@@ -3706,6 +3706,15 @@ def ads_txt():
     return PlainTextResponse("google.com, pub-4614208499737425, DIRECT, f08c47fec0942fa0")
 
 
+@app.api_route("/.well-known/apple-developer-merchantid-domain-association", methods=["GET", "HEAD"], include_in_schema=False)
+def apple_pay_domain_association():
+    """Apple Pay domain verification for the international Razorpay account. The file comes from the Razorpay dashboard
+    and must be served byte for byte on every domain that shows checkout, with no redirect. Public by design."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "apple-developer-merchantid-domain-association")
+    with open(path, "rb") as f:
+        return Response(f.read(), media_type="text/plain")
+
+
 @app.get("/api/count")
 def public_count():
     """Honest aggregate report count for the live counter. Hidden below 50."""

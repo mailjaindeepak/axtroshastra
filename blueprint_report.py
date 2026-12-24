@@ -92,7 +92,46 @@ _EXTRA_CSS = r"""
 .ref-table td:first-child{color:var(--ink);font-weight:600}
 
 @media print{.no-print{display:none!important}}
+
+/* ---- PDF fit (see _FIT_JS): a print page is a fixed 430x830 with overflow hidden, so a page that is too long lost
+   its first and last lines. .nb-tight closes the gaps, --fit scales what is still too tall, .nb-long flows over. ---- */
+@media print{
+  .page{padding:40px 30px 44px!important}
+  .nb-tight .pts{gap:12px;margin-top:10px!important}
+  .nb-tight .pt .tx{line-height:1.5}
+  .nb-tight .lead{line-height:1.45;margin-top:10px}
+  .nb-tight .col{zoom:var(--fit,1)}
+  .page.nb-long{height:auto!important;overflow:visible!important;break-inside:auto!important;page-break-inside:auto!important}
+}
+.nb-measure .page{width:430px!important;height:auto!important;min-height:0!important;padding:40px 30px 44px!important}
+.nb-measure .nb-tight .pts{gap:12px;margin-top:10px!important}
+.nb-measure .nb-tight .pt .tx{line-height:1.5}
+.nb-measure .nb-tight .lead{line-height:1.45;margin-top:10px}
+.nb-measure .nb-tight .col{zoom:var(--fit,1)}
 """
+
+# Runs in headless Chrome before the PDF is printed (and in a browser before "Save as PDF"). It changes print styles only;
+# on screen pages grow with their content, and the landing page's fragment carries no script. Prose length varies per buyer
+# (LLM narrative, missing numbers), so the fit is measured, not assumed. Below FLOOR text gets too small: flow over instead.
+_FIT_JS = """<script>
+(function(){
+  var MAX=830, FLOOR=0.74;
+  function fit(){
+    var b=document.body; b.classList.add('nb-measure');
+    [].forEach.call(document.querySelectorAll('section.page'),function(p){
+      p.classList.remove('nb-tight','nb-long'); p.style.removeProperty('--fit');
+      if(p.offsetHeight<=MAX) return;
+      p.classList.add('nb-tight');
+      for(var z=1; p.offsetHeight>MAX && z>FLOOR; ){ z=Math.round((z-0.02)*100)/100; p.style.setProperty('--fit',z); }
+      if(p.offsetHeight>MAX){ p.style.removeProperty('--fit'); p.classList.add('nb-long'); }
+    });
+    b.classList.remove('nb-measure');
+  }
+  fit();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
+  window.addEventListener('load',fit); window.addEventListener('beforeprint',fit);
+})();
+</script>"""
 
 
 def _clean_name(raw: str) -> str:
@@ -485,10 +524,11 @@ def _ch_year_timeline(E: dict, prose, ref_year: int) -> list:
     return pages
 
 
-def _ch_monthly_guide(E: dict, prose, ref_year: int) -> list:
-    months = E["personal_months"]
+def _ch_monthly_guide(E: dict, prose) -> list:
+    months = E["personal_months"]                 # 12 months from the purchase month on
+    first, last = (f'{calendar.month_name[e["month"]]} {e["year"]}' for e in (months[0], months[-1]))
     intro = prose("monthly_guide_intro",
-                  f"Here is your month-by-month guide for {ref_year}. Each month carries "
+                  f"Here is your month-by-month guide from {first} to {last}. Each month carries "
                   "its own theme — use it to plan, prepare and make the most of the "
                   "energy available.")
     pages = []
@@ -496,12 +536,12 @@ def _ch_monthly_guide(E: dict, prose, ref_year: int) -> list:
     for idx, chunk in enumerate(chunks):
         if idx == 0:
             top = (f'{_eyebrow("CHAPTER 11")}'
-                   f'{_head(f"{ref_year} Monthly Guide")}'
+                   f'{_head("Your Next 12 Months")}'
                    f'{_rule()}'
                    f'{_prose_block(intro)}')
         else:
             top = (f'{_eyebrow("CHAPTER 11 — CONTINUED")}'
-                   f'{_head(f"{ref_year} Monthly Guide")}'
+                   f'{_head("Your Next 12 Months")}'
                    f'{_rule()}')
         grid = ''
         for entry in chunk:
@@ -510,7 +550,7 @@ def _ch_monthly_guide(E: dict, prose, ref_year: int) -> list:
             theme = bank.monthly_theme(num)
             grid += (
                 f'<div class="mo-card">'
-                f'<div class="mo-month">{_month_name(mn)}</div>'
+                f'<div class="mo-month">{_month_name(mn)} {entry["year"]}</div>'
                 f'<div class="mo-num">{num}</div>'
                 f'<div class="mo-theme">{escape(theme["theme"])}</div>'
                 '</div>'
@@ -522,7 +562,7 @@ def _ch_monthly_guide(E: dict, prose, ref_year: int) -> list:
             theme = bank.monthly_theme(num)
             detail += (
                 f'<div class="pt"><div class="pi"><svg class="ic"><use href="#i-clock"/></svg></div>'
-                f'<div class="tx"><b>{_month_name(mn)} &mdash; {escape(theme["theme"])}</b>'
+                f'<div class="tx"><b>{_month_name(mn)} {entry["year"]} &mdash; {escape(theme["theme"])}</b>'
                 f'{escape(theme["text"])}</div></div>'
             )
         pages.append(_page(
@@ -661,7 +701,7 @@ def build_report(day: int, month: int, year: int, name: str,
     pages.append(_ch_relationships(E, prose))                # ch 8
     pages.append(_ch_interplay(E, prose))                    # ch 9
     pages.extend(_ch_year_timeline(E, prose, ref_year))      # ch 10 (3 pages)
-    pages.extend(_ch_monthly_guide(E, prose, ref_year))      # ch 11 (2 pages)
+    pages.extend(_ch_monthly_guide(E, prose))      # ch 11 (2 pages)
     pages.append(_ch_compounds(E, prose))                    # ch 12
     pages.append(_ch_growth(E, prose))                       # ch 13
     pages.append(_ch_quick_ref(E))                           # ch 14
@@ -680,6 +720,7 @@ def build_report(day: int, month: int, year: int, name: str,
         f'</head><body>\n'
         f'{_VYAPAR_DEFS}'
         f'{body}'
+        f'{_FIT_JS}'
         '</body></html>'
     )
     return {"html": html, "pages": len(pages)}

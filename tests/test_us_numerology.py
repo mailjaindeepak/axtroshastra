@@ -270,10 +270,53 @@ def test_us_landing_wording():
     assert "Download My Full Report" in s                       # payment/download buttons keep their wording
     for bad in ("Mulank", "Bhagyank", "Namank", "WhatsApp number", "personalised", "date of birth", "marketing_optin:true"):
         assert bad not in s, bad
-    assert numerology_us.btn_note("sale") == "No credit card required. A paid complete report is available separately."
+    assert numerology_us.btn_note("sale") == ("No credit card needed for the preview. The full report is optional: "
+                                              "$9.99, one-time, no subscription.")
     assert "paid" not in numerology_us.btn_note("off")
     import numerology_landing
     assert numerology_landing.btn_note("sale") == "Free to view. Nothing is charged to see your preview."   # India unchanged
+
+
+def test_us_page_shows_the_price_before_the_form_is_sent():
+    s = _src("us-numerology.html")
+    price = numerology_us.usd(numerology_us.price())
+    assert f"<b>{price}</b> one-time payment. No subscription." in s          # what you get
+    assert f"Full report <b>{price} one-time</b>" in s                       # under the form
+    assert f"optional: {price}, paid once" in s                               # FAQ
+    assert set(re.findall(r"\$\d+(?:\.\d\d)?", s)) == {price}                # no other price on the page
+    teaser = numerology_teaser.render(numerology.compute_numerology_blueprint(14, 3, 1991, "Kim"), "Kim", True)
+    assert "Secure one-time payment. No subscription." in numerology_us.localize(teaser)["html"]
+
+
+def test_us_page_shows_real_sample_pages_and_an_honest_count():
+    s = _src("us-numerology.html")
+    shots = set(re.findall(r'src="/static/(numerology-us-page-[a-z-]+\.jpg)"', s))
+    assert len(shots) == 3
+    for f in shots:
+        assert open(os.path.join(ROOT, "static", f), "rb").read(2) == b"\xff\xd8", f
+    assert "1,000+</div>" not in s and "Trusted by readers" not in s
+    assert "25,000+" in s and "free previews included" in s
+    assert "We publish it only if you say we may." in s
+
+
+def test_us_preview_pdf_says_belief_system_once():
+    html = numerology_preview.build_preview(14, 3, 1991, "Sarah Miller")["html"]
+    assert html.count("belief system") == 6                     # India unchanged
+    us = numerology_us.localize(html)
+    assert us.count("belief system") == 1 and us.index("belief system") > us.index("$9.99")
+
+
+@pytest.mark.parametrize("today,year,starts", [((2026, 12, 24), 2027, True), ((2026, 10, 1), 2027, True),
+                                               ((2026, 9, 30), 2026, False), ((2027, 1, 1), 2027, False)])
+def test_preview_year_ahead_is_not_a_year_that_is_nearly_over(today, year, starts):
+    import datetime
+    E = numerology.compute_numerology_blueprint(14, 3, 1991, "Sarah Miller", today=datetime.date(*today))
+    html = numerology_teaser.render(E, "Sarah Miller", True)["html"]
+    assert f"Personal year {year}" in html and f"Personal year {year - 1}" not in html
+    assert (f"starts 1 January {year}" in html) is starts
+    assert (f"starts January 1, {year}" in numerology_us.localize(html)) is starts      # US date order
+    number = E["personal_year"]["next" if starts else "current"]["number"]
+    assert f'<span class="tz-yr-num">{number}</span>' in html
 
 
 def test_us_birth_date_is_month_day_year_and_sent_as_iso():
