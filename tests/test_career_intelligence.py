@@ -1,8 +1,8 @@
 """Career Intelligence Report (/en/career-intelligence, product id
-"career_intelligence") regression tests. Premium English-only product, ₹251.
+"career_intelligence") regression tests. The paid report is English-only, ₹251.
 Same pattern as test_career_growth.py: create via /api/kundli, bypass payment via
-DEMO_MODE's /api/_demo_pay, fetch the served report HTML. English only — no /hi/
-twin, no Hindi assertions (deliberate, per docs/career-intelligence-report-spec.md)."""
+DEMO_MODE's /api/_demo_pay, fetch the served report HTML. The Hindi landing page and
+Hindi free preview are covered by test_career_intelligence_hi.py."""
 
 import api
 import db_v2
@@ -68,11 +68,6 @@ def test_career_intelligence_bare_path_redirects_to_en(client):
     r = client.get("/career-intelligence", follow_redirects=False)
     assert r.status_code == 301
     assert r.headers["location"] == "/en/career-intelligence"
-
-
-def test_career_intelligence_is_english_only(client):
-    """No Hindi twin exists for this product (deliberate)."""
-    assert client.get("/hi/career-intelligence").status_code == 404
 
 
 def test_career_intelligence_report_renders_59_cards(client):

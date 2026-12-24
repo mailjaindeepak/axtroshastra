@@ -14,7 +14,7 @@ manager's brief; do not re-interpret from memory while building.
 | Subheadline | A Personalised Roadmap for Your Next Professional Chapter |
 | Tagline | Powered by personalised Vedic astrological analysis |
 | Slug / route | `/en/career-intelligence` (English only — see below) |
-| **Language** | **ENGLISH ONLY for now** — Hindi twin explicitly on hold (deliberate, documented exception to `CLAUDE.md` §7). No `.hi.html`, no `career_intelligence_hi.py`, Hindi-leakage gate N/A. |
+| **Language** | English and Hindi. Hindi page: `/hi/career-intelligence`; Hindi preview: `career_intelligence_hi.py`; Hindi report: `career_intelligence_hi_report.py` (text in `career_intelligence_hi_data.py`), used when `meta.lang` is `hi`. |
 | **Theme (APPROVED)** | **LIGHT — the Business-Growth (`_VYAPAR_CSS`) palette**: cream/sand cards, gold accents, dark serif ink. Reuses Business-Growth design elements — `_VYAPAR_DEFS` icon set (via `<use href="#i-…">`), the cover **constellation**, the **fan** ornament. (A charcoal/dark variant was built and rejected; light is the one to ship. Approved output = `career-intelligence report - v5.pdf`, 55 pages, 323×623 pt.) |
 | **Report shape (APPROVED)** | 55 pages: each content card followed by its McKinsey **exhibit** card (radar, 2×2 matrices, roadmap/journey arcs, donut, venn, ranked/comparison bars, life-stage bars, priority matrix, spectrum dials, timelines). The approved static mock is the visual target the renderer must reproduce per-person. |
 | Audience | 40–60, LinkedIn professionals (NOT the Meta/₹499 audience) |

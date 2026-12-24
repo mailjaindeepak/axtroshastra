@@ -691,6 +691,7 @@ fbq('track', 'PageView');
     </div>
 
   </div>
+<!--AX-EXPLORE-PREVIEW:life-blueprint-->
 </section>
 
 <section class="proof">
@@ -762,6 +763,8 @@ fbq('track', 'PageView');
     <p>ऐसी कुंडलियों के लिए हम पुरानी चंद्र-लग्न पद्धति इस्तेमाल करते हैं — चंद्रमा पर आधारित रीडिंग, पूरी तरह पारंपरिक। आपको फिर भी स्वभाव, दौर और रोडमैप मिलता है; सटीक समय बस लग्न-आधारित बारीकी और जोड़ देता है।</p>
   </div>
 </section>
+
+<!--AX-EXPLORE:life-blueprint-->
 
 <!-- ============ FAQ ============ -->
 <section class="faq">
@@ -1469,7 +1472,8 @@ document.getElementById('stickyBtn').addEventListener('click', function(e){
     }).join('');
     list.classList.add('open');
   }
-  function pick(c){selected=c;inp.value=c.label;hint.textContent='';items=[];active=-1;render();}
+  function pick(c){selected=c;window.__axCity=c;inp.value=c.label;hint.textContent='';items=[];active=-1;render();}
+  window.__axApplyCity=pick;
   inp.addEventListener('input',function(){
     selected=null;hint.textContent='';var q=inp.value.trim();
     clearTimeout(timer);

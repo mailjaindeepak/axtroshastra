@@ -422,7 +422,10 @@ def _render_for(product, payload):
     if product == "relationship_harmony":        # English-only for now; /api/order stays closed (409) until the owner approves the rules and this report
         import relationship_harmony_report
         return relationship_harmony_report.render_relationship_harmony(payload)
-    if product == "career_intelligence":         # English-only premium report
+    if product == "career_intelligence":
+        if (payload.get("meta") or {}).get("lang") == "hi":     # bought on /hi/career-intelligence
+            import career_intelligence_hi_report
+            return career_intelligence_hi_report.render_career_intelligence_hi(payload)
         return career_intelligence_report.render_career_intelligence(payload)
     if product == "career_intelligence_v2":
         return career_intelligence_report.render_career_intelligence(payload)
@@ -478,6 +481,7 @@ RZP_INTL_KEY = os.getenv("RAZORPAY_INTL_KEY_ID", "")
 RZP_INTL_SECRET = os.getenv("RAZORPAY_INTL_KEY_SECRET", "")
 RZP_INTL_WEBHOOK_SECRET = os.getenv("RAZORPAY_INTL_WEBHOOK_SECRET", "")
 import markets
+import explore_block
 import demo_guard
 DEMO_MODE = demo_guard.enforce(os.getenv("DEMO_MODE") == "1")   # forced OFF when this looks like production (live key, public URL, Elastic Beanstalk...)
 STATS_KEY = os.getenv("STATS_KEY", "")    # gates /api/stats and /api/make_pass admin routes
@@ -1692,6 +1696,7 @@ def _serve_page_with_nav(path: str, lang: str = "en", transform=None):
             raw = f.read()
         if transform:                                  # optional per-request edit of the page source (used by the Vastu option pages)
             raw = transform(raw)
+        raw = explore_block.inject(raw, lang)          # "other reports" cards, only on pages carrying its markers
         return HTMLResponse(_inject_tracking(_inject_nav(
                 _inject_consent_checkbox(
                     _inject_footer_disclaimer(
@@ -2007,12 +2012,17 @@ def create_kundli(inp: KundliIn, request: Request, background_tasks: BackgroundT
         report["meta"]["consent_v"] = inp.consent_v or "2026-09"
     # per-locale report language (Devanagari for /hi/* funnels); mirrors milan.
     if inp.product == "annual_report":
-        report["meta"]["lang"] = "en"            # English-only for now (Hindi twin later)
+        report["meta"]["lang"] = "en"            # the paid report is English-only, also when bought on a /hi/ page
+    elif inp.product == "career_intelligence":
+        report["meta"]["lang"] = "hi" if (inp.variant or "").startswith("/hi/") else "en"
     elif inp.product != "diwali":                # diwali sets its own meta.lang ("en", English-only)
         report["meta"]["lang"] = "hi" if (inp.variant or "").startswith("/hi/") else "english"
     if inp.product == "career_growth" and report["meta"]["lang"] == "hi":
         import career_growth_hi
         report["teaser"] = career_growth_hi.translate_teaser(report["teaser"])
+    if inp.product == "career_intelligence" and report["meta"]["lang"] == "hi":
+        import career_intelligence_hi            # the free preview; the paid report is translated in _render_for
+        report["teaser"] = career_intelligence_hi.translate_teaser(report["teaser"])
     if inp.product == "marriage" and report["meta"]["lang"] == "hi":
         # Additive Devanagari twins (moon_sign_hi, personality_hi, …) for the Hindi
         # preview cards; the English fields stay as they are for every other reader.
@@ -3468,6 +3478,13 @@ _DIWALI_ACTIONS = (
 
 _ANNUAL_ACTIONS = _DIWALI_ACTIONS.replace("My Diwali report from Axtroshastra",
                                           "My Annual Report from Axtroshastra")
+_CI_ACTIONS = {"en": _DIWALI_ACTIONS.replace("My Diwali report from Axtroshastra",
+                                             "My Career Intelligence report from Axtroshastra")
+               .replace("padding:12px 14px;font", "padding:12px 6px;white-space:nowrap;font")}
+_CI_ACTIONS["hi"] = (_CI_ACTIONS["en"]
+                     .replace("My Career Intelligence report from Axtroshastra", "Axtroshastra से मेरी करियर इंटेलिजेंस रिपोर्ट")
+                     .replace("Download PDF", "PDF डाउनलोड करें").replace("Share on WhatsApp", "WhatsApp पर शेयर करें")
+                     .replace("600 14px/1 ", "600 14px/1.4 Mukta,"))    # taller line: matras
 
 
 def _add_diwali_actions(html: str, bar: str = _DIWALI_ACTIONS) -> str:
@@ -3514,6 +3531,8 @@ def report_page(rid: str, v2: int = 1):
         html = _add_diwali_actions(html)
     elif payload.get("product") == "annual_report":
         html = _add_diwali_actions(html, _ANNUAL_ACTIONS)
+    elif payload.get("product") in ("career_intelligence", "career_intelligence_v2"):
+        html = _add_diwali_actions(html, _CI_ACTIONS[lang])
     return HTMLResponse(_wire_report_chrome(html, rid, lang))
 
 
@@ -3684,7 +3703,7 @@ def sitemap():
     base_url = PUBLIC_BASE_URL or "https://www.axtroshastra.com"
     urls = ["/", "/en/marriage", "/hi/marriage", "/en/compatibility", "/hi/compatibility", "/en/life-blueprint", "/hi/life-blueprint", "/career",
             "/en/business-growth", "/hi/business-growth", "/en/career-growth", "/hi/career-growth",
-            "/en/career-intelligence", "/en/numerology", "/en/iq-test", "/en/vastu-career", "/en/relationship-harmony-vastu", "/en/annual-report", "/blog",
+            "/en/career-intelligence", "/hi/career-intelligence", "/en/numerology", "/en/iq-test", "/en/vastu-career", "/en/relationship-harmony-vastu", "/en/annual-report", "/blog",
             "/about", "/login", "/privacy", "/terms", "/en/celebrity-horoscope"
             ] + [f"/blog/{s}" for s in BLOG_SLUGS] + [
                 f"/en/celebrity-horoscope/{s}-kundli" for s in CELEBRITY_SLUGS
@@ -4345,9 +4364,14 @@ def career_growth_redirect(request: Request):
 
 @app.get("/en/career-intelligence", include_in_schema=False)
 def career_intelligence_en():
-    """English premium Career Intelligence landing at /en/career-intelligence.
-    English-only product (no Hindi twin — deliberate, see the report spec)."""
+    """English premium Career Intelligence landing at /en/career-intelligence."""
     return _serve_page_with_nav(os.path.join(PAGES_DIR, "career-intelligence.html"))
+
+
+@app.get("/hi/career-intelligence", include_in_schema=False)
+def career_intelligence_hi_page():
+    """Hindi landing page and free preview. The paid report is English-only and the page says so."""
+    return _serve_page_with_nav(os.path.join(PAGES_DIR, "career-intelligence.hi.html"), lang="hi")
 
 
 @app.get("/career-intelligence", include_in_schema=False)

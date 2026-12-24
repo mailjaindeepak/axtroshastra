@@ -1,7 +1,8 @@
-"""Build the SAMPLE reports shown on the Marriage and Business Growth pages (EN + HI).
+"""Build the SAMPLE reports shown on the Marriage, Business Growth (EN + HI) and Career Intelligence (HI) pages.
 
     python tools/make_report_samples.py pdf       # needs the app's deps + headless Chrome (run under WSL/Linux)
     python tools/make_report_samples.py images    # needs PyMuPDF (pip install pymupdf); turns each PDF page into a JPG
+    Add sample names after the step to build only those, e.g. "pdf career-intel-sample-hi".
 
 Writes static/<name>.pdf and static/<name>-NN.jpg. The page list is written out by hand in pages/*.html, so if a page count
 changes, add or remove <img> lines there (tests/test_report_samples.py checks this).
@@ -58,6 +59,9 @@ def reword(html: str, lang: str) -> str:
 
 
 def payloads() -> dict:
+    from datetime import datetime
+
+    from career_intelligence_report import compute_career_intelligence
     from engine import compute_report
     from products import compute_vyapar
 
@@ -76,40 +80,48 @@ def payloads() -> dict:
         "mv2s-hi": marriage("hi", "अमृतियांशु", "2004-07-07", "01:00", 27.1767, 78.0081, False, "T2", "Agra, Uttar Pradesh"),
         "vyapar-sample": vyapar("en", "Rohit Verma"),
         "vyapar-sample-hi": vyapar("hi", "राज"),
+        "career-intel-sample-hi": ("career_intelligence", prep(compute_career_intelligence(     # same chart as the English sample
+            "राजेश मेनन", "1972-03-14", "10:30", 5.5, 12.9716, 77.5946, place="बेंगलुरु", as_of=datetime(2026, 12, 24)),
+            "hi", "1972-03-14", "10:30", "बेंगलुरु")),
     }
 
 
-def build_pdfs(out: str) -> None:
+NAMES = ("mv2s-en", "mv2s-hi", "vyapar-sample", "vyapar-sample-hi", "career-intel-sample-hi")
+
+
+def build_pdfs(names) -> None:
     os.environ["NARRATIVE_ENABLED"] = "0"                     # built-in text only: repeatable, no LLM call
     sys.path[:0] = [ROOT, os.path.join(ROOT, "db")]
     import api
     import pdfgen
     done = {}
     for name, (product, payload) in payloads().items():
+        if name not in names:
+            continue
         pdf = pdfgen.generate(reword(api._render_for(product, payload), payload["meta"]["lang"]))
         if not pdf:
             raise SystemExit(f"{name}: Chrome was not found or failed (set CHROME_BIN); nothing written")
         done[name] = pdf
     for name, pdf in done.items():                            # all or nothing
-        with open(os.path.join(out, name + ".pdf"), "wb") as f:
+        with open(os.path.join(STATIC, name + ".pdf"), "wb") as f:
             f.write(pdf)
         print("wrote", name + ".pdf", len(pdf), "bytes")
 
 
-def build_images(out: str) -> None:
+def build_images(names) -> None:
     import fitz
-    for name in ("mv2s-en", "mv2s-hi", "vyapar-sample", "vyapar-sample-hi"):
-        for old in glob.glob(os.path.join(out, name + "-[0-9][0-9].jpg")):
+    for name in names:
+        for old in glob.glob(os.path.join(STATIC, name + "-[0-9][0-9].jpg")):
             os.remove(old)
-        with fitz.open(os.path.join(out, name + ".pdf")) as doc:
+        with fitz.open(os.path.join(STATIC, name + ".pdf")) as doc:
             for i, page in enumerate(doc, 1):
                 zoom = IMG_WIDTH / page.rect.width
-                page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False).save(os.path.join(out, f"{name}-{i:02d}.jpg"), jpg_quality=85)
+                page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False).save(os.path.join(STATIC, f"{name}-{i:02d}.jpg"), jpg_quality=85)
             print(name, len(doc), "page images")
 
 
 if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else ""
-    if step not in ("pdf", "images"):
+    if step not in ("pdf", "images") or set(sys.argv[2:]) - set(NAMES):
         raise SystemExit(__doc__)
-    {"pdf": build_pdfs, "images": build_images}[step](sys.argv[2] if len(sys.argv) > 2 else STATIC)
+    {"pdf": build_pdfs, "images": build_images}[step](sys.argv[2:] or NAMES)

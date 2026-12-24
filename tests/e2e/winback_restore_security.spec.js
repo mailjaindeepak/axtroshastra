@@ -23,7 +23,7 @@ T.career_intelligence_v2 = T.career_intelligence;
 const PAGES = [
   ['/en/life-blueprint', 'blueprint'], ['/hi/life-blueprint', 'blueprint'],
   ['/en/compatibility', 'milan'], ['/hi/compatibility', 'milan'],
-  ['/en/career-intelligence', 'career_intelligence'], ['/en/career-intelligence-v2', 'career_intelligence_v2'],
+  ['/en/career-intelligence', 'career_intelligence'], ['/hi/career-intelligence', 'career_intelligence'], ['/en/career-intelligence-v2', 'career_intelligence_v2'],
   ['/en/business-growth', 'vyapar'], ['/hi/business-growth', 'vyapar'],
   ['/en/marriage-v3', 'marriage'], ['/hi/marriage-v3', 'marriage'], ['/en/iq-test', 'iq_test'],
   ['/en/marriage-v2', 'marriage'], ['/hi/marriage-v2', 'marriage'], ['/en/annual-report', 'annual_report'],
