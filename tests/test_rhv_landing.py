@@ -146,7 +146,10 @@ def test_the_owners_copy_changes_of_the_landing_page(page):
     assert "stL1" not in page and "stL2" not in page                           # the sticky bar is a single button now
     sticky = re.search(r'<div class="sticky" id="stickyBar"[^>]*>(.*?)</div>', page, re.S)
     assert sticky and re.findall(r"<button\b", sticky.group(1)) == ["<button"] and _text(re.sub(r"<button.*?</button>", "", sticky.group(1), flags=re.S)).strip() == ""
-    assert page.count("'Unlock my Full Report for Rs. '+PRICE") == 2          # in-page and sticky unlock text; PRICE is 299 (checked above)
+    assert page.count("'Unlock my Full Report for Rs. '+PRICE") == 1          # only page four's button names the price; PRICE is 299 (checked above)
+    assert 'id="finalCta">Check My Bedroom Vastu</a>' in page                 # the page-end button (owner, 2 Dec 2026)
+    assert "Check my Relationship Vastu" not in page
+    assert ".sticky .btn{width:100%;max-width:420px;" in page                 # a normal-sized button on wide screens
 
 
 def test_the_page_reads_a_pass_link_and_sends_it_with_the_order(page):

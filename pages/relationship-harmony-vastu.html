@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script>window.__axlang="en";</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
 <script>/* free-pass link (?pass=...): keep the token in memory only and take it out of the address bar BEFORE any analytics code reads the URL */
 (function(){try{var m=location.search.match(/[?&]pass=([^&#]*)/);if(m){window.__rhPass=decodeURIComponent(m[1]).slice(0,40);if(history.replaceState)history.replaceState(null,'',location.pathname+location.hash);}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -212,7 +213,8 @@ body.mk-lock{overflow:hidden}
 .sticky[hidden],.sticky.kbd{display:none!important}
 .sticky .sp{flex:1;min-width:0}.sticky .sp .l1{font-family:var(--display);font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sticky .sp .l2{font-size:11.5px;color:var(--muted)}.sticky .sp .l2 s{color:#9a9cb0}.sticky .sp .l2 b.p{color:var(--sindoor)}
-.sticky .btn{width:100%;flex:1;font-size:15px;padding:12px 18px;box-shadow:0 4px 0 var(--sindoor-dark)}
+.sticky{justify-content:center}
+.sticky .btn{width:100%;max-width:420px;flex:0 1 420px;font-size:15px;padding:12px 18px;box-shadow:0 4px 0 var(--sindoor-dark)}
 .ov{position:fixed;inset:0;background:rgba(18,24,50,.97);z-index:10001;display:none;align-items:center;justify-content:center;padding:32px}
 .ov.on{display:flex}
 .ov .inner{max-width:360px;width:100%;text-align:center}
@@ -272,6 +274,51 @@ body.mk-lock{overflow:hidden}
 #mkResult .wrap>.form-err{max-width:520px;margin:12px auto;padding:10px 20px}
 #mkResult .rh-fine,#mkResult .pv-links{max-width:520px;margin-left:auto;margin-right:auto;padding-left:20px;padding-right:20px}
 #mkResult .rh-fine{padding-top:18px}
+/* ===== PREVIEW AS REPORT PAGES (owner, 2 Dec 2026): 430px-wide report pages, scaled up to fill the width at a readable size (see fitPages). Style follows the approved 16-page sample. ===== */
+#mkResult,#mkResult.mk-result{background:#CBBDA1;padding:12px 0 4px}
+#rhPreview{--serif:'Fraunces','Cormorant Garamond',Georgia,serif;--g:#B9862E;--ink:#1B1D2A}
+#rhPreview .rh-frame{position:relative;margin:0 auto 16px;overflow:hidden;border-radius:14px;box-shadow:0 12px 34px rgba(48,34,14,.28);background:#FAF5ED}
+#rhPreview .rh-pg{position:absolute;left:0;top:0;width:430px;height:830px;max-width:none;min-height:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;transform-origin:0 0;background:#FAF5ED;display:block;overflow:hidden}
+#rhPreview .rh-pg.sand{background:linear-gradient(165deg,#E1D1B9,#E4D5BE);padding:0}
+#rhPreview .rh-pg::before,#rhPreview .rh-pg::after{content:'';position:absolute;width:220px;height:220px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%27-122%20-122%20244%20244%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23b9862e%27%20stroke-width%3D%271.2%27%3E%3Ccircle%20r%3D%2740%27/%3E%3Ccircle%20r%3D%2762%27/%3E%3Ccircle%20r%3D%2796%27/%3E%3Ccircle%20r%3D%27118%27/%3E%3Cpath%20transform%3D%27rotate%280%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%287.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%2815%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%2822.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%2830%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%2837.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%2845%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%2852.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%2860%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%2867.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%2875%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%2882.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%2890%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%2897.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28105%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28112.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28120%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28127.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28135%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28142.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28150%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28157.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28165%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28172.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28180%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28187.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28195%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28202.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28210%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28217.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28225%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28232.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28240%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28247.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28255%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28262.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28270%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28277.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28285%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28292.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28300%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28307.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28315%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28322.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28330%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28337.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%28345%29%27%20d%3D%27M0-62C14-74%2014-86%200-96C-14-86-14-74%200-62Z%27/%3E%3Ccircle%20transform%3D%27rotate%28352.5%29%27%20cy%3D%27-107%27%20r%3D%273%27/%3E%3Cpath%20transform%3D%27rotate%280%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%2830%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%2860%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%2890%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%28120%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%28150%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%28180%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%28210%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%28240%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%28270%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%28300%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3Cpath%20transform%3D%27rotate%28330%29%27%20d%3D%27M0-8C12-18%2012-30%200-40C-12-30-12-18%200-8Z%27/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;opacity:.24;pointer-events:none}
+#rhPreview .rh-pg::before{top:-82px;left:-82px}
+#rhPreview .rh-pg::after{bottom:-86px;right:-86px}
+#rhPreview .rh-in{position:relative;z-index:1;width:430px;height:830px;padding:0 30px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#rhPreview .rh-fit{width:100%;display:flex;flex-direction:column;align-items:center;transform-origin:50% 50%}
+#rhPreview .rh-fit>*{width:100%;max-width:370px}
+#rhPreview .rh-eb{font-family:var(--body);font-weight:700;font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--g)}
+#rhPreview .rh-h{font-family:var(--serif);font-weight:600;font-size:31px;line-height:1.08;letter-spacing:-.015em;color:var(--ink);margin-top:10px;text-wrap:balance}
+#rhPreview .rh-rule{width:46px;max-width:46px;height:2px;background:var(--g);margin:14px auto 0}
+#rhPreview .rh-brand{font-weight:800;font-size:17px;letter-spacing:.42em;color:var(--g);margin:0}
+#rhPreview .rh-title{font-family:var(--serif);font-weight:600;font-size:44px;line-height:1.03;color:var(--ink);margin-top:18px;text-wrap:balance}
+#rhPreview .rh-sub{font-family:var(--serif);font-style:italic;font-weight:600;font-size:17.5px;color:var(--g);margin-top:14px}
+#rhPreview .rh-line{width:60px;max-width:60px;margin:22px auto 16px}
+#rhPreview .rh-names{font-family:var(--serif);font-weight:600;font-size:23px}
+#rhPreview .rh-art svg{max-width:330px;margin-top:22px;box-shadow:0 12px 26px rgba(44,49,80,.3)}
+#rhPreview .rh-card{margin-top:12px;text-align:center}
+#rhPreview .rh-lbl{text-align:center;margin-bottom:6px}
+#rhPreview .rh-verdict{font-family:var(--serif);font-size:25px;padding:5px 22px;border-radius:12px}
+#rhPreview .rh-duo{margin-top:12px}
+#rhPreview .rh-cap{margin-top:8px;font-size:12px}
+#rhPreview .rh-why{font-family:var(--serif);font-size:16px;line-height:1.45;margin-top:10px;color:var(--ink)}
+#rhPreview .rh-fix{text-align:left;margin-top:14px}
+#rhPreview .rh-fix b{font-family:var(--serif);font-weight:600;font-size:21px;line-height:1.2}
+#rhPreview .rh-fix p{font-size:14.5px}
+#rhPreview .rh-box{background:linear-gradient(150deg,#FBF4E7,#F3E6C8);border:1px solid #E7D6AB;border-radius:14px;margin-top:14px;padding:12px 16px}
+#rhPreview .rh-box p{font-size:14.5px}
+#rhPreview .rh-step{margin-top:7px;font-size:14px}
+#rhPreview .rh-ba{margin-top:16px}
+#rhPreview .rh-chips{margin-top:12px}
+#rhPreview .rh-remember{margin-top:16px;border-top:1.5px solid var(--g);padding-top:10px;font-family:var(--serif);font-style:italic;font-size:16px;line-height:1.35;color:var(--ink)}
+#rhPreview .rh-remember b{display:block;font-family:var(--body);font-style:normal;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--g);margin-bottom:3px}
+#rhPreview .rh-thumbs{margin-top:14px}
+#rhPreview .rh-lockbox{margin-top:12px}
+#rhPreview .rh-lockbox .rh-card{margin-top:0;text-align:left}
+#rhPreview .rh-lq{padding:7px 0}
+#rhPreview .rh-lq .qt{font-family:var(--serif);font-weight:600;font-size:15px}
+#rhPreview .rh-unlock{margin-top:-74px;position:relative}
+#rhPreview .rh-unlock .t{font-family:var(--serif);font-weight:600;font-size:21px}
+#mkResult .rh-fine{color:#4C4A57}
 #mkResult .pv-links{padding-bottom:30px}
 .rh-blur{filter:blur(5px);-webkit-filter:blur(5px);user-select:none;-webkit-user-select:none;pointer-events:none}
 .rh-lockbox{position:relative;width:100%;margin-top:14px}
@@ -545,7 +592,7 @@ fbq('track', 'PageView');
 <section class="final">
   <div class="wrap">
     <h2>Check your bedroom,<br><em>see why it reads that way.</em></h2>
-    <a class="btn" href="#hero" id="finalCta">Check my Relationship Vastu</a>
+    <a class="btn" href="#hero" id="finalCta">Check My Bedroom Vastu</a>
     <p class="final-line">Here is to a bedroom that supports you both.</p>
   </div>
 </section>
@@ -779,19 +826,47 @@ fbq('track', 'PageView');
     p.appendChild(u);
     return p;
   }
+  var REMEMBER={ideal:'Keep the direction, and look after the space around the bed.',acceptable:'A workable direction. Look after the space around the bed.',
+    change:'Start with one free change. It is on the next page.',unknown:'Find your direction first, then check again.'};
+  function remember(text){ var d=el('div','rh-remember'); d.appendChild(el('b',null,'Remember')); d.appendChild(document.createTextNode(text)); return d; }
   function renderPreview(t){
     var host=$('rhPreview'); host.textContent='';
-    [pageCover(t),pageVerdict(t),pageFix(t),pageLocked(t)].forEach(function(pg){ host.appendChild(pg); });
+    var pages=[pageCover(t),pageVerdict(t),pageFix(t),pageLocked(t)];
+    if(REMEMBER[t.verdict]) pages[1].appendChild(remember(REMEMBER[t.verdict]));
+    pages[2].appendChild(remember('The easiest change is the one you make tonight.'));
+    pages.forEach(function(pg){
+      var inner=el('div','rh-in'), fit=el('div','rh-fit'); while(pg.firstChild) fit.appendChild(pg.firstChild);
+      inner.appendChild(fit); pg.appendChild(inner);
+      var frame=el('div','rh-frame'); frame.appendChild(pg); host.appendChild(frame);
+    });
   }
+  /* BIG first (owner, 2 Dec 2026: fitting a whole tall page into a short window made it far too small): the page fills the width, up to 1.25x
+     its 430px design, so text stays readable. Its height follows the screen when the content allows, and is never shorter than the content. */
+  var PAGE_W=430, PAGE_H=830, lastFit={w:0,h:0};
+  function fitPages(){
+    var host=$('rhPreview'); if(!host||!host.firstChild||$('mkResult').hidden) return;
+    var vw=document.documentElement.clientWidth, vh=window.innerHeight;
+    var k=Math.min((vw-16)/PAGE_W,1.25);
+    lastFit={w:vw,h:vh};
+    [].forEach.call(host.querySelectorAll('.rh-frame'),function(f){
+      var pg=f.firstChild, inner=pg.querySelector('.rh-in'), fit=pg.querySelector('.rh-fit');
+      var need=fit.offsetHeight+80;                                                  /* the content plus breathing room: nothing is ever cut */
+      var H=Math.max(need,Math.min(PAGE_H,Math.floor((vh-92)/k)));
+      pg.style.height=H+'px'; inner.style.height=H+'px'; pg.style.transform='scale('+k+')';
+      f.style.width=Math.floor(PAGE_W*k)+'px'; f.style.height=Math.floor(H*k)+'px';
+    });
+  }
+  window.addEventListener('resize',function(){ var vw=document.documentElement.clientWidth, vh=window.innerHeight;
+    if(vw!==lastFit.w||Math.abs(vh-lastFit.h)>120) fitPages(); },{passive:true});       /* ignore the small jumps of a phone's address bar */
 
   /* ---------- the sticky bar: before the preview it points at the form; after it, it unlocks (all four pages) ---------- */
   var hero=document.querySelector('.hero'), bar=$('stickyBar');
   function syncBar(){
     var show=false, b=$('stickyBtn'); b.hidden=false;
-    if(RID){ b.textContent=PASS?'Unlock my Full Report':'Unlock my Full Report for Rs. '+PRICE;      /* owner (1 Dec 2026): this button only, no other text */
+    if(RID){ b.textContent='Check My Bedroom Vastu';      /* owner (2 Dec 2026): the bar always reads this; once a preview is open, tapping it opens payment */
       var pb=document.querySelector('#rhPreview [data-buy]'), pr=pb&&pb.getBoundingClientRect();
       show=!(pr&&pr.top<window.innerHeight&&pr.bottom>0); }                                           /* never on top of, or beside, the same button on page 4 */
-    else { show=window.scrollY>=hero.offsetHeight-120; b.textContent='Check My Bedroom Vastu'; }
+    else { show=window.scrollY>=hero.offsetHeight-120; b.textContent='Check My Bedroom Vastu'; }   /* no preview yet: it goes to the form */
     bar.hidden=!show; document.body.style.paddingBottom=(show||RID)?'84px':'';           /* keep the space once a preview is open, so the page does not jump */
   }
   window.addEventListener('scroll',syncBar,{passive:true});
@@ -801,7 +876,8 @@ fbq('track', 'PageView');
   function store(){ try{ if(RID&&T) sessionStorage.setItem(SK,JSON.stringify({rid:RID,t:T,phone:PHONE})); else sessionStorage.removeItem(SK); }catch(e){} }
   function openPreview(rid,t,quiet){
     RID=rid; T=t; store(); say('');
-    renderPreview(t); reveal();
+    renderPreview(t); reveal(); fitPages();
+    if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitPages);
     [].forEach.call($('rhPreview').querySelectorAll('[data-buy]'),function(b){ b.addEventListener('click',function(e){ e.preventDefault(); checkout(); }); });
     if(!quiet) scrollToResult();
   }
