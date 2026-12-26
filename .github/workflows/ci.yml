@@ -152,6 +152,9 @@ jobs:
       - name: Start the app (v2 MySQL + demo mode)
         env:
           DEMO_MODE: "1"
+          # The whole suite comes from one IP, so the per-IP limiter (ratelimit.py) answers 429 to
+          # random pages, scripts and city searches. Off for this test server only.
+          RATE_LIMIT_ENABLED: "0"
           DB_HOST: 127.0.0.1
           DB_PORT: "3306"
           DB_USER: root
