@@ -8,6 +8,9 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%275%27 fill=%27%23151C39%27/%3E%3Cpath d=%27M12 3 L14.2 9.8 L21 12 L14.2 14.2 L12 21 L9.8 14.2 L3 12 L9.8 9.8 Z%27 fill=%27%23E4B04A%27/%3E%3C/svg%3E">
 <!-- Ad variant of /en/life-blueprint: own canonical, kept out of sitemap.xml (CLAUDE.md section 2). -->
 <link rel="canonical" href="https://www.axtroshastra.com/en/life-blueprint-v2">
+<link rel="alternate" hreflang="en" href="https://www.axtroshastra.com/en/life-blueprint-v2">
+<link rel="alternate" hreflang="hi" href="https://www.axtroshastra.com/hi/life-blueprint-v2">
+<link rel="alternate" hreflang="x-default" href="https://www.axtroshastra.com/en/life-blueprint-v2">
 <meta property="og:title" content="Life Blueprint Report ₹999">
 <meta property="og:description" content="Career, money, marriage, home and more, read from your birth chart, with dates and reasons. See real sample pages.">
 <meta property="og:image" content="https://www.axtroshastra.com/static/og.png">
@@ -39,11 +42,16 @@ h2+p{margin-top:12px;color:var(--muted)}
 :is(.btn,a,input,select,summary,button):focus-visible{outline:3px solid var(--haldi);outline-offset:2px}
 .note{font-size:13.5px;color:var(--muted);text-align:center;margin-top:14px}
 
-.hero{background:linear-gradient(180deg,rgba(13,10,26,.62),rgba(13,10,26,.34) 45%,rgba(13,10,26,.9) 92%),url('/static/hero-3.webp') 84% center/cover #0D0A1A;text-shadow:0 1px 12px rgba(13,10,26,.85);color:#fff;padding:26px 0 44px;overflow:hidden}
+.hero{background:linear-gradient(180deg,rgba(13,10,26,.62),rgba(13,10,26,.34) 45%,rgba(13,10,26,.9) 92%),url('/static/hero-3.webp') 84% center/cover #0D0A1A;text-shadow:0 1px 12px rgba(13,10,26,.85);color:#fff;padding:54px 0 44px;overflow:hidden}
 .hero .btn{text-shadow:none}
 @media(min-width:900px){.hero{background-image:linear-gradient(90deg,rgba(13,10,26,.8),rgba(13,10,26,.5) 50%,rgba(13,10,26,.12) 85%),url('/static/hero-3.webp');background-position:right center}}
 .brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;margin-bottom:30px}
 .brand svg{width:24px;height:24px}
+/* language switch: same look as the other pages */
+#axlang{position:fixed;top:10px;left:10px;z-index:9999;display:flex;background:rgba(21,28,57,.9);border:1px solid #E4B04A;border-radius:20px;overflow:hidden;font:600 12px/1 -apple-system,Segoe UI,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#axlang a{color:#C9CBDB;padding:7px 13px;letter-spacing:.02em;text-decoration:none}
+#axlang a.on{background:#E4B04A;color:#151C39}
+@media print{#axlang{display:none}}
 .hero h1{font-size:clamp(34px,8.6vw,52px);font-weight:800;letter-spacing:-.015em}
 .hero h1 em{font-style:normal;color:var(--haldi)}
 .hero .sub{margin-top:16px;font-size:17.5px;color:rgba(255,255,255,.86);max-width:46ch}
@@ -211,6 +219,7 @@ fbq('track', 'PageView');
 </script>
 </head>
 <body>
+<div id="axlang" data-axlang="en"><a class="on" href="/en/life-blueprint-v2" aria-current="page">ENG</a><a href="/hi/life-blueprint-v2" hreflang="hi">Hindi</a></div>
 <header class="hero">
   <div class="wrap">
     <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#E4B04A"/></svg>Axtroshastra</div>
@@ -650,6 +659,25 @@ var PRICE = 999;                              // shown and tracked; the charge i
     $('payStatus').textContent = 'Your payment is still being confirmed. Please don\'t pay again. Refresh this page in a minute, or message us on WhatsApp at +91 95998 27297.';
   }
 
+  // ---- language switch: carries the birth details, but not the name (typed in the other script) and not the report
+  // already made (it is in the other language). "started" goes along, so one person is one form_start.
+  var KEEP = ['f-gender','f-dd','f-mm','f-yy','f-hh','f-min','f-ap','f-approx','f-whatsapp'], SWITCH = 'axtro_lbv2_switch';
+  document.querySelector('#axlang a:not(.on)').addEventListener('click', function(e){
+    if(e.ctrlKey || e.metaKey || e.shiftKey) return;     // opens elsewhere: this tab keeps its form
+    var st = {started:started, city:city, unknown:$('unknownTime').checked};
+    KEEP.forEach(function(id){ st[id] = $(id).value; });
+    try{ sessionStorage.setItem(SWITCH, JSON.stringify(st)); }catch(ex){}
+  });
+  try{
+    var st = JSON.parse(sessionStorage.getItem(SWITCH)); sessionStorage.removeItem(SWITCH);
+    if(st){
+      started = st.started;
+      KEEP.forEach(function(id){ $(id).value = st[id]; });
+      if(st.unknown) $('unknownTime').click();
+      if(st.city) pick(st.city);
+    }
+  }catch(e){}
+
   // ---- buttons that lead to the form scroll only; they never focus a field, so they cannot look like a form start
   document.querySelectorAll('[data-order]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); $('order').scrollIntoView(); }); });
   // count up once the whole strip is in view; the HTML holds the final numbers, so without JS or with reduced motion they just show
@@ -699,7 +727,7 @@ var PRICE = 999;                              // shown and tracked; the charge i
       if(!d || !d.paid) return;
       localStorage.removeItem('axtro_rid');
       var p = document.createElement('p'), a = document.createElement('a');
-      p.style.cssText = 'background:#2E7D53;color:#fff;padding:12px 20px;text-align:center'; a.style.color = '#fff';
+      p.style.cssText = 'background:#2E7D53;color:#fff;padding:46px 20px 12px;text-align:center'; a.style.color = '#fff';
       a.href = '/report/' + encodeURIComponent(old); a.textContent = 'View your report'; p.append('Your paid report is ready. ', a);
       document.body.prepend(p);
     }).catch(function(){});

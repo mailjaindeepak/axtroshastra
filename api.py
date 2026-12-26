@@ -516,7 +516,7 @@ VASTU_CAREER_PRICE_PAISE = 9900           # ₹99 — Vastu Career Report ("for 
 RELATIONSHIP_HARMONY_PRICE_PAISE = 29900  # ₹299 — Relationship Harmony Vastu Report (owner, 1 Dec 2026; was ₹99 at launch); by product, never by variant
 # Products whose payments the shared routes verify strictly (captured, exact price in INR, an order WE created for the report).
 _PAYMENT_GUARDED_PRICES = {"vastu_career": VASTU_CAREER_PRICE_PAISE, "relationship_harmony": RELATIONSHIP_HARMONY_PRICE_PAISE}
-_LIFE_BLUEPRINT_VARIANTS = ("/en/life-blueprint", "/hi/life-blueprint", "/en/life-blueprint-v2",
+_LIFE_BLUEPRINT_VARIANTS = ("/en/life-blueprint", "/hi/life-blueprint", "/en/life-blueprint-v2", "/hi/life-blueprint-v2",
                              "/jeevan", "/en/jeevan", "/hi/jeevan")
 
 
@@ -4426,6 +4426,12 @@ def life_blueprint_v2_en():
     """Ad variant of /en/life-blueprint (owner, 25 Dec 2026): a long sales page with sample pages, the form at the
     end and no preview, so the form goes straight to Razorpay. Same report and price. Out of the sitemap."""
     return _serve_page_with_nav(os.path.join(PAGES_DIR, "life-blueprint-v2.html"))
+
+
+@app.get("/hi/life-blueprint-v2", include_in_schema=False)
+def life_blueprint_v2_hi():
+    """Hindi twin of /en/life-blueprint-v2; its variant path makes the report Hindi."""
+    return _serve_page_with_nav(os.path.join(PAGES_DIR, "life-blueprint-v2.hi.html"), lang="hi")
 
 
 @app.get("/hi/life-blueprint", include_in_schema=False)

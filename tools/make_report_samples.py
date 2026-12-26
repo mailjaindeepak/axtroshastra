@@ -90,12 +90,15 @@ def payloads() -> dict:
         # a made-up person, not a customer; the page says so
         "life-blueprint-sample": ("blueprint", prep(compute_blueprint("Meera Iyer", "1991-08-19", "07:40", 5.5, 18.5204, 73.8567),
                                                     "en", "1991-08-19", "07:40", "Pune, Maharashtra")),
+        "life-blueprint-sample-hi": ("blueprint", prep(compute_blueprint("मीरा अय्यर", "1991-08-19", "07:40", 5.5, 18.5204, 73.8567),
+                                                       "hi", "1991-08-19", "07:40", "पुणे, महाराष्ट्र")),
     }
 
 
 NAMES = ("mv2s-en", "mv2s-hi", "vyapar-sample", "vyapar-sample-hi", "career-intel-sample-hi")
 # Samples that show only some pages: the images are kept for these page numbers and the full PDF is not published.
-PICKS = {"life-blueprint-sample": (1, 4, 5, 6, 7, 11, 25, 27, 29, 41)}
+PICKS = {"life-blueprint-sample": (1, 4, 5, 6, 7, 11, 25, 27, 29, 41),
+         "life-blueprint-sample-hi": (1, 4, 5, 6, 8, 10, 25, 27, 34, 39)}
 
 
 def build_pdfs(names) -> None:
