@@ -12,6 +12,8 @@ ms = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ms)
 
 NAMES = ms.NAMES
+# pages that show a few sample pages as pictures instead of the full sample report
+EXCERPT_PAGES = {"career-intelligence-v3.hi.html"}
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -22,7 +24,9 @@ def test_pages_show_exactly_the_sample_images_on_disk(name):
     for page in glob.glob(os.path.join(ROOT, "pages", "*.html")):
         with open(page, encoding="utf-8") as f:
             listed = rx.findall(f.read())
-        if listed:
+        if os.path.basename(page) in EXCERPT_PAGES:
+            assert set(listed) <= set(on_disk), f"{os.path.basename(page)} shows a page that is not on disk"
+        elif listed:
             shown += 1
             assert listed == on_disk, f"{os.path.basename(page)} lists {len(listed)} of {len(on_disk)} pages"
     assert on_disk and shown
