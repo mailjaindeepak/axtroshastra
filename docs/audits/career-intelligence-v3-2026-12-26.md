@@ -33,6 +33,16 @@ Kept fixed-text report pages out of the samples; blocked a blank birth time; sta
 | 3, 4 | Two "who it is for" lines and page references did not match the report | Corrected |
 | 5-7 | E2E missed a broken win-back screen, a pass never sent, and a wrong purchase amount | All asserted |
 
+## Round 4 (new independent reviewer): 3 new, all low; round 3 fixes confirmed
+| # | Finding | Result |
+|---|---|---|
+| 1 | Back after opening a late-confirmed report left the message covering the page | Fixed, asserted |
+| 2, 3 | E2E missed a wrong GA purchase value and a broken used-pass message | Both asserted |
+
+Findings per round: 8, 6, 7, 3 (the last with no high or medium). The 4-round limit is reached without two identical
+rounds, so by CLAUDE.md 20b the owner decides whether this is ready. The round 4 fixes were checked by tests, not by a fifth reviewer.
+Never exercised: real Razorpay checkout and WhatsApp delivery.
+
 ## Existing problem in the paid report (owner to decide, not part of this change)
 English report pages 8, 13, 25, 26, 37, 42, 43 and 53 carry fixed sample text (CLAUDE.md 22), some of it contradicting
 the buyer's own answers on pages 2 and 3. `career_intelligence_assets.py`, `career_intelligence_report.py`.

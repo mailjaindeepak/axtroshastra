@@ -738,6 +738,7 @@ async function awaitReport(){
   wait('Your payment is still being confirmed');
   var s = $('waitS'), a = document.createElement('a');
   a.href = '/report/' + REPORT_ID; a.textContent = 'Open my report';
+  a.onclick = function(){ LEFT = true; };
   s.append('Please don\'t pay again. Wait a minute, then ', a, '. If it doesn\'t open, WhatsApp us on +91 95998 27297.');
 }
 
