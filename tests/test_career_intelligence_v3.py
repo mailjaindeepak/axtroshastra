@@ -89,3 +89,16 @@ def test_a_buyer_gets_the_59_page_report_the_page_promises(client):
 
 def test_winback_link_comes_back_to_this_page():
     assert winback.build_path("career_intelligence", PATH, "abc12345") == f"{PATH}?rid=abc12345"
+
+
+def test_form_start_is_saved_in_the_events_table(client):
+    """/api/event answers 200 even when the save fails, so look at the row itself."""
+    url = PATH + "?utm_source=facebook&utm_campaign=ci-v3-form-start"
+    assert client.post("/api/event", json={"event": "form_start", "page_url": url}).status_code == 200
+    conn = api.db_v2.get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM events WHERE event_name='form_start' AND page_url=%s", (url,))
+            assert cur.fetchone()[0] == 1
+    finally:
+        conn.close()

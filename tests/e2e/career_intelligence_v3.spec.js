@@ -286,3 +286,21 @@ test('no sideways scroll, and the bottom bar steps aside at the form', async ({ 
   await page.locator('#kundliForm').scrollIntoViewIfNeeded();
   await expect(page.locator('#stickyBar')).toBeHidden();
 });
+
+// Ads are optimised on this event, so it must reach Meta, X and our own database, once per page load.
+test('form started: sent to Meta, X and our server on the first tap in the form, once', async ({ page }) => {
+  await page.route(/facebook\.net|ads-twitter|googletagmanager/, (r) => r.abort());   // calls stay in the pixels' own queues
+  const saved = [];
+  page.on('response', (r) => { if (r.url().endsWith('/api/event')) saved.push([JSON.parse(r.request().postData()).event, r.status()]); });
+  const sent = () => page.evaluate(() => ({
+    meta: window.fbq.queue.map((a) => [...a]).filter((a) => a[1] === 'FormStart'),
+    x: window.twq.queue.map((a) => [...a]).filter((a) => a[0] === 'event').map((a) => a[1]),
+  }));
+  await page.goto(URL_);
+  await page.click('.cta a.btn');                       // going to the form is not starting it
+  expect(await sent()).toEqual({ meta: [], x: [] });
+  await page.click('#f-name');
+  await page.fill('#f-name', 'Asha'); await page.fill('#f-dd', '1');
+  await expect.poll(() => saved.filter((e) => e[0] === 'form_start')).toEqual([['form_start', 200]]);
+  expect(await sent()).toEqual({ meta: [['trackCustom', 'FormStart']], x: ['tw-rgvp6-rix15'] });
+});
