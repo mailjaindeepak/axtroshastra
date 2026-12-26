@@ -318,14 +318,14 @@ fbq('track', 'PageView');
       <p class="sub">The Career Intelligence Report reads your birth chart and answers nine questions about your working life, including when a move is better supported.</p>
       <p class="deal"><span class="mrp">MRP <s>₹999</s></span> <b>₹499</b></p>
       <div class="cta">
-        <a class="btn" href="#order">Get my report for ₹499</a>
+        <a class="btn" href="#order" data-ev="get_my_report_hero">Get my report for ₹499</a>
       </div>
       <p class="fine">59 pages. One payment, no subscription. Opens on screen after you pay, with a PDF to keep.</p>
     </div>
     <div class="fan" aria-label="Pages from a sample report">
-      <button type="button" data-p="11" aria-label="Enlarge the strengths page"><img src="/static/ci-v3-page-11.webp" width="688" height="1328" alt="Sample page: six work strengths, scored and ranked"></button>
-      <button type="button" data-p="3" aria-label="Enlarge the timeline page"><img src="/static/ci-v3-page-03.webp" width="688" height="1328" alt="Sample page: the best window for a career move, year by year"></button>
-      <button type="button" data-p="2" aria-label="Enlarge the answers page"><img src="/static/ci-v3-page-02.webp" width="688" height="1328" alt="Sample page: nine career questions, each with a short answer"></button>
+      <button type="button" data-p="11" data-ev="sample_page_11" aria-label="Enlarge the strengths page"><img src="/static/ci-v3-page-11.webp" width="688" height="1328" alt="Sample page: six work strengths, scored and ranked"></button>
+      <button type="button" data-p="3" data-ev="sample_page_3" aria-label="Enlarge the timeline page"><img src="/static/ci-v3-page-03.webp" width="688" height="1328" alt="Sample page: the best window for a career move, year by year"></button>
+      <button type="button" data-p="2" data-ev="sample_page_2_hero" aria-label="Enlarge the answers page"><img src="/static/ci-v3-page-02.webp" width="688" height="1328" alt="Sample page: nine career questions, each with a short answer"></button>
     </div>
   </div>
 </header>
@@ -351,7 +351,7 @@ fbq('track', 'PageView');
       </ol>
     </div>
     <div class="pic">
-      <button type="button" class="shot" data-p="2" aria-label="Enlarge page 2"><img src="/static/ci-v3-page-02.webp" loading="lazy" width="688" height="1328" alt="Page 2 of a sample report, with a short answer under each of the nine questions"></button>
+      <button type="button" class="shot" data-p="2" data-ev="sample_page_2" aria-label="Enlarge page 2"><img src="/static/ci-v3-page-02.webp" loading="lazy" width="688" height="1328" alt="Page 2 of a sample report, with a short answer under each of the nine questions"></button>
       <p class="cap">Page 2 of a sample report, made for an invented person. Tap to read it.</p>
     </div>
   </div>
@@ -418,7 +418,7 @@ fbq('track', 'PageView');
         <figure class="kundli">
           <img src="/static/ci-v3-kundli.svg" loading="lazy" width="300" height="300" alt="Sample North Indian kundli: Taurus rising, with the Sun and Rahu in the first house, Mars and Saturn in Libra, and the Moon and Jupiter in Sagittarius">
           <figcaption>The sample person's kundli, in the North Indian style. Page 54 of the report prints the same positions in the South Indian style.</figcaption>
-          <button type="button" data-p="54">See page 54</button>
+          <button type="button" data-p="54" data-ev="sample_page_54">See page 54</button>
         </figure>
       </div>
     </div>
@@ -448,8 +448,8 @@ fbq('track', 'PageView');
       <div class="resume" id="resume" hidden>
         <h3 id="resumeH">Your report is ready to unlock</h3>
         <p id="resumeP"></p>
-        <button type="button" class="btn" id="resumeBtn">Continue to payment, ₹499</button>
-        <button type="button" class="alt" id="resumeAlt">Use different birth details</button>
+        <button type="button" class="btn" id="resumeBtn" data-ev="pay_499_retry">Continue to payment, ₹499</button>
+        <button type="button" class="alt" id="resumeAlt" data-ev="use_different_details">Use different birth details</button>
       </div>
       <form class="form-card" id="kundliForm" autocomplete="on">
         <p class="fc-h">Your birth details</p>
@@ -498,7 +498,7 @@ fbq('track', 'PageView');
         <div class="field-sub">Your PDF copy is sent to this number.</div>
         <div class="field-hint" id="f-wa-hint" role="alert"></div>
       </div>
-      <button class="btn" type="submit">Pay ₹499 and get my report</button>
+      <button class="btn" type="submit" data-ev="pay_499">Pay ₹499 and get my report</button>
         <p class="btn-note">Once your report is generated the order can't be cancelled. If you pay and don't receive it, we will put it right.</p>
         <div class="field-hint" id="formErr" role="alert"></div>
       </form>
@@ -534,7 +534,7 @@ fbq('track', 'PageView');
   Reports are probability estimates from classical Jyotish principles, not guarantees.<br><br>
 </footer>
 
-<div class="sticky" id="stickyBar" hidden><a class="btn" href="#order" id="stickyBtn">Get my report <s>₹999</s> ₹499</a></div>
+<div class="sticky" id="stickyBar" hidden><a class="btn" href="#order" id="stickyBtn" data-ev="get_my_report_sticky">Get my report <s>₹999</s> ₹499</a></div>
 
 <dialog id="viewer" aria-label="Sample report page">
   <div class="bar"><span id="viewerCap"></span><button type="button" id="viewerX">Close</button></div>
@@ -670,13 +670,17 @@ document.querySelectorAll('[data-p]').forEach(function(b){
 $('viewerX').addEventListener('click', function(){ $('viewer').close(); });
 $('viewer').addEventListener('click', function(e){ if(e.target === this) this.close(); });
 
-/* funnel event: fires once when the visitor starts the form */
+/* funnel event: fires once, on the first real entry (typing or choosing), never on a tap, focus or button scroll.
+   Same rule as pages/life-blueprint-v2.html, so the two pages can be compared. */
 window._formStarted = false;
-$('kundliForm').addEventListener('focusin', function(){
-  if(window._formStarted) return; window._formStarted = true;
+function formStart(e){
+  if(window._formStarted || !e.isTrusted || !e.target.value) return;
+  window._formStarted = true;
   if(window.gtag) gtag('event', 'form_start');
   if(window.fbq) fbq('trackCustom', 'FormStart');
-});
+}
+$('kundliForm').addEventListener('input', formStart);
+$('kundliForm').addEventListener('change', formStart);
 
 function buildDob(){
   var dd = $('f-dd').value.trim(), mm = $('f-mm').value, yy = $('f-yy').value.trim();
@@ -840,6 +844,27 @@ async function awaitReport(){
   function set(){ bar.hidden = !past || at; }
   new IntersectionObserver(function(x){ past = !x[0].isIntersecting; set(); }).observe(document.querySelector('.hero'));
   new IntersectionObserver(function(x){ at = x[0].isIntersecting; set(); }).observe($('order'));
+})();
+
+/* engagement events, saved in our own events table only, never sent to Meta or GA. axEvent comes from
+   api._BEACON_SCRIPT (added with pages/life-blueprint-v2.html); without it these calls do nothing. */
+(function(){
+  function track(name, label){ try{ if(window.axEvent) window.axEvent(name, label); }catch(e){} }
+  var depths = [25, 50, 75], jumpUntil = 0;
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-ev]');
+    if(!b) return;
+    track('button_click', b.dataset.ev);
+    if(b.tagName === 'A') jumpUntil = Date.now() + 1500;
+  }, true);
+  if(/[?&]rid=/.test(location.search)) depths = [];       // a reminder link opens at the form
+  window.addEventListener('scroll', function(){
+    var room = document.documentElement.scrollHeight - innerHeight, pct = room > 0 ? scrollY / room * 100 : 0;
+    while(depths.length && pct >= depths[0]){              // once each; depths passed by a button's jump are dropped: nobody read them
+      var d = depths.shift();
+      if(Date.now() > jumpUntil) track('scroll', String(d));
+    }
+  }, {passive:true});
 })();
 
 /* Keep the typed birth details across the English <-> Hindi switch (same rules as pages/career-intelligence.html):

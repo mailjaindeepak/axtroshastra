@@ -318,14 +318,14 @@ fbq('track', 'PageView');
       <p class="sub">करियर इंटेलिजेंस रिपोर्ट आपकी जन्म-कुंडली देखकर कामकाज से जुड़े नौ सवालों के जवाब देती है। यह भी बताती है कि कदम उठाने का बेहतर समय कब है।</p>
       <p class="deal"><span class="mrp">MRP <s>₹999</s></span> <b>₹499</b></p>
       <div class="cta">
-        <a class="btn" href="#order">₹499 में मेरी रिपोर्ट पाएँ</a>
+        <a class="btn" href="#order" data-ev="get_my_report_hero">₹499 में मेरी रिपोर्ट पाएँ</a>
       </div>
       <p class="fine">59 पन्ने, हिंदी में। एक बार का पेमेंट, कोई सब्सक्रिप्शन नहीं। पेमेंट के बाद रिपोर्ट स्क्रीन पर खुलती है, साथ में PDF भी।</p>
     </div>
     <div class="fan" aria-label="सैंपल रिपोर्ट के पन्ने">
-      <button type="button" data-p="11" aria-label="ताकत वाला पन्ना बड़ा करके देखें"><img src="/static/career-intel-sample-hi-11.jpg" width="650" height="1254" alt="सैंपल पन्ना: काम से जुड़ी छह ताकतें, अंकों के साथ"></button>
-      <button type="button" data-p="3" aria-label="समयरेखा वाला पन्ना बड़ा करके देखें"><img src="/static/career-intel-sample-hi-03.jpg" width="650" height="1254" alt="सैंपल पन्ना: करियर में कदम उठाने का सबसे अच्छा समय, साल दर साल"></button>
-      <button type="button" data-p="2" aria-label="जवाबों वाला पन्ना बड़ा करके देखें"><img src="/static/career-intel-sample-hi-02.jpg" width="650" height="1254" alt="सैंपल पन्ना: करियर के नौ सवाल और हर सवाल का छोटा जवाब"></button>
+      <button type="button" data-p="11" data-ev="sample_page_11" aria-label="ताकत वाला पन्ना बड़ा करके देखें"><img src="/static/career-intel-sample-hi-11.jpg" width="650" height="1254" alt="सैंपल पन्ना: काम से जुड़ी छह ताकतें, अंकों के साथ"></button>
+      <button type="button" data-p="3" data-ev="sample_page_3" aria-label="समयरेखा वाला पन्ना बड़ा करके देखें"><img src="/static/career-intel-sample-hi-03.jpg" width="650" height="1254" alt="सैंपल पन्ना: करियर में कदम उठाने का सबसे अच्छा समय, साल दर साल"></button>
+      <button type="button" data-p="2" data-ev="sample_page_2_hero" aria-label="जवाबों वाला पन्ना बड़ा करके देखें"><img src="/static/career-intel-sample-hi-02.jpg" width="650" height="1254" alt="सैंपल पन्ना: करियर के नौ सवाल और हर सवाल का छोटा जवाब"></button>
     </div>
   </div>
 </header>
@@ -351,7 +351,7 @@ fbq('track', 'PageView');
       </ol>
     </div>
     <div class="pic">
-      <button type="button" class="shot" data-p="2" aria-label="पेज 2 बड़ा करके देखें"><img src="/static/career-intel-sample-hi-02.jpg" loading="lazy" width="650" height="1254" alt="सैंपल रिपोर्ट का पेज 2, नौ सवालों के नीचे छोटे-छोटे जवाब"></button>
+      <button type="button" class="shot" data-p="2" data-ev="sample_page_2" aria-label="पेज 2 बड़ा करके देखें"><img src="/static/career-intel-sample-hi-02.jpg" loading="lazy" width="650" height="1254" alt="सैंपल रिपोर्ट का पेज 2, नौ सवालों के नीचे छोटे-छोटे जवाब"></button>
       <p class="cap">सैंपल रिपोर्ट का पेज 2, एक काल्पनिक व्यक्ति के लिए बनी। पढ़ने के लिए टैप कीजिए।</p>
     </div>
   </div>
@@ -418,7 +418,7 @@ fbq('track', 'PageView');
         <figure class="kundli">
           <img src="/static/ci-v3-kundli-hi.svg" loading="lazy" width="300" height="300" alt="उत्तर भारतीय शैली की सैंपल कुंडली: वृषभ लग्न, पहले भाव में शनि, मेष में मंगल और शुक्र, मीन में सूर्य और बुध">
           <figcaption>सैंपल व्यक्ति की कुंडली, उत्तर भारतीय शैली में। रिपोर्ट के पेज 54 पर यही स्थिति दक्षिण भारतीय शैली में छपती है।</figcaption>
-          <button type="button" data-p="54">पेज 54 देखें</button>
+          <button type="button" data-p="54" data-ev="sample_page_54">पेज 54 देखें</button>
         </figure>
       </div>
     </div>
@@ -448,8 +448,8 @@ fbq('track', 'PageView');
       <div class="resume" id="resume" hidden>
         <h3 id="resumeH">आपकी रिपोर्ट तैयार है</h3>
         <p id="resumeP"></p>
-        <button type="button" class="btn" id="resumeBtn">पेमेंट पर जाएँ, ₹499</button>
-        <button type="button" class="alt" id="resumeAlt">दूसरा जन्म-विवरण भरें</button>
+        <button type="button" class="btn" id="resumeBtn" data-ev="pay_499_retry">पेमेंट पर जाएँ, ₹499</button>
+        <button type="button" class="alt" id="resumeAlt" data-ev="use_different_details">दूसरा जन्म-विवरण भरें</button>
       </div>
       <form class="form-card" id="kundliForm" autocomplete="on">
         <p class="fc-h">आपका जन्म-विवरण</p>
@@ -498,7 +498,7 @@ fbq('track', 'PageView');
         <div class="field-sub">आपकी रिपोर्ट का PDF इसी नंबर पर भेजा जाएगा।</div>
         <div class="field-hint" id="f-wa-hint" role="alert"></div>
       </div>
-      <button class="btn" type="submit">₹499 देकर मेरी रिपोर्ट पाएँ</button>
+      <button class="btn" type="submit" data-ev="pay_499">₹499 देकर मेरी रिपोर्ट पाएँ</button>
         <p class="btn-note">रिपोर्ट बन जाने के बाद ऑर्डर रद्द नहीं हो सकता। पेमेंट के बाद रिपोर्ट न मिले, तो हम उसे ठीक करेंगे।</p>
         <div class="field-hint" id="formErr" role="alert"></div>
       </form>
@@ -534,7 +534,7 @@ fbq('track', 'PageView');
   रिपोर्ट शास्त्रीय ज्योतिष के नियमों से निकाले गए अनुमान हैं, गारंटी नहीं।<br><br>
 </footer>
 
-<div class="sticky" id="stickyBar" hidden><a class="btn" href="#order" id="stickyBtn">मेरी रिपोर्ट पाएँ <s>₹999</s> ₹499</a></div>
+<div class="sticky" id="stickyBar" hidden><a class="btn" href="#order" id="stickyBtn" data-ev="get_my_report_sticky">मेरी रिपोर्ट पाएँ <s>₹999</s> ₹499</a></div>
 
 <dialog id="viewer" aria-label="सैंपल रिपोर्ट का पन्ना">
   <div class="bar"><span id="viewerCap"></span><button type="button" id="viewerX">बंद करें</button></div>
@@ -670,13 +670,17 @@ document.querySelectorAll('[data-p]').forEach(function(b){
 $('viewerX').addEventListener('click', function(){ $('viewer').close(); });
 $('viewer').addEventListener('click', function(e){ if(e.target === this) this.close(); });
 
-/* funnel event: fires once when the visitor starts the form */
+/* funnel event: fires once, on the first real entry (typing or choosing), never on a tap, focus or button scroll.
+   Same rule as pages/life-blueprint-v2.html, so the two pages can be compared. */
 window._formStarted = false;
-$('kundliForm').addEventListener('focusin', function(){
-  if(window._formStarted) return; window._formStarted = true;
+function formStart(e){
+  if(window._formStarted || !e.isTrusted || !e.target.value) return;
+  window._formStarted = true;
   if(window.gtag) gtag('event', 'form_start');
   if(window.fbq) fbq('trackCustom', 'FormStart');
-});
+}
+$('kundliForm').addEventListener('input', formStart);
+$('kundliForm').addEventListener('change', formStart);
 
 function buildDob(){
   var dd = $('f-dd').value.trim(), mm = $('f-mm').value, yy = $('f-yy').value.trim();
@@ -840,6 +844,27 @@ async function awaitReport(){
   function set(){ bar.hidden = !past || at; }
   new IntersectionObserver(function(x){ past = !x[0].isIntersecting; set(); }).observe(document.querySelector('.hero'));
   new IntersectionObserver(function(x){ at = x[0].isIntersecting; set(); }).observe($('order'));
+})();
+
+/* engagement events, saved in our own events table only, never sent to Meta or GA. axEvent comes from
+   api._BEACON_SCRIPT (added with pages/life-blueprint-v2.html); without it these calls do nothing. */
+(function(){
+  function track(name, label){ try{ if(window.axEvent) window.axEvent(name, label); }catch(e){} }
+  var depths = [25, 50, 75], jumpUntil = 0;
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-ev]');
+    if(!b) return;
+    track('button_click', b.dataset.ev);
+    if(b.tagName === 'A') jumpUntil = Date.now() + 1500;
+  }, true);
+  if(/[?&]rid=/.test(location.search)) depths = [];       // a reminder link opens at the form
+  window.addEventListener('scroll', function(){
+    var room = document.documentElement.scrollHeight - innerHeight, pct = room > 0 ? scrollY / room * 100 : 0;
+    while(depths.length && pct >= depths[0]){              // once each; depths passed by a button's jump are dropped: nobody read them
+      var d = depths.shift();
+      if(Date.now() > jumpUntil) track('scroll', String(d));
+    }
+  }, {passive:true});
 })();
 
 /* Keep the typed birth details across the English <-> Hindi switch (same rules as pages/career-intelligence.html):

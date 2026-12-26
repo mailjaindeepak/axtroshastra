@@ -47,6 +47,12 @@ def test_hindi_page_has_the_same_parts_as_english(client):
     assert set(re.findall(r"₹(\d+)", _visible(hi))) == set(re.findall(r"₹(\d+)", _visible(en)))
 
 
+def test_buttons_are_named_the_same_in_both_languages(client):
+    en, hi = (re.findall(r'data-ev="([^"]+)"', client.get(p).text) for p in (PATH, HI))
+    assert en == hi and len(set(en)) == len(en) == 10
+    assert all(re.fullmatch(r"[a-z0-9_]{1,40}", x) for x in en)      # the label format /api/event accepts
+
+
 def test_hindi_page_has_no_english_left_and_no_flagged_words(client):
     assert _sweep(client.get(HI).text) == []
     with open(os.path.join(ROOT, "pages", "career-intelligence-v3.hi.html"), encoding="utf-8") as f:

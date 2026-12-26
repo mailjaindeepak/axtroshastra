@@ -36,7 +36,7 @@ async function setup(page, { pay = true, query = '' } = {}) {
   return seen;
 }
 async function fill(page, phone, { time = true } = {}) {
-  await page.fill('#f-name', 'Variant Buyer');
+  await page.locator('#f-name').pressSequentially('Variant Buyer');   // real typing: form_start ignores scripted input
   await page.fill('#f-dd', '18'); await page.selectOption('#f-mm', '05'); await page.fill('#f-yy', '1984');
   if (time) { await page.selectOption('#f-hh', '7'); await page.fill('#f-mm2', '45'); await page.selectOption('#f-ap', 'AM'); }
   await page.fill('#f-place', 'Jaipur');
@@ -288,7 +288,7 @@ test('no sideways scroll, and the bottom bar steps aside at the form', async ({ 
 });
 
 // Ads are optimised on this event, so it must reach Meta, X and our own database, once per page load.
-test('form started: sent to Meta, X and our server on the first tap in the form, once', async ({ page }) => {
+test('form started: sent to Meta, X and our server on the first real entry, once', async ({ page }) => {
   await page.route(/facebook\.net|ads-twitter|googletagmanager/, (r) => r.abort());   // calls stay in the pixels' own queues
   const saved = [];
   page.on('response', (r) => { if (r.url().endsWith('/api/event')) saved.push([JSON.parse(r.request().postData()).event, r.status()]); });
@@ -299,8 +299,9 @@ test('form started: sent to Meta, X and our server on the first tap in the form,
   await page.goto(URL_);
   await page.click('.cta a.btn');                       // going to the form is not starting it
   expect(await sent()).toEqual({ meta: [], x: [] });
-  await page.click('#f-name');
-  await page.fill('#f-name', 'Asha'); await page.fill('#f-dd', '1');
+  await page.click('#f-name');                          // nor is a tap
+  expect(await sent()).toEqual({ meta: [], x: [] });
+  await page.locator('#f-name').pressSequentially('Asha'); await page.locator('#f-dd').pressSequentially('1');
   await expect.poll(() => saved.filter((e) => e[0] === 'form_start')).toEqual([['form_start', 200]]);
   expect(await sent()).toEqual({ meta: [['trackCustom', 'FormStart']], x: ['tw-rgvp6-rix15'] });
 });
@@ -327,3 +328,33 @@ test('Hindi page: form goes straight to payment and orders the Hindi report', as
   expect(seen.kundli[0]).toMatchObject({ product: 'career_intelligence', variant: '/hi/career-intelligence-v3' });
   expect(seen.orders).toHaveLength(1);
 });
+
+// axEvent is the shared beacon's; replace it so these tests see exactly what the page sends.
+async function engagement(page, path) {
+  await page.addInitScript(() => { window.__ev = []; Object.defineProperty(window, 'axEvent', { get: () => (n, l) => window.__ev.push(n + ':' + l), set() {} }); });
+  await page.goto(path);
+  return () => page.evaluate(() => window.__ev);
+}
+for (const path of [URL_, '/hi/career-intelligence-v3']) {
+  test(`${path}: scroll depth is sent once each at 25, 50 and 75`, async ({ page }) => {
+    const sent = await engagement(page, path);
+    const to = (p) => page.evaluate((x) => scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * x, behavior: 'instant' }), p);
+    await to(0.2); await page.waitForTimeout(150); expect(await sent()).toEqual([]);
+    await to(0.3); await expect.poll(sent).toEqual(['scroll:25']);
+    await to(0.8); await expect.poll(sent).toEqual(['scroll:25', 'scroll:50', 'scroll:75']);
+    await to(0); await to(0.9); await page.waitForTimeout(200); expect(await sent()).toHaveLength(3);
+  });
+
+  test(`${path}: button clicks are named, and a jump to the form is not counted as scrolling`, async ({ page }) => {
+    const sent = await engagement(page, path);
+    await page.click('[data-ev=get_my_report_hero]');
+    await page.waitForTimeout(1700);
+    expect(await sent()).toEqual(['button_click:get_my_report_hero']);
+    await page.click('[data-ev=pay_499]');
+    await page.click('[data-ev=sample_page_54]'); await page.click('#viewerX');
+    await page.evaluate(() => document.getElementById('who').scrollIntoView({ behavior: 'instant' }));   // the bar is hidden near the form
+    await page.click('[data-ev=get_my_report_sticky]');
+    const clicks = async () => (await sent()).filter((x) => x.startsWith('button_click'));   // reaching the Pay button may pass 75%
+    await expect.poll(clicks).toEqual(['get_my_report_hero', 'pay_499', 'sample_page_54', 'get_my_report_sticky'].map((x) => 'button_click:' + x));
+  });
+}

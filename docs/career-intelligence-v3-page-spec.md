@@ -49,3 +49,14 @@ and its zodiac wheel, stars and sigil as `static/sx-*.svg` elsewhere.
 - Every missing or impossible input shows an inline message; a blank birth time is never sent.
 - Closing Razorpay keeps the report: the same details reopen payment, changed details build a new report.
 - `?rid=` win-back links open this page with "continue to payment" (`winback.LINKS`, `static/ax-restore.js`).
+
+## Events saved in our own database
+
+Same set and same rules as Life Blueprint v2, on both language pages:
+
+- Funnel: `page_view`, `form_start`, `generate_lead`, `begin_checkout`, `purchase`.
+- `form_start` fires once, on the first real entry (typing or choosing), never on a tap or focus.
+- `scroll` with label `25`, `50` or `75`, once each. Depths passed by a button's jump are not counted, and reminder links (`?rid=`) send none.
+- `button_click` with the button's `data-ev` name. Names are identical in English and Hindi.
+
+`scroll` and `button_click` need the server part from `feature/life-blueprint-v2` (`axEvent`, the `/api/event` label and the `events.event_name` change). Until that is deployed the page makes the calls and nothing is saved.
