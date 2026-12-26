@@ -9,6 +9,9 @@
 <!-- Test variant of /en/career-intelligence (docs/career-intelligence-v3-page-spec.md): never ranked, never in the sitemap. -->
 <meta name="robots" content="noindex,follow">
 <link rel="canonical" href="https://www.axtroshastra.com/en/career-intelligence-v3">
+<link rel="alternate" hreflang="en" href="https://www.axtroshastra.com/en/career-intelligence-v3">
+<link rel="alternate" hreflang="hi" href="https://www.axtroshastra.com/hi/career-intelligence-v3">
+<link rel="alternate" hreflang="x-default" href="https://www.axtroshastra.com/en/career-intelligence-v3">
 <meta property="og:title" content="Career Intelligence Report: nine career questions, answered from your birth chart">
 <meta property="og:description" content="Stay or switch, job or business, and when to move. A 59-page career report worked out from your birth details. See real pages before you pay.">
 <meta property="og:image" content="https://www.axtroshastra.com/static/og.png">
@@ -43,8 +46,13 @@ h3{font-size:19px;font-weight:700;line-height:1.25}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--haldi);outline-offset:3px}
 [hidden]{display:none!important}
 
+/* language switch: same look as every other page */
+#axlang{position:fixed;top:10px;left:10px;z-index:9999;display:flex;background:rgba(21,28,57,.9);border:1px solid #E4B04A;border-radius:20px;overflow:hidden;font:600 12px/1 -apple-system,Segoe UI,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:opacity .25s ease}
+#axlang a{color:#C9CBDB;padding:8px 13px;text-decoration:none}
+#axlang a.on{background:#E4B04A;color:#151C39}
+
 /* hero */
-.hero{background:var(--midnight);color:#fff;overflow:hidden;position:relative}
+.hero{background:linear-gradient(to right,rgba(2,1,8,.95) 0%,rgba(2,1,8,.86) 38%,rgba(6,4,18,.42) 66%,rgba(6,4,18,.2) 100%),url('/static/hero-3.webp') right center/cover no-repeat;background-color:var(--midnight);color:#fff;overflow:hidden;position:relative}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:40px;align-items:center;min-height:min(720px,92vh);padding-top:32px;padding-bottom:0}
 .brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;margin-bottom:clamp(24px,5vw,56px)}
 .brand svg{width:26px;height:26px}
@@ -52,7 +60,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .hero .sub{margin-top:18px;font-size:clamp(16px,1.6vw,19px);color:rgba(255,255,255,.82);max-width:46ch}
 .cta{display:flex;flex-wrap:wrap;gap:16px 22px;align-items:center;margin-top:28px}
 .cta .btn{width:auto;padding-inline:28px}
-.cta .see{color:#fff;font-weight:600;text-underline-offset:5px;text-decoration-color:var(--haldi);background:none;border:0;font:600 16px var(--body);text-decoration-line:underline;cursor:pointer;min-height:44px}
 .hero .fine{margin-top:20px;font-size:14px;color:rgba(255,255,255,.66);padding-bottom:40px}
 .fan{position:relative;align-self:end;height:clamp(420px,46vw,610px)}
 .fan button{position:absolute;border:0;padding:0;background:none;cursor:zoom-in;width:min(56%,300px);border-radius:12px;box-shadow:0 26px 60px rgba(0,0,0,.55)}
@@ -60,6 +67,19 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .fan button:nth-child(1){left:0;top:17%;transform:rotate(-7deg)}
 .fan button:nth-child(2){right:0;top:15%;transform:rotate(6deg)}
 .fan button:nth-child(3){left:50%;top:5%;transform:translateX(-50%);z-index:2}
+
+/* background art: the Life Blueprint page's own drawings, saved as files so sections share them */
+.band{position:relative;overflow:hidden;overflow:clip}
+.band>.wrap{position:relative;z-index:1}
+.art{position:absolute;pointer-events:none;background:center/contain no-repeat}
+.dust{inset:0;background-size:1200px 300px;background-repeat:repeat;background-image:url('/static/sx-dust-gold.svg');opacity:.28}
+.dust.w{background-image:url('/static/sx-dust-white.svg');opacity:.28}
+.wheel{width:640px;height:640px;background-image:url('/static/sx-wheel.svg');opacity:.2}
+.wheel.g{background-image:url('/static/sx-wheel-gold.svg');opacity:.16}
+.sigil{width:170px;height:330px;background-image:url('/static/sx-sigil.svg');opacity:.5}
+.tr{right:-240px;top:-70px}.br{right:-240px;bottom:-120px}.bl{left:-280px;bottom:-140px}.tl{left:-280px;top:-120px}
+#questions,#faq{background:radial-gradient(ellipse 600px 450px at 90% 20%,rgba(255,255,255,.45),transparent 60%),linear-gradient(180deg,#F8F2E4,#EFE3CC)}
+#who{background:radial-gradient(ellipse 700px 500px at 85% 15%,rgba(255,255,255,.4),transparent 60%),linear-gradient(180deg,#F6E7C6,#F0D9A8)}
 
 /* nine questions */
 .nine{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
@@ -82,35 +102,39 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .price .mrp{font-family:var(--body,inherit);font-size:20px;vertical-align:middle;margin-left:8px}
 .sticky s{opacity:.75;font-weight:600;margin:0 3px}
 /* parts */
-.gets{background:var(--midnight-2);color:#fff}
+.gets{background:radial-gradient(ellipse 600px 400px at 70% 30%,rgba(90,25,170,.4),transparent 60%),radial-gradient(ellipse 400px 300px at 20% 70%,rgba(30,15,120,.3),transparent 55%),linear-gradient(170deg,#060412,#100828 50%,#020108);color:#fff}
 .gets .lead{color:rgba(255,255,255,.75)}
-.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 26px;margin-top:40px}
-.part .shot{height:270px;overflow:hidden;border-radius:14px;background:#FBF7EF}
-.part .shot img{border:0;border-radius:0;box-shadow:none;height:100%;object-fit:cover;object-position:50% var(--y,30%)}
-.part h3{margin-top:16px}
-.part .pg{font-size:13.5px;color:var(--haldi);margin-top:3px}
-.part p{margin-top:8px;font-size:15.5px;color:rgba(255,255,255,.8)}
+.inside-sigil{right:4%;top:28px}
+.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
+.part{position:relative;padding:20px 20px 20px 62px;border:1px solid rgba(228,176,74,.28);border-radius:var(--radius);background:rgba(20,12,44,.72)}
+.part .ic{position:absolute;left:20px;top:20px;width:28px;height:28px;stroke:var(--haldi)}
+.part .pg{font-size:13.5px;color:var(--haldi);margin-top:2px}
+.part p{margin-top:8px;font-size:15.5px;color:rgba(255,255,255,.82)}
 
 /* who */
-.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,5vw,64px);margin-top:34px}
-.who article{position:relative;padding:24px 0 24px 42px;border-top:1px solid var(--line)}
-.who .ic{position:absolute;left:0;top:23px;width:26px;height:26px}
-.who h3{font-size:20px}
-.who p{margin-top:8px;color:#454760}
-.who small{display:block;margin-top:8px;font-size:13.5px;color:var(--muted)}
-.notfor{margin-top:26px;background:var(--haldi-soft);border-radius:var(--radius);padding:24px clamp(18px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:12px 32px}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.who article{position:relative;padding:14px 16px 14px 50px;background:rgba(255,255,255,.86);border-radius:12px}
+.who .ic{position:absolute;left:15px;top:15px}
+.who h3{font-size:17px}
+.who p{margin-top:4px;font-size:15px;line-height:1.45;color:#454760}
+.notfor{margin-top:12px;background:#FFFDF7;border-radius:12px;padding:16px 18px;font-size:15px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:8px 24px}
 .notfor ul{list-style:none}
-.notfor li{display:flex;gap:10px;margin-bottom:7px}
+.notfor li{display:flex;gap:10px;margin-bottom:4px}
 .notfor .ic{width:20px;height:20px;margin-top:2px}
 
+#who{padding:clamp(40px,5vw,60px) 0}
+
 /* trust */
-.trust{background:#fff}
+.trust{background:linear-gradient(180deg,#FFFFFF,#FBF6EA)}
 .method{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:8px}
 .steps{list-style:none;margin-top:28px;display:grid;gap:20px}
 .steps li{position:relative;padding-left:42px}
 .steps .ic{position:absolute;left:0;top:0;width:26px;height:26px}
 .steps p{color:#454760;margin-top:4px}
-.method .shot img{aspect-ratio:4/5;object-fit:cover;object-position:50% 48%}
+.kundli{background:#FBF7EF;border:1px solid #E3D2A6;border-radius:var(--radius);padding:18px;box-shadow:0 18px 44px rgba(35,37,59,.13)}
+.kundli img{width:100%;height:auto}
+.kundli figcaption{margin-top:12px;font-size:13.5px;color:var(--muted)}
+.kundli button{margin-top:4px;min-height:44px;padding:0;background:none;border:0;color:var(--sindoor);font:600 14.5px var(--body);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .check{margin-top:26px;font-size:16.5px;font-weight:600}
 .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:clamp(40px,6vw,64px);padding-top:30px;border-top:1px solid var(--line)}
 .facts .ic{width:28px;height:28px;margin-bottom:10px;display:block}
@@ -118,7 +142,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .facts p{margin-top:6px;font-size:15px;color:#454760;overflow-wrap:anywhere}
 
 /* order */
-.order{background:var(--midnight);color:#fff}
+.order{background:linear-gradient(to right,rgba(2,1,8,.93) 0%,rgba(2,1,8,.84) 40%,rgba(6,4,18,.5) 100%),url('/static/hero-3.webp') right center/cover no-repeat;background-color:var(--midnight);color:#fff}
 .order .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:clamp(28px,6vw,84px);align-items:start}
 .price{font-family:var(--display);font-weight:800;font-size:clamp(52px,8vw,84px);line-height:1;margin-top:22px;color:var(--haldi)}
 .price+p{color:rgba(255,255,255,.75);margin-top:8px}
@@ -186,7 +210,7 @@ dialog::backdrop{background:rgba(8,6,18,.86)}
 dialog img{max-height:84vh;width:auto;margin:0 auto;border-radius:12px}
 dialog .bar{display:flex;justify-content:space-between;align-items:center;gap:14px;color:#fff;font-size:14px;padding-bottom:8px}
 dialog .bar button{background:#fff;border:0;border-radius:10px;min-height:44px;padding:0 18px;font:600 15px var(--body);color:var(--ink);cursor:pointer}
-.wait{position:fixed;inset:0;background:rgba(8,6,18,.96);z-index:200;display:grid;place-items:center;padding:32px;color:#fff;text-align:center}
+.wait{position:fixed;inset:0;background:rgba(8,6,18,.96);z-index:10001;display:grid;place-items:center;padding:32px;color:#fff;text-align:center}
 .wait p{font-family:var(--display);font-weight:700;font-size:21px;line-height:1.35;max-width:24ch;margin:0 auto}
 .wait small{display:block;margin:12px auto 0;max-width:34ch;color:rgba(255,255,255,.7);font-size:14.5px}
 .wait small a{color:var(--haldi)}
@@ -196,24 +220,35 @@ dialog .bar button{background:#fff;border:0;border-radius:10px;min-height:44px;p
 @media(max-width:860px){
   .hero .wrap,.nine,.method,.order .wrap{grid-template-columns:minmax(0,1fr)}
   .hero .wrap{min-height:0;gap:8px}
-  .brand{margin-left:0}
+  .brand{margin-top:26px}
   .hero .fine{padding-bottom:12px}
   .fan{height:clamp(330px,92vw,560px)}
   .fan button{width:52%}
-  .parts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .parts,.who{grid-template-columns:repeat(2,minmax(0,1fr))}
   .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .nine .pic,.method .pic{max-width:340px;margin:0 auto}
 }
 @media(max-width:600px){
+  .hero{background-image:linear-gradient(rgba(4,2,12,.7) 0%,rgba(4,2,12,.78) 60%,rgba(4,2,12,.45) 100%),url('/static/hero-3.webp');background-position:0 0,72% top}
+  .who{gap:8px;margin-top:18px}
+  .who article{padding:11px 14px 11px 46px}
+  .who .ic{left:13px;top:11px}
+  .who h3{font-size:16.5px;text-wrap:wrap}
+  .notfor{margin-top:8px;padding:14px}
+  .wheel{width:520px;height:520px}
+  .inside-sigil{right:-30px;opacity:.3}
+  .parts{gap:10px;margin-top:24px}
+  .part{padding:14px 16px 14px 54px}
+  .part .ic{left:16px;top:15px;width:26px;height:26px}
+  .part p:last-child{margin-top:5px;font-size:15px}
   .parts,.who,.notfor{grid-template-columns:minmax(0,1fr)}
-  .part .shot{height:300px}
   .cta .btn{width:100%}
   .qs li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 14px}
   .qs .ic{grid-row:1/3}
 }
 @media(max-width:420px){.facts{grid-template-columns:minmax(0,1fr);gap:20px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}.wait i{animation-duration:4s}}
-@media print{.sticky,.wait,dialog{display:none!important}}
+@media print{#axlang,.sticky,.wait,dialog{display:none!important}}
 </style>
 <!-- ============ ANALYTICS — same IDs as every other Axtroshastra page ============ -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-NKRQM1HJ97"></script>
@@ -243,6 +278,7 @@ fbq('track', 'PageView');
 <!-- ============ /ANALYTICS ============ -->
 </head>
 <body>
+<div id="axlang" data-axlang="en"><a class="on" href="/en/career-intelligence-v3" aria-current="page">ENG</a><a href="/hi/career-intelligence-v3" hreflang="hi">हिंदी</a></div>
 <!-- line icons: Lucide, ISC licence -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-trending-up" viewBox="0 0 24 24"><path d="M16 7h6v6" /> <path d="m22 7-8.5 8.5-5-5L2 17" /></symbol>
@@ -270,6 +306,7 @@ fbq('track', 'PageView');
 <symbol id="i-pencil-line" viewBox="0 0 24 24"><path d="M13 21h8" /> <path d="m15 5 4 4" /> <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
 <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M12 18v-6" /> <path d="m9 15 3 3 3-3" /></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4" /> <path d="M3 11v-1a4 4 0 0 1 4-4h14" /> <path d="m7 22-4-4 4-4" /> <path d="M21 13v1a4 4 0 0 1-4 4H3" /></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
 </svg>
 
@@ -282,7 +319,6 @@ fbq('track', 'PageView');
       <p class="deal"><span class="mrp">MRP <s>₹999</s></span> <b>₹499</b></p>
       <div class="cta">
         <a class="btn" href="#order">Get my report for ₹499</a>
-        <button type="button" class="see" data-p="2">See a sample page</button>
       </div>
       <p class="fine">59 pages. One payment, no subscription. Opens on screen after you pay, with a PDF to keep.</p>
     </div>
@@ -296,6 +332,8 @@ fbq('track', 'PageView');
 
 <main>
 <section class="band" id="questions">
+  <div class="art dust" aria-hidden="true"></div>
+  <div class="art wheel tr" aria-hidden="true"></div>
   <div class="wrap nine">
     <div>
       <h2>You get your answers on page 2</h2>
@@ -320,37 +358,36 @@ fbq('track', 'PageView');
 </section>
 
 <section class="band gets" id="inside">
+  <div class="art dust w" aria-hidden="true"></div>
+  <div class="art wheel g bl" aria-hidden="true"></div>
+  <div class="art sigil inside-sigil" aria-hidden="true"></div>
   <div class="wrap">
     <h2>What you get in the 59 pages</h2>
-    <p class="lead">Six parts, one idea per page, sized to read on your phone. These are real pages from the same sample report.</p>
+    <p class="lead">Six parts, one idea per page, sized to read on your phone.</p>
     <div class="parts">
-      <article class="part" style="--y:17%"><button type="button" class="shot" data-p="11" aria-label="Enlarge page 11"><img src="/static/ci-v3-page-11.webp" loading="lazy" alt="Sample page 11: strengths ranked from 79 down to 64"></button>
-        <h3>How you work</h3><p class="pg">Pages 6 to 15</p><p>Six strengths scored out of 100, how you lead and how you decide. Useful words for an interview, a review or a CV.</p></article>
-      <article class="part" style="--y:45%"><button type="button" class="shot" data-p="21" aria-label="Enlarge page 21"><img src="/static/ci-v3-page-21.webp" loading="lazy" alt="Sample page 21: potential blind spots at work"></button>
-        <h3>What keeps repeating</h3><p class="pg">Pages 16 to 23</p><p>What drives you, the patterns that return from job to job, and the blind spots. It doesn't only flatter you.</p></article>
-      <article class="part" style="--y:24%"><button type="button" class="shot" data-p="35" aria-label="Enlarge page 35"><img src="/static/ci-v3-page-35.webp" loading="lazy" alt="Sample page 35: the kind of role where this person thrives"></button>
-        <h3>Your next three years</h3><p class="pg">Pages 24 to 36</p><p>A read on each of the next three years, and the roles where you are most likely to do well.</p></article>
-      <article class="part" style="--y:26%"><button type="button" class="shot" data-p="39" aria-label="Enlarge page 39"><img src="/static/ci-v3-page-39.webp" loading="lazy" alt="Sample page 39: a job and a business compared on four measures"></button>
-        <h3>Money and recognition</h3><p class="pg">Pages 37 to 43</p><p>A job and a business compared side by side, when to expand and when to hold. It never predicts a figure.</p></article>
-      <article class="part" style="--y:27%"><button type="button" class="shot" data-p="52" aria-label="Enlarge page 52"><img src="/static/ci-v3-page-52.webp" loading="lazy" alt="Sample page 52: a plan for 30 days, 90 days and 12 months"></button>
-        <h3>A plan you can act on</h3><p class="pg">Pages 44 to 53</p><p>Your top priorities, what to stop, start and continue, and steps for the next 30 days, 90 days and 12 months.</p></article>
-      <article class="part" style="--y:34%"><button type="button" class="shot" data-p="54" aria-label="Enlarge page 54"><img src="/static/ci-v3-page-54.webp" loading="lazy" alt="Sample page 54: the birth chart the report is based on"></button>
-        <h3>The chart behind it</h3><p class="pg">Pages 54 to 58</p><p>Your birth chart, the planets and houses used for career, and the method. So you can check our work.</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-award"/></svg><h3>How you work</h3><p class="pg">Pages 6 to 15</p><p>Six strengths scored out of 100, how you lead and how you decide. Useful words for an interview, a review or a CV.</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg><h3>What keeps repeating</h3><p class="pg">Pages 16 to 23</p><p>What drives you, the patterns that return from job to job, and the blind spots. It doesn't only flatter you.</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-calendar-range"/></svg><h3>Your next three years</h3><p class="pg">Pages 24 to 36</p><p>A read on each of the next three years, and the roles where you are most likely to do well.</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-indian-rupee"/></svg><h3>Money and recognition</h3><p class="pg">Pages 37 to 43</p><p>A job and a business compared side by side, when to expand and when to hold. It never predicts a figure.</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-list-checks"/></svg><h3>A plan you can act on</h3><p class="pg">Pages 44 to 53</p><p>Your top priorities, what to stop, start and continue, and steps for the next 30 days, 90 days and 12 months.</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-orbit"/></svg><h3>The chart behind it</h3><p class="pg">Pages 54 to 58</p><p>Your birth chart, the planets and houses used for career, and the method. So you can check our work.</p></article>
     </div>
   </div>
 </section>
 
 <section class="band" id="who">
+  <div class="art dust" aria-hidden="true"></div>
+  <div class="art wheel br" aria-hidden="true"></div>
   <div class="wrap">
     <h2>Who it is useful for, and why</h2>
     <p class="lead">For anyone with a job, a practice or a business, at any stage. It helps most when there is a decision in front of you.</p>
     <div class="who">
-      <article><svg class="ic" aria-hidden="true"><use href="#i-mail-open"/></svg><h3>You have an offer, or want one</h3><p>You see whether your chart favours staying, preparing or moving, and the period when a move is better supported.</p><small>Start with pages 2, 3 and 40</small></article>
-      <article><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><h3>You work hard and others get promoted</h3><p>You see how your next promotion is likely to come, the strengths to lean on, and the blind spots that may be holding you back.</p><small>Start with pages 2, 11 and 21</small></article>
-      <article><svg class="ic" aria-hidden="true"><use href="#i-store"/></svg><h3>You keep thinking about your own business</h3><p>You get a score out of 10 for how far you lean towards working for yourself, and what each route asks of you.</p><small>Start with pages 32, 38 and 39</small></article>
-      <article><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><h3>You have started leading people</h3><p>You see how you lead and decide, how readily you hand work over, and which roles suit you.</p><small>Start with pages 12 to 14 and 33</small></article>
-      <article><svg class="ic" aria-hidden="true"><use href="#i-hourglass"/></svg><h3>You are good at your job and bored of it</h3><p>You see what actually motivates you, and whether this is a phase for changing direction or for going deeper.</p><small>Start with pages 19, 34 and 35</small></article>
-      <article><svg class="ic" aria-hidden="true"><use href="#i-signpost"/></svg><h3>You are early on and picking a direction</h3><p>You see your strongest traits and the kind of work that suits them. Much of the report is written for people with years of work behind them, and the long-term pages look at ages 40 to 60, so parts won't fit you yet.</p><small>Start with pages 10, 11 and 35</small></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-mail-open"/></svg><h3>You have an offer, or want one</h3><p>Whether your chart favours staying, preparing or moving, and when a move is better supported.</p></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><h3>You work hard and others get promoted</h3><p>How your next promotion is likely to come, the strengths to lean on, and the blind spots that may hold you back.</p></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-store"/></svg><h3>You keep thinking about your own business</h3><p>A score out of 10 for how far you lean towards working for yourself, and what each route asks of you.</p></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><h3>You have started leading people</h3><p>How you lead and decide, how readily you hand work over, and which roles suit you.</p></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-hourglass"/></svg><h3>You are good at your job and bored of it</h3><p>What actually motivates you, and whether this is a phase to change direction or go deeper.</p></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-signpost"/></svg><h3>You are early on and picking a direction</h3><p>Your strongest traits and the work that suits them. Much of it is written for people with years of work behind them, so parts won't fit you yet.</p></article>
     </div>
     <div class="notfor">
       <h3>Please don't buy it if</h3>
@@ -364,6 +401,8 @@ fbq('track', 'PageView');
 </section>
 
 <section class="band trust" id="trust">
+  <div class="art dust" aria-hidden="true"></div>
+  <div class="art wheel tl" aria-hidden="true"></div>
   <div class="wrap">
     <div class="method">
       <div>
@@ -376,7 +415,11 @@ fbq('track', 'PageView');
         <p class="check">Page 54 prints your chart. Compare it with any Lahiri kundli you already have, or show it to an astrologer you trust.</p>
       </div>
       <div class="pic">
-        <button type="button" class="shot" data-p="54" aria-label="Enlarge page 54"><img src="/static/ci-v3-page-54.webp" loading="lazy" width="688" height="1328" alt="Page 54 of the sample report: the birth chart, computed with the Swiss Ephemeris and Lahiri ayanamsa"></button>
+        <figure class="kundli">
+          <img src="/static/ci-v3-kundli.svg" loading="lazy" width="300" height="300" alt="Sample North Indian kundli: Taurus rising, with the Sun and Rahu in the first house, Mars and Saturn in Libra, and the Moon and Jupiter in Sagittarius">
+          <figcaption>The sample person's kundli, in the North Indian style. Page 54 of the report prints the same positions in the South Indian style.</figcaption>
+          <button type="button" data-p="54">See page 54</button>
+        </figure>
       </div>
     </div>
     <div class="facts">
@@ -389,6 +432,7 @@ fbq('track', 'PageView');
 </section>
 
 <section class="band order" id="order">
+  <div class="art dust w" aria-hidden="true"></div>
   <div class="wrap">
     <div>
       <h2>Get your Career Intelligence Report</h2>
@@ -463,6 +507,8 @@ fbq('track', 'PageView');
 </section>
 
 <section class="band" id="faq">
+  <div class="art dust" aria-hidden="true"></div>
+  <div class="art wheel tr" aria-hidden="true"></div>
   <div class="wrap">
     <div class="faq">
       <h2>Questions people ask before buying</h2>
@@ -473,7 +519,7 @@ fbq('track', 'PageView');
       <details><summary>Will an astrologer call me?</summary><p>No. There are no sales calls and we don't pass your number to astrologers. You may get WhatsApp messages about this report, including a reminder if you leave the order unfinished.</p></details>
       <details><summary>Is this written by a computer?</summary><p>Yes. Software calculates the chart and applies the rules, and AI may help with the wording. No astrologer writes it by hand, which is why it costs ₹499 and gives the same scores each time.</p></details>
       <details><summary>Can I get a refund?</summary><p>Once your report has been generated and delivered, the order can't be cancelled, so please look at the sample pages first. If money leaves your account and no report arrives, write to us and we will resolve it. The full <a href="/terms">terms are here</a>.</p></details>
-      <details><summary>Which language is it in?</summary><p>This page sells the English report. A Hindi version is available on our <a href="/hi/career-intelligence">Hindi page</a>.</p></details>
+      <details><summary>Which language is it in?</summary><p>This page sells the English report. For the Hindi report, order from our <a href="/hi/career-intelligence-v3">Hindi page</a>.</p></details>
     </div>
   </div>
 </section>
@@ -794,6 +840,35 @@ async function awaitReport(){
   function set(){ bar.hidden = !past || at; }
   new IntersectionObserver(function(x){ past = !x[0].isIntersecting; set(); }).observe(document.querySelector('.hero'));
   new IntersectionObserver(function(x){ at = x[0].isIntersecting; set(); }).observe($('order'));
+})();
+
+/* Keep the typed birth details across the English <-> Hindi switch (same rules as pages/career-intelligence.html):
+   the name and any report already made are NOT carried, they belong to the other language. */
+(function(){
+  var KEY = 'axtro_ci_v3_state', IDS = ['f-dd','f-mm','f-yy','f-hh','f-mm2','f-ap','f-approx','f-place','f-whatsapp'];
+  function fire(el){ el.dispatchEvent(new Event('change', {bubbles:true})); }
+  try{
+    var sw = sessionStorage.getItem('axtro_switch'), raw = sessionStorage.getItem(KEY);
+    sessionStorage.removeItem('axtro_switch'); sessionStorage.removeItem(KEY);
+    if(sw === '1' && raw){
+      var st = JSON.parse(raw);
+      window._formStarted = !!st.formStarted;   // a form already started must not fire form_start again
+      IDS.forEach(function(id){ if(st[id]){ $(id).value = st[id]; fire($(id)); } });
+      $('unknownTime').checked = !!st.unknownTime; fire($('unknownTime'));
+      if(st.city) window.__axApplyCity(st.city);
+    }
+  }catch(e){}
+  var cap = $('axlang'), t;
+  cap.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){
+    try{
+      var st = {unknownTime:$('unknownTime').checked, formStarted:!!window._formStarted};
+      IDS.forEach(function(id){ st[id] = $(id).value; });
+      if(window.__axCity && window.__axCity.label === st['f-place']) st.city = window.__axCity;
+      sessionStorage.setItem(KEY, JSON.stringify(st)); sessionStorage.setItem('axtro_switch', '1');
+    }catch(e){}
+  }); });
+  /* fade the switch while scrolling so it does not sit on the text */
+  window.addEventListener('scroll', function(){ cap.style.opacity = '.2'; clearTimeout(t); t = setTimeout(function(){ cap.style.opacity = ''; }, 600); }, {passive:true});
 })();
 </script>
 </body>

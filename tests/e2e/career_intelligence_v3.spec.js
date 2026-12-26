@@ -270,7 +270,7 @@ test('a failed save says so and does not open payment', async ({ page }) => {
 
 test('sample pages open full size and close', async ({ page }) => {
   await setup(page);
-  await page.click('.see');
+  await page.click('.nine .shot');
   await expect(page.locator('#viewer')).toBeVisible();
   await expect(page.locator('#viewerCap')).toHaveText('Sample report, page 2 of 59');
   await page.click('#viewerX');
@@ -303,4 +303,27 @@ test('form started: sent to Meta, X and our server on the first tap in the form,
   await page.fill('#f-name', 'Asha'); await page.fill('#f-dd', '1');
   await expect.poll(() => saved.filter((e) => e[0] === 'form_start')).toEqual([['form_start', 200]]);
   expect(await sent()).toEqual({ meta: [['trackCustom', 'FormStart']], x: ['tw-rgvp6-rix15'] });
+});
+
+test('language switch carries the birth details, not the name', async ({ page }) => {
+  await setup(page);
+  await fill(page, '9811437748');
+  await page.click('#axlang a[hreflang="hi"]');
+  await page.waitForURL('**/hi/career-intelligence-v3');
+  await expect(page.locator('#f-dd')).toHaveValue('18');
+  await expect(page.locator('#f-mm')).toHaveValue('05');
+  await expect(page.locator('#f-tob')).toHaveValue('07:45');
+  await expect(page.locator('#f-place')).toHaveValue(/Jaipur/);
+  await expect(page.locator('#f-whatsapp')).toHaveValue('9811437748');
+  await expect(page.locator('#f-name')).toHaveValue('');
+});
+
+test('Hindi page: form goes straight to payment and orders the Hindi report', async ({ page }) => {
+  const seen = await setup(page, { pay: false });
+  await page.goto('/hi/career-intelligence-v3');
+  await fill(page, '9811437749');
+  await submit(page);
+  await expect(page.locator('#resumeH')).toHaveText('पेमेंट पूरा नहीं हुआ');
+  expect(seen.kundli[0]).toMatchObject({ product: 'career_intelligence', variant: '/hi/career-intelligence-v3' });
+  expect(seen.orders).toHaveLength(1);
 });

@@ -4394,6 +4394,12 @@ def career_intelligence_v3_en():
     return _serve_page_with_nav(os.path.join(PAGES_DIR, "career-intelligence-v3.html"))
 
 
+@app.get("/hi/career-intelligence-v3", include_in_schema=False)
+def career_intelligence_v3_hi():
+    """Hindi twin of /en/career-intelligence-v3. Orders from here get the Hindi report (variant starts with /hi/)."""
+    return _serve_page_with_nav(os.path.join(PAGES_DIR, "career-intelligence-v3.hi.html"), lang="hi")
+
+
 @app.get("/career-intelligence-v2", include_in_schema=False)
 def career_intelligence_v2_redirect(request: Request):
     """Bare /career-intelligence-v2 → /en/career-intelligence-v2 (301)."""
