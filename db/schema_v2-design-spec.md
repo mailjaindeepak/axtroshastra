@@ -285,4 +285,6 @@ These are what the monthly `db_audit.py` checks — the design is only "correct"
 - `payments.status`: `created`, `captured`, `failed`, `refunded`
 - `payments.method`: `upi`, `card`, `netbanking`, `wallet`, `free_pass`
 - `refunds.status`: `pending`, `processed`, `failed`
-- `events.event_name`: `page_view`, `form_start`, `generate_lead`, `begin_checkout`, `purchase`, `payment_failed`, `identify`
+- `events.event_name`: `page_view`, `form_start`, `generate_lead`, `begin_checkout`, `purchase`, `payment_failed`, `identify`,
+  `scroll`, `button_click` (these two keep the depth / button name in `data_json.label`; an existing database gets them from
+  `events_v2.allow_engagement_events` at start-up)

@@ -87,3 +87,28 @@ def test_event_with_bad_report_id_rejected_by_fk(conn):
     with pytest.raises(pymysql.err.IntegrityError):
         events_v2.record_event(conn, visitor_id="vis_7", visit_id="vst_7",
                                event_name="generate_lead", report_id="rep_nope")
+
+
+def test_scroll_and_button_click_keep_their_label(conn):
+    for name, label in (("scroll", "50"), ("button_click", "pay_999")):
+        eid = events_v2.record_event(conn, visitor_id="vis_eng", visit_id="vst_eng", event_name=name, label=label,
+                                     page_url="/en/life-blueprint-v2")
+        with conn.cursor() as c:
+            c.execute("SELECT event_name, JSON_UNQUOTE(JSON_EXTRACT(data_json, '$.label')) FROM events WHERE id=%s", (eid,))
+            assert c.fetchone() == (name, label)
+
+
+def test_engagement_events_are_added_to_an_old_events_table(conn):
+    """The live table predates scroll/button_click: the start-up change must add them once and keep old rows."""
+    with conn.cursor() as c:
+        c.execute("DELETE FROM events")
+        c.execute("ALTER TABLE events MODIFY event_name ENUM('page_view','form_start','generate_lead','begin_checkout',"
+                  "'purchase','payment_failed','identify') NOT NULL")
+    old = events_v2.record_event(conn, visitor_id="vis_old", event_name="identify")
+    conn.commit()
+    assert events_v2.allow_engagement_events(conn) is True
+    assert events_v2.allow_engagement_events(conn) is False
+    assert events_v2.record_event(conn, visitor_id="vis_old", event_name="scroll", label="25")
+    with conn.cursor() as c:
+        c.execute("SELECT event_name FROM events WHERE id=%s", (old,))
+        assert c.fetchone()[0] == "identify"
