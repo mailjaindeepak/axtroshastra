@@ -3,7 +3,7 @@
 const { test, expect } = require('./fixtures');
 const URL_ = '/en/career-intelligence-v3';
 
-async function setup(page, { pay = true } = {}) {
+async function setup(page, { pay = true, query = '' } = {}) {
   const seen = { kundli: [], orders: [], verified: 0, events: [] };
   await page.exposeFunction('__log', (e) => { seen.events.push(e); });
   page.on('request', (r) => { if (r.url().endsWith('/api/kundli')) seen.kundli.push(JSON.parse(r.postData())); });
@@ -20,7 +20,7 @@ async function setup(page, { pay = true } = {}) {
     return r.fulfill({ json: { ok: true } });
   });
   await page.addInitScript((pay) => {
-    window.fbq = (kind, name) => window.__log('fbq ' + name);
+    window.fbq = (kind, name, data, opt) => { window.__log('fbq ' + name); if (name === 'Purchase') window.__log('buy ' + JSON.stringify([data, opt])); };
     window.dataLayer = [];
     window.dataLayer.push = function (a) { if (a && a[0] === 'event') window.__log('gtag ' + a[1]); return Array.prototype.push.apply(this, arguments); };
     window.Razorpay = function (o) {
@@ -32,7 +32,7 @@ async function setup(page, { pay = true } = {}) {
       };
     };
   }, pay);
-  await page.goto(URL_);
+  await page.goto(URL_ + query);
   return seen;
 }
 async function fill(page, phone, { time = true } = {}) {
@@ -54,6 +54,7 @@ test('form goes straight to payment, then to the paid report', async ({ page }, 
   expect(seen.verified).toBe(1);
   for (const e of ['fbq Lead', 'fbq InitiateCheckout', 'fbq Purchase', 'gtag form_start', 'gtag generate_lead', 'gtag begin_checkout', 'gtag purchase'])
     expect(seen.events.filter((x) => x === e), e).toHaveLength(1);
+  expect(seen.events).toContain('buy ' + JSON.stringify([{ value: 499, currency: 'INR' }, { eventID: seen.orders[0].report_id }]));
   expect(seen.kundli[0]).toMatchObject({ product: 'career_intelligence', variant: URL_, tob: '07:45', time_quality: 'T0' });
   expect(seen.kundli[0].lat).toBeTruthy();
   expect(seen.orders[0].phone).toMatch(/^\+9198114377?4/);
@@ -93,6 +94,14 @@ test('missing or impossible answers are shown inline and never sent', async ({ p
   await submit(page);
   await expect(page.locator('#f-dob-hint')).toContainText("doesn't exist");
   await page.fill('#f-dd', '18');
+  // an impossible minute is refused, never changed to 59
+  await page.uncheck('#unknownTime');
+  await page.selectOption('#f-hh', '7'); await page.selectOption('#f-ap', 'AM'); await page.fill('#f-mm2', '75');
+  await submit(page);
+  expect(await page.inputValue('#f-mm2')).toBe('75');
+  expect(await page.$eval('#f-mm2', (e) => e.matches(':invalid') && e === document.activeElement)).toBe(true);
+  expect(await page.inputValue('#f-tob')).toBe('');
+  await page.fill('#f-mm2', '45');
   await page.fill('#f-whatsapp', '12345');
   await submit(page);
   await expect(page.locator('#f-wa-hint')).toContainText('valid 10-digit');
@@ -122,6 +131,39 @@ test('an order request that hangs gives the page back', async ({ page }, info) =
   await page.clock.fastForward(21_000);
   await expect(page.locator('#resume')).toContainText("Payment didn't open");
   await expect(page.locator('#wait')).toBeHidden();
+});
+
+test('win-back link: shows continue to payment, and orders the saved report without a phone', async ({ page }, info) => {
+  const seen = await setup(page, { pay: false });
+  await fill(page, info.project.name === 'mobile' ? '9811437760' : '9811437761');
+  await submit(page);
+  await expect(page.locator('#resume')).toBeVisible();
+  const rid = seen.orders[0].report_id;
+  await page.evaluate(() => { sessionStorage.clear(); localStorage.clear(); });
+  await page.goto(URL_ + '?rid=' + rid);
+  await expect(page.locator('#resumeH')).toHaveText('Variant, your report is ready to unlock');
+  await expect(page.locator('#kundliForm')).toBeHidden();
+  await page.click('#resumeBtn');
+  await expect.poll(() => seen.orders.length).toBe(2);
+  expect(seen.orders[1]).toMatchObject({ report_id: rid, phone: null });
+});
+
+test('back from the paid report: no stuck "building" screen, and the report opens again', async ({ page }, info) => {
+  await setup(page);
+  let opened = 0;
+  await page.route('**/report/*', (r) => r.request().isNavigationRequest() ? (opened++, r.fulfill({ status: 204 })) : r.fallback());   // stay on the page
+  await fill(page, info.project.name === 'mobile' ? '9811437762' : '9811437763');
+  await submit(page);
+  await expect.poll(() => opened, { timeout: 20_000 }).toBe(1);
+  await expect(page.locator('#wait')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expect(page.locator('#wait')).toBeHidden();
+  await expect(page.locator('#resumeH')).toHaveText('Your report is ready');
+  await page.click('#resumeBtn');
+  await expect.poll(() => opened).toBe(2);
+  await page.click('#resumeAlt');
+  await expect(page.locator('#kundliForm')).toBeVisible();
+  await expect(page.locator('#resumeBtn')).toContainText('Continue to payment');
 });
 
 test('a save that hangs gives the form back', async ({ page }) => {
@@ -171,8 +213,9 @@ for (const rough of [true, false]) {
 
 for (const [what, reply] of [['a free pass', { free: true }], ['an already paid report', { already_paid: true }]]) {
   test(`${what} opens the report without Razorpay`, async ({ page }, info) => {
-    const seen = await setup(page);
+    const seen = await setup(page, { query: reply.free ? '?pass=PASS123' : '' });
     await page.route('**/api/order', async (r) => {
+      expect(JSON.parse(r.request().postData()).pass).toBe(reply.free ? 'PASS123' : null);
       await page.request.post('/api/_demo_pay/' + JSON.parse(r.request().postData()).report_id);
       return r.fulfill({ json: reply });
     });

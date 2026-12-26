@@ -25,8 +25,19 @@ Kept fixed-text report pages out of the samples; blocked a blank birth time; sta
 | 5 | Income question pointed to pages that do not discuss income | Now "Answered on page 2" |
 | 6 | E2E ignored the Razorpay options and the save time limit | Both asserted |
 
+## Round 3 (new independent reviewer): 7 new, round 2 fixes confirmed
+| # | Finding | Result |
+|---|---|---|
+| 1 | Back from the paid report could restore the page under "Building your report" for good | Shows "Your report is ready" with a button to open it |
+| 2 | Minute 75 was silently changed to 59 | Refused; the visitor corrects it |
+| 3, 4 | Two "who it is for" lines and page references did not match the report | Corrected |
+| 5-7 | E2E missed a broken win-back screen, a pass never sent, and a wrong purchase amount | All asserted |
+
 ## Existing problem in the paid report (owner to decide, not part of this change)
 English report pages 8, 13, 25, 26, 37, 42, 43 and 53 carry fixed sample text (CLAUDE.md 22), some of it contradicting
 the buyer's own answers on pages 2 and 3. `career_intelligence_assets.py`, `career_intelligence_report.py`.
 Round 2 also found: on page 2, answers 2 and 9 contradict each other in 100 of 300 random charts ("Not right time to
 switch" and "your chart says move"), and the "best window in the next three years" can start in the past.
+Round 3 also found: the best window can fall outside the three years shown (41 of 300 charts; page 3 can say
+"Jul 2029 - Dec 2031 in 2028"); page 2's job/business answer can contradict page 32's score (44 of 400); page 15 always
+says "deliberate-evidence", even for a risk taker.
