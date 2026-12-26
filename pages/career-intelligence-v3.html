@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script>window.__axlang="en";</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Career Intelligence Report: Stay, Switch or Build | Axtroshastra</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%275%27 fill=%27%230D0A1A%27/%3E%3Cpath d=%27M12 3 L14.2 9.8 L21 12 L14.2 14.2 L12 21 L9.8 14.2 L3 12 L9.8 9.8 Z%27 fill=%27%23E4B04A%27/%3E%3C/svg%3E">
+<!-- Test variant of /en/career-intelligence (docs/career-intelligence-v3-page-spec.md): never ranked, never in the sitemap. -->
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://www.axtroshastra.com/en/career-intelligence-v3">
+<meta property="og:title" content="Career Intelligence Report: nine career questions, answered from your birth chart">
+<meta property="og:description" content="Stay or switch, job or business, and when to move. A 59-page career report worked out from your birth details. See real pages before you pay.">
+<meta property="og:image" content="https://www.axtroshastra.com/static/og.png">
+<meta property="og:url" content="https://www.axtroshastra.com/en/career-intelligence-v3">
+<meta property="og:type" content="website">
+<meta name="description" content="Stay or switch, job or business, and when to move. A 59-page career report worked out from your birth details. See real pages before you pay.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#23253B;--midnight:#0D0A1A;--midnight-2:#1A1232;--paper:#FAF6ED;--card:#FFFFFF;
+  --sindoor:#C93B2E;--sindoor-dark:#A82F24;--haldi:#E4B04A;--haldi-soft:#F6E7C6;
+  --muted:#5F6177;--line:#E7E0D2;--radius:14px;
+  --display:'Bricolage Grotesque','Segoe UI',sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{font-family:var(--body);background:var(--paper);color:var(--ink);line-height:1.55;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:clip}
+img,svg{display:block;max-width:100%}
+a{color:var(--sindoor)}
+h1,h2,h3{font-family:var(--display);line-height:1.12;text-wrap:balance}
+h2{font-size:clamp(27px,4.4vw,42px);font-weight:800;max-width:22ch}
+h3{font-size:19px;font-weight:700;line-height:1.25}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.band{padding:clamp(52px,8vw,92px) 0}
+.lead{margin-top:14px;font-size:17px;color:var(--muted);max-width:60ch}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--sindoor);color:#fff;font-family:var(--display);font-weight:800;font-size:17px;padding:16px 22px;cursor:pointer;text-align:center;text-decoration:none;box-shadow:0 6px 0 var(--sindoor-dark);transition:transform .08s ease}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 var(--sindoor-dark)}
+.btn:disabled{opacity:.7;cursor:default}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--haldi);outline-offset:3px}
+[hidden]{display:none!important}
+
+/* hero */
+.hero{background:var(--midnight);color:#fff;overflow:hidden;position:relative}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:40px;align-items:center;min-height:min(720px,92vh);padding-top:32px;padding-bottom:0}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;margin-bottom:clamp(24px,5vw,56px)}
+.brand svg{width:26px;height:26px}
+.hero h1{font-size:clamp(34px,5.4vw,58px);font-weight:800;line-height:1.04;letter-spacing:-.015em}
+.hero .sub{margin-top:18px;font-size:clamp(16px,1.6vw,19px);color:rgba(255,255,255,.82);max-width:46ch}
+.cta{display:flex;flex-wrap:wrap;gap:16px 22px;align-items:center;margin-top:28px}
+.cta .btn{width:auto;padding-inline:28px}
+.cta .see{color:#fff;font-weight:600;text-underline-offset:5px;text-decoration-color:var(--haldi);background:none;border:0;font:600 16px var(--body);text-decoration-line:underline;cursor:pointer;min-height:44px}
+.hero .fine{margin-top:20px;font-size:14px;color:rgba(255,255,255,.66);padding-bottom:40px}
+.fan{position:relative;align-self:end;height:clamp(420px,46vw,610px)}
+.fan button{position:absolute;border:0;padding:0;background:none;cursor:zoom-in;width:min(56%,300px);border-radius:12px;box-shadow:0 26px 60px rgba(0,0,0,.55)}
+.fan img{border-radius:12px;width:100%;height:auto}
+.fan button:nth-child(1){left:0;top:17%;transform:rotate(-7deg)}
+.fan button:nth-child(2){right:0;top:15%;transform:rotate(6deg)}
+.fan button:nth-child(3){left:50%;top:5%;transform:translateX(-50%);z-index:2}
+
+/* nine questions */
+.nine{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.qs{list-style:none;margin-top:28px;border-top:1px solid var(--line)}
+.qs li{display:flex;justify-content:space-between;gap:18px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.qs b{font-family:var(--display);font-weight:700;font-size:17.5px;line-height:1.3}
+.qs span{flex:none;font-size:13.5px;color:var(--muted)}
+.shot{border:0;padding:0;background:none;cursor:zoom-in;display:block;width:100%}
+.shot img{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);box-shadow:0 18px 44px rgba(35,37,59,.13)}
+.cap{margin-top:12px;font-size:13.5px;color:var(--muted)}
+
+/* parts */
+.gets{background:var(--midnight-2);color:#fff}
+.gets .lead{color:rgba(255,255,255,.75)}
+.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 26px;margin-top:40px}
+.part .shot{height:270px;overflow:hidden;border-radius:14px;background:#FBF7EF}
+.part .shot img{border:0;border-radius:0;box-shadow:none;height:100%;object-fit:cover;object-position:50% var(--y,30%)}
+.part h3{margin-top:16px}
+.part .pg{font-size:13.5px;color:var(--haldi);margin-top:3px}
+.part p{margin-top:8px;font-size:15.5px;color:rgba(255,255,255,.8)}
+
+/* who */
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,5vw,64px);margin-top:34px}
+.who article{padding:24px 0;border-top:1px solid var(--line)}
+.who h3{font-size:20px}
+.who p{margin-top:8px;color:#454760}
+.who small{display:block;margin-top:8px;font-size:13.5px;color:var(--muted)}
+.notfor{margin-top:26px;background:var(--haldi-soft);border-radius:var(--radius);padding:24px clamp(18px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:12px 32px}
+.notfor ul{padding-left:18px}
+.notfor li{margin-bottom:7px}
+
+/* trust */
+.trust{background:#fff}
+.method{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:8px}
+.steps{list-style:none;margin-top:28px;display:grid;gap:20px}
+.steps li{padding-left:22px;border-left:3px solid var(--haldi)}
+.steps p{color:#454760;margin-top:4px}
+.method .shot img{aspect-ratio:4/5;object-fit:cover;object-position:50% 48%}
+.check{margin-top:26px;font-size:16.5px;font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:clamp(40px,6vw,64px);padding-top:30px;border-top:1px solid var(--line)}
+.facts h3{font-size:17px}
+.facts p{margin-top:6px;font-size:15px;color:#454760;overflow-wrap:anywhere}
+
+/* order */
+.order{background:var(--midnight);color:#fff}
+.order .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:clamp(28px,6vw,84px);align-items:start}
+.price{font-family:var(--display);font-weight:800;font-size:clamp(52px,8vw,84px);line-height:1;margin-top:22px;color:var(--haldi)}
+.price+p{color:rgba(255,255,255,.75);margin-top:8px}
+.next{margin-top:30px;padding-left:20px;display:grid;gap:12px;color:rgba(255,255,255,.88);max-width:46ch}
+.next li::marker{color:var(--haldi);font-weight:700}
+/* form card */
+.form-card{background:var(--card);color:var(--ink);border-radius:var(--radius);padding:22px 20px 20px;margin-top:28px;box-shadow:0 18px 50px rgba(13,10,26,.6),0 0 80px rgba(138,92,246,.1)}
+.form-card .fc-title{font-family:var(--display);font-weight:700;font-size:15px;color:var(--muted);margin-bottom:14px}
+.field{margin-bottom:14px;position:relative}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.field input,.field select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:13px 12px;font-size:16px;background:#fff;color:var(--ink);font-family:var(--body)}
+.field input::placeholder,.wa-wrap input::placeholder{color:#bbb}
+.field select:invalid,.field select.placeholder{color:#bbb}
+.field-hint{font-size:12.5px;color:#C93B2E;margin-top:5px;min-height:1px;text-align:left}
+.field-sub{font-size:12px;color:#8a8d9c;margin-top:5px;line-height:1.4}
+.place-wrap{position:relative}
+.city-suggest{position:absolute;left:0;right:0;top:100%;z-index:60;background:#fff;border:1px solid #E7E0D2;border-top:0;border-radius:0 0 10px 10px;max-height:250px;overflow:auto;display:none;box-shadow:0 10px 24px rgba(0,0,0,.10)}
+.city-suggest.open{display:block}
+.city-suggest .ci{padding:10px 13px;cursor:pointer;font-size:14.5px;border-bottom:1px solid #F1EADB;text-align:left}
+.city-suggest .ci:last-child{border-bottom:0}
+.city-suggest .ci.active,.city-suggest .ci:hover{background:#F6E7C6}
+.city-suggest .ci small{color:#8F92AB;margin-left:4px}
+.dob-row{display:flex;gap:8px}
+.dob-row select{padding:13px 8px}
+.dob-row select:nth-child(1){flex:0 0 26%}
+.dob-row select:nth-child(2){flex:1}
+.dob-row select:nth-child(3){flex:0 0 32%}
+.dob-row input{padding:13px 8px;text-align:center}
+#tobField .dob-row select{flex:1 1 0;min-width:0}
+#tobField .dob-row #f-mm2{flex:1 1 0;min-width:0}
+#f-dd{flex:0 0 3.4em}
+#f-mm{flex:1 1 auto;min-width:0}
+#f-yy{flex:0 0 5.2em}
+.wa-wrap{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.wa-wrap span{padding-left:12px;color:var(--ink);font-weight:600;font-size:15px}
+.wa-wrap input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:13px 12px;font-size:16px;color:var(--ink);font-family:var(--body)}
+
+.form-card{margin-top:0;padding:26px 22px 22px}
+.form-card .fc-h{font-family:var(--display);font-weight:800;font-size:22px;margin-bottom:16px}
+.tob-toggle{display:flex;align-items:center;gap:10px;background:var(--haldi-soft);border-radius:10px;padding:12px;margin:4px 0 16px;font-size:14.5px;cursor:pointer}
+.tob-toggle input{width:20px;height:20px;accent-color:var(--sindoor);flex:none}
+.field-hint:empty{display:none}
+.field-sub{font-size:13px;color:var(--muted)}
+.btn-note{margin-top:16px;font-size:13.5px;color:var(--muted);text-align:center}
+.resume{background:var(--card);color:var(--ink);border-radius:var(--radius);padding:24px 22px;margin-bottom:18px}
+.resume p{margin:8px 0 18px;color:#454760}
+.resume .alt{display:block;margin:16px auto 0;min-height:44px;background:none;border:0;color:var(--sindoor);font:600 15px var(--body);text-decoration:underline;cursor:pointer}
+
+/* faq */
+.faq{max-width:800px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;list-style:none;font-family:var(--display);font-weight:700;font-size:18px;padding:18px 34px 18px 0;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:4px;top:12px;font-size:26px;font-weight:500;color:var(--sindoor)}
+.faq details[open] summary::after{content:"\2212"}
+.faq details p{padding:0 0 20px;color:#454760;max-width:66ch}
+
+footer{background:var(--midnight);color:rgba(255,255,255,.7);text-align:center;font-size:13.5px;padding:40px 20px 110px}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(250,246,237,.96);border-top:1px solid var(--line)}
+.sticky .btn{max-width:420px;margin:0 auto;padding-block:14px}
+
+dialog{margin:auto;border:0;padding:0;background:none;max-width:min(94vw,470px)}
+dialog::backdrop{background:rgba(8,6,18,.86)}
+dialog img{max-height:84vh;width:auto;margin:0 auto;border-radius:12px}
+dialog .bar{display:flex;justify-content:space-between;align-items:center;gap:14px;color:#fff;font-size:14px;padding-bottom:8px}
+dialog .bar button{background:#fff;border:0;border-radius:10px;min-height:44px;padding:0 18px;font:600 15px var(--body);color:var(--ink);cursor:pointer}
+.wait{position:fixed;inset:0;background:rgba(8,6,18,.96);z-index:200;display:grid;place-items:center;padding:32px;color:#fff;text-align:center}
+.wait p{font-family:var(--display);font-weight:700;font-size:21px;line-height:1.35;max-width:24ch;margin:0 auto}
+.wait small{display:block;margin:12px auto 0;max-width:34ch;color:rgba(255,255,255,.7);font-size:14.5px}
+.wait small a{color:var(--haldi)}
+.wait i{display:block;width:42px;height:42px;margin:0 auto 22px;border-radius:50%;border:4px solid rgba(255,255,255,.18);border-top-color:var(--haldi);animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+
+@media(max-width:860px){
+  .hero .wrap,.nine,.method,.order .wrap{grid-template-columns:minmax(0,1fr)}
+  .hero .wrap{min-height:0;gap:8px}
+  .brand{margin-left:0}
+  .hero .fine{padding-bottom:12px}
+  .fan{height:clamp(330px,92vw,560px)}
+  .fan button{width:52%}
+  .parts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nine .pic,.method .pic{max-width:340px;margin:0 auto}
+}
+@media(max-width:600px){
+  .parts,.who,.notfor{grid-template-columns:minmax(0,1fr)}
+  .part .shot{height:300px}
+  .cta .btn{width:100%}
+  .qs li{flex-direction:column;gap:2px}
+}
+@media(max-width:420px){.facts{grid-template-columns:minmax(0,1fr);gap:20px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}.wait i{animation-duration:4s}}
+@media print{.sticky,.wait,dialog{display:none!important}}
+</style>
+<!-- ============ ANALYTICS — same IDs as every other Axtroshastra page ============ -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-NKRQM1HJ97"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-NKRQM1HJ97');
+gtag('config', 'AW-18380046629');
+</script>
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1133766182500475');
+fbq('track', 'PageView');
+</script>
+<script type="text/javascript">
+(function(c,l,a,r,i,t,y){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+})(window, document, "clarity", "script", "xkbm56cwzh");
+</script>
+<!-- ============ /ANALYTICS ============ -->
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="brand"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#E4B04A"/></svg><span>Axtroshastra</span></div>
+      <h1>Stay, switch or build your own?</h1>
+      <p class="sub">The Career Intelligence Report reads your birth chart and answers nine questions about your working life, with the timing and the reasoning behind each answer.</p>
+      <div class="cta">
+        <a class="btn" href="#order">Get my report for ₹499</a>
+        <button type="button" class="see" data-p="2">See a sample page</button>
+      </div>
+      <p class="fine">59 pages. One payment, no subscription. Opens on screen after you pay, with a PDF to keep.</p>
+    </div>
+    <div class="fan" aria-label="Pages from a sample report">
+      <button type="button" data-p="11" aria-label="Enlarge the strengths page"><img src="/static/ci-v3-page-11.webp" width="688" height="1328" alt="Sample page: six work strengths, scored and ranked"></button>
+      <button type="button" data-p="3" aria-label="Enlarge the timeline page"><img src="/static/ci-v3-page-03.webp" width="688" height="1328" alt="Sample page: the best window for a career move, year by year"></button>
+      <button type="button" data-p="2" aria-label="Enlarge the answers page"><img src="/static/ci-v3-page-02.webp" width="688" height="1328" alt="Sample page: nine career questions, each with a short answer"></button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band" id="questions">
+  <div class="wrap nine">
+    <div>
+      <h2>You get your answers on page 2</h2>
+      <p class="lead">No reading forty pages to find the point. The report opens with nine straight answers, then spends the rest showing you why.</p>
+      <ol class="qs">
+        <li><b>Will my career improve from here?</b><span>More on pages 25 and 41</span></li>
+        <li><b>Should I stay in my job or switch?</b><span>More on pages 27 to 30</span></li>
+        <li><b>When is the best time to change jobs?</b><span>More on pages 3 and 40</span></li>
+        <li><b>When could my next promotion come?</b><span>More on page 41</span></li>
+        <li><b>When could my income grow?</b><span>More on pages 38 to 40</span></li>
+        <li><b>Job, or my own business?</b><span>More on pages 32, 38 and 39</span></li>
+        <li><b>What do the next three years look like?</b><span>More on pages 27 to 30</span></li>
+        <li><b>What kind of role suits me most?</b><span>More on pages 31 to 36</span></li>
+        <li><b>What should I do, and avoid, this year?</b><span>More on pages 44 to 52</span></li>
+      </ol>
+    </div>
+    <div class="pic">
+      <button type="button" class="shot" data-p="2" aria-label="Enlarge page 2"><img src="/static/ci-v3-page-02.webp" loading="lazy" width="688" height="1328" alt="Page 2 of a sample report, with a short answer under each of the nine questions"></button>
+      <p class="cap">Page 2 of a sample report, made for an invented person. Tap to read it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band gets" id="inside">
+  <div class="wrap">
+    <h2>What you get in the 59 pages</h2>
+    <p class="lead">Six parts, one idea per page, sized to read on your phone. These are real pages from the same sample report.</p>
+    <div class="parts">
+      <article class="part" style="--y:17%"><button type="button" class="shot" data-p="11" aria-label="Enlarge page 11"><img src="/static/ci-v3-page-11.webp" loading="lazy" alt="Sample page 11: strengths ranked from 79 down to 64"></button>
+        <h3>How you work</h3><p class="pg">Pages 6 to 15</p><p>Six strengths scored out of 100, how you lead and how you decide. Useful words for an interview, a review or a CV.</p></article>
+      <article class="part" style="--y:45%"><button type="button" class="shot" data-p="21" aria-label="Enlarge page 21"><img src="/static/ci-v3-page-21.webp" loading="lazy" alt="Sample page 21: potential blind spots at work"></button>
+        <h3>What keeps repeating</h3><p class="pg">Pages 16 to 23</p><p>What drives you, the patterns that return from job to job, and the blind spots. It doesn't only flatter you.</p></article>
+      <article class="part" style="--y:24%"><button type="button" class="shot" data-p="35" aria-label="Enlarge page 35"><img src="/static/ci-v3-page-35.webp" loading="lazy" alt="Sample page 35: the kind of role where this person thrives"></button>
+        <h3>Your next three years</h3><p class="pg">Pages 24 to 36</p><p>The phase you are in, a read on each year, and the roles where you are most likely to do well.</p></article>
+      <article class="part" style="--y:26%"><button type="button" class="shot" data-p="39" aria-label="Enlarge page 39"><img src="/static/ci-v3-page-39.webp" loading="lazy" alt="Sample page 39: a job and a business compared on four measures"></button>
+        <h3>Money and recognition</h3><p class="pg">Pages 37 to 43</p><p>A job and a business compared side by side, when to expand and when to hold. It never predicts a figure.</p></article>
+      <article class="part" style="--y:27%"><button type="button" class="shot" data-p="52" aria-label="Enlarge page 52"><img src="/static/ci-v3-page-52.webp" loading="lazy" alt="Sample page 52: a plan for 30 days, 90 days and 12 months"></button>
+        <h3>A plan you can act on</h3><p class="pg">Pages 44 to 53</p><p>Your top priorities, what to stop, start and continue, and steps for the next 30 days, 90 days and 12 months.</p></article>
+      <article class="part" style="--y:34%"><button type="button" class="shot" data-p="54" aria-label="Enlarge page 54"><img src="/static/ci-v3-page-54.webp" loading="lazy" alt="Sample page 54: the birth chart the report is based on"></button>
+        <h3>The chart behind it</h3><p class="pg">Pages 54 to 58</p><p>Your birth chart, the planets and houses used for career, and the method. So you can check our work.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="who">
+  <div class="wrap">
+    <h2>Who it is useful for, and why</h2>
+    <p class="lead">For anyone with a job, a practice or a business, at any stage. It helps most when there is a decision in front of you.</p>
+    <div class="who">
+      <article><h3>You have an offer, or want one</h3><p>You see whether your chart favours staying, preparing or moving, and the period when a move is better supported.</p><small>Start with pages 2, 3 and 40</small></article>
+      <article><h3>You work hard and others get promoted</h3><p>You see how your recognition tends to come, through your current role or a change, and what you may be doing that hides your work.</p><small>Start with pages 11, 21 and 41</small></article>
+      <article><h3>You keep thinking about your own business</h3><p>You get a score out of 10 for how far you lean towards working for yourself, and what each route asks of you.</p><small>Start with pages 32, 38 and 39</small></article>
+      <article><h3>You have started leading people</h3><p>You see how you lead and decide, where you tend to hold on too tightly, and which roles use that well.</p><small>Start with pages 12, 14 and 33</small></article>
+      <article><h3>You are good at your job and bored of it</h3><p>You see what actually motivates you, and whether this is a phase for changing direction or for going deeper.</p><small>Start with pages 19, 34 and 35</small></article>
+      <article><h3>You are early on and picking a direction</h3><p>You see your strongest traits and the kind of work that suits them. The long-term pages look at ages 40 to 60, so you will use those later.</p><small>Start with pages 10, 11 and 35</small></article>
+    </div>
+    <div class="notfor">
+      <h3>Please don't buy it if</h3>
+      <ul>
+        <li>you want a guaranteed date, offer letter or salary figure. Nobody can honestly give you that.</li>
+        <li>you need legal, financial or employment advice. This is astrology, not a professional opinion.</li>
+        <li>you don't find astrology useful. The report is based on it from the first page to the last.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band trust" id="trust">
+  <div class="wrap">
+    <div class="method">
+      <div>
+        <h2>Don't take our word for it. Check the chart.</h2>
+        <ol class="steps">
+          <li><h3>We calculate your chart</h3><p>Planet positions for your date, time and place of birth come from the Swiss Ephemeris, using the Lahiri ayanamsa, the standard most Indian kundlis follow.</p></li>
+          <li><h3>We apply written rules</h3><p>Classical Vedic rules on dashas, transits and the career houses are written into software. The same birth details give the same chart, scores and timing every time.</p></li>
+          <li><h3>We show the reason</h3><p>Key pages carry a short note called "Astrological basis", which names the planet or period behind the point.</p></li>
+        </ol>
+        <p class="check">Page 54 prints your chart. Compare it with any Lahiri kundli you already have, or show it to an astrologer you trust.</p>
+      </div>
+      <div class="pic">
+        <button type="button" class="shot" data-p="54" aria-label="Enlarge page 54"><img src="/static/ci-v3-page-54.webp" loading="lazy" width="688" height="1328" alt="Page 54 of the sample report: the birth chart, computed with the Swiss Ephemeris and Lahiri ayanamsa"></button>
+      </div>
+    </div>
+    <div class="facts">
+      <div><h3>Who is behind it</h3><p>Built by IIT and IIM alumni, managed by ACubeD Global. CSP 2518, DLF Capital Greens, Delhi 110015. <a href="/about">About us</a></p></div>
+      <div><h3>Who you can talk to</h3><p>WhatsApp <a href="https://wa.me/919599827297">+91 95998 27297</a> or email <a href="mailto:support@axtroshastra.com">support@axtroshastra.com</a>, before or after you buy.</p></div>
+      <div><h3>How your payment works</h3><p>Razorpay handles it. We never see or store your card number, CVV or UPI PIN.</p></div>
+      <div><h3>What happens to your details</h3><p>We use them to make and deliver your report. We don't sell them or pass them to astrologers. <a href="/privacy">Privacy policy</a></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band order" id="order">
+  <div class="wrap">
+    <div>
+      <h2>Get your Career Intelligence Report</h2>
+      <p class="price">₹499</p>
+      <p>One payment for the full 59-page report. Nothing else to buy to read it.</p>
+      <ol class="next">
+        <li>Fill in your birth details. It takes about a minute.</li>
+        <li>Pay on Razorpay's secure screen.</li>
+        <li>Your report opens here. Download the PDF, and we send a copy to your WhatsApp.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="resume" id="resume" hidden>
+        <h3 id="resumeH">Your report is ready to unlock</h3>
+        <p id="resumeP"></p>
+        <button type="button" class="btn" id="resumeBtn">Continue to payment, ₹499</button>
+        <button type="button" class="alt" id="resumeAlt">Use different birth details</button>
+      </div>
+      <form class="form-card" id="kundliForm" autocomplete="on">
+        <p class="fc-h">Your birth details</p>
+      <div class="field">
+        <label for="f-name">Name</label>
+        <input id="f-name" type="text" placeholder="Your name" required>
+      </div>
+      <div class="field">
+        <label>Date of birth</label>
+        <div class="dob-row">
+          <input id="f-dd" type="text" inputmode="numeric" maxlength="2" placeholder="DD" required aria-label="Date" autocomplete="off">
+          <select id="f-mm" required aria-label="Month"><option value="" disabled selected hidden>Month</option></select>
+          <input id="f-yy" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" required aria-label="Year" autocomplete="off">
+        </div>
+        <div class="field-hint" id="f-dob-hint" role="alert"></div>
+      </div>
+      <div class="field" id="tobField">
+        <label for="f-tob">Time of birth</label>
+        <div class="dob-row"><select id="f-hh" aria-label="Hour"></select><input id="f-mm2" type="number" inputmode="numeric" min="0" max="59" placeholder="Min" aria-label="Minute" style="text-align:center;-moz-appearance:textfield" oninput="if(this.value.length>2)this.value=this.value.slice(0,2)"><select id="f-ap" aria-label="AM/PM"></select></div><input id="f-tob" type="hidden">
+        <div class="field-hint" id="f-tob-hint" role="alert"></div>
+      </div>
+      <div class="field" id="tobApprox" hidden>
+        <label for="f-approx">Approximate time</label>
+        <select id="f-approx">
+          <option value="" disabled selected hidden>Select approximate time…</option>
+          <option value="subah">Morning (4 AM – 10 AM)</option>
+          <option value="din">Day (10 AM – 4 PM)</option>
+          <option value="shaam">Evening (4 PM – 10 PM)</option>
+          <option value="raat">Night (10 PM – 4 AM)</option>
+          <option value="unknown">No idea at all</option>
+        </select>
+        <div class="field-hint" id="f-approx-hint" role="alert"></div>
+      </div>
+      <label class="tob-toggle">
+        <input type="checkbox" id="unknownTime">
+        <span>I don't know my exact birth time</span>
+      </label>
+      <div class="field">
+        <label for="f-place">Place of birth</label>
+        <div class="place-wrap"><input id="f-place" type="text" placeholder="City (e.g., Bengaluru)" autocomplete="off" required><div id="f-place-list" class="city-suggest"></div></div>
+        <div class="field-hint" id="f-place-hint" role="alert"></div>
+      </div>
+      <div class="field">
+        <label for="f-whatsapp">WhatsApp number</label>
+        <div class="wa-wrap"><span>+91</span><input id="f-whatsapp" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="98765 43210" required></div>
+        <div class="field-sub">Your PDF copy is sent to this number.</div>
+        <div class="field-hint" id="f-wa-hint" role="alert"></div>
+      </div>
+      <button class="btn" type="submit">Pay ₹499 and get my report</button>
+        <p class="btn-note">Once your report is generated the order can't be cancelled. If you pay and don't receive it, we will put it right.</p>
+        <div class="field-hint" id="formErr" role="alert"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap">
+    <div class="faq">
+      <h2>Questions people ask before buying</h2>
+      <br>
+      <details open><summary>Is every page written only for me?</summary><p>Not every page. Your nine answers, scores, timing, strengths and action plan are worked out from your chart. Some pages, such as the introduction, how to read the report and parts of the general guidance, are the same for every reader.</p></details>
+      <details><summary>How accurate is it?</summary><p>The planet positions are precise and you can check them. The interpretation is astrology: it describes tendencies and better or weaker periods, and it can be wrong. Use it as one more input to your decision, not the decision itself.</p></details>
+      <details><summary>What if I don't know my birth time?</summary><p>You can still order. With a rough time we use the middle of that part of the day, and with no time at all we use 12 noon. Your rising sign and the timing can shift, so read those parts as approximate. If a parent or your birth certificate can tell you the time, get it first.</p></details>
+      <details><summary>Will an astrologer call me?</summary><p>No. There are no sales calls and we don't pass your number to astrologers. You may get WhatsApp messages about this report, including a reminder if you leave the order unfinished.</p></details>
+      <details><summary>Is this written by a computer?</summary><p>Yes. Software calculates the chart and applies the rules, and AI may help with the wording. No astrologer writes it by hand, which is why it costs ₹499 and gives the same scores each time.</p></details>
+      <details><summary>Can I get a refund?</summary><p>Once your report has been generated and delivered, the order can't be cancelled, so please look at the sample pages first. If money leaves your account and no report arrives, write to us and we will resolve it. The full <a href="/terms">terms are here</a>.</p></details>
+      <details><summary>Which language is it in?</summary><p>This page sells the English report. A Hindi version is available on our <a href="/hi/career-intelligence">Hindi page</a>.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <b>Axtroshastra</b> | Computational Vedic Astrology<br><br>
+  <a href="https://wa.me/919599827297" style="color:#E4B04A;text-decoration:none">WhatsApp: +91 95998 27297</a> | <a href="mailto:support@axtroshastra.com" style="color:#E4B04A;text-decoration:none">support@axtroshastra.com</a><br><br>
+  <a href="/about" style="color:rgba(255,255,255,.7);text-decoration:none">About Us</a> | <a href="/privacy" style="color:rgba(255,255,255,.7);text-decoration:none">Privacy Policy</a> | <a href="/terms" style="color:rgba(255,255,255,.7);text-decoration:none">Terms of use</a> | <a href="/blog" style="color:rgba(255,255,255,.7);text-decoration:none">Blog</a><br><br>
+  Managed by ACubeD Global<br><br>
+  Address: CSP 2518, DLF Capital Greens, Delhi - 110015<br><br>
+  Reports are probability estimates from classical Jyotish principles, not guarantees.<br><br>
+</footer>
+
+<div class="sticky" id="stickyBar" hidden><a class="btn" href="#order" id="stickyBtn">Get my report for ₹499</a></div>
+
+<dialog id="viewer" aria-label="Sample report page">
+  <div class="bar"><span id="viewerCap"></span><button type="button" id="viewerX">Close</button></div>
+  <img id="viewerImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
+</dialog>
+
+<div class="wait" id="wait" role="status" hidden><div><i></i><p id="waitP"></p><small id="waitS"></small></div></div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script src="/static/ax-restore.js" defer></script>
+<script>
+(function(){
+  var mm = document.getElementById('f-mm');
+  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  months.forEach(function(m,i){ var o=document.createElement('option'); o.value=('0'+(i+1)).slice(-2); o.textContent=m; mm.appendChild(o); });
+})();
+
+/* real /api/city-suggest wiring, same pattern as pages/marriage-v2.html:
+   fetch suggestions, and once a city is picked, monkey-patch window.fetch so
+   the /api/kundli POST body picks up the selected city's lat/lon/tz. */
+(function(){
+  var inp=document.getElementById('f-place'); if(!inp) return;
+  var list=document.getElementById('f-place-list');
+  var hint=document.getElementById('f-place-hint');
+  var selected=null,timer=null,items=[],active=-1;
+  function render(){
+    if(!items.length){list.classList.remove('open');list.innerHTML='';return;}
+    list.innerHTML=items.map(function(c,i){
+      return '<div class="ci'+(i===active?' active':'')+'" data-i="'+i+'">'+c.name+' <small>'+(c.region||c.country)+'</small></div>';
+    }).join('');
+    list.classList.add('open');
+  }
+  function pick(c){selected=c;window.__axCity=c;inp.value=c.label;hint.textContent='';items=[];active=-1;render();}
+  window.__axApplyCity=pick;
+  inp.addEventListener('input',function(){
+    hint.textContent='';var q=inp.value.trim();if(selected&&q===selected.label){items=[];render();clearTimeout(timer);return;}
+    clearTimeout(timer);
+    if(q.length<2){items=[];render();return;}
+    timer=setTimeout(function(){
+      fetch('/api/city-suggest?q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(d){
+        items=(d&&d.results)||[];active=-1;render();
+        if(!items.length){hint.textContent='City not found — pick your nearest bigger city/district.';}
+      }).catch(function(){items=[];render();});
+    },180);
+  });
+  inp.addEventListener('keydown',function(e){
+    if(!list.classList.contains('open'))return;
+    if(e.key==='ArrowDown'){active=Math.min(active+1,items.length-1);render();e.preventDefault();}
+    else if(e.key==='ArrowUp'){active=Math.max(active-1,0);render();e.preventDefault();}
+    else if(e.key==='Enter'){if(active>=0&&items[active]){pick(items[active]);e.preventDefault();}}
+    else if(e.key==='Escape'){items=[];render();}
+  });
+  list.addEventListener('mousedown',function(e){var d=e.target.closest('.ci');if(d){pick(items[+d.getAttribute('data-i')]);e.preventDefault();}});
+  document.addEventListener('click',function(e){if(!e.target.closest('.field')){items=[];render();}});
+  var form=inp.closest('form');
+  if(form)form.addEventListener('submit',function(e){
+    if(!selected||inp.value.trim()!==selected.label){e.preventDefault();e.stopImmediatePropagation();hint.textContent='Please pick your birth city from the list.';inp.focus();}
+  },true);
+  var of=window.fetch;
+  window.fetch=function(url,opts){
+    try{
+      if(typeof url==='string'&&url.indexOf('/api/kundli')>=0&&opts&&opts.body&&selected&&inp.value.trim()===selected.label){
+        var b=JSON.parse(opts.body);b.lat=selected.lat;b.lon=selected.lon;b.tz=selected.tz;b.place=selected.label;opts.body=JSON.stringify(b);
+      }
+    }catch(_){}
+    return of.apply(this,arguments);
+  };
+})();
+
+(function(){
+  var hh=document.getElementById("f-hh"),mn=document.getElementById("f-mm2"),ap=document.getElementById("f-ap"),tob=document.getElementById("f-tob");
+  function opt(sel,v,t,ph){var o=document.createElement("option");o.value=v;o.textContent=t;if(ph){o.disabled=true;o.hidden=true;o.selected=true;}sel.appendChild(o);}
+  opt(hh,"","Hour",1); for(var h=1;h<=12;h++) opt(hh,h,h);
+  mn.addEventListener("input",function(){var v=parseInt(mn.value,10);if(v>59)mn.value=59;if(v<0)mn.value=0;});
+  opt(ap,"","AM/PM",1); opt(ap,"AM","AM"); opt(ap,"PM","PM");
+  hh.classList.add('placeholder'); ap.classList.add('placeholder');
+  hh.addEventListener("change",function(){hh.classList.toggle('placeholder',!hh.value)});
+  ap.addEventListener("change",function(){ap.classList.toggle('placeholder',!ap.value)});
+  function sync(){var h=hh.value,m=mn.value,a=ap.value; if(h&&m!==""&&a){var mi=parseInt(m,10);if(isNaN(mi)||mi<0||mi>59)return;var pad=(mi<10?"0":"")+mi;var H=parseInt(h,10)%12; if(a==="PM")H+=12; tob.value=(H<10?"0":"")+H+":"+pad;} else {tob.value="";}}
+  hh.addEventListener("change",sync); mn.addEventListener("input",sync); mn.addEventListener("change",sync); ap.addEventListener("change",sync);
+})();
+document.getElementById('unknownTime').addEventListener('change', function(){
+  document.getElementById('tobField').hidden = this.checked;
+  document.getElementById('tobApprox').hidden = !this.checked;
+});
+
+
+var $ = function(id){ return document.getElementById(id); };
+var PRICE = 499;
+
+/* sample pages open full size */
+document.querySelectorAll('[data-p]').forEach(function(b){
+  b.addEventListener('click', function(){
+    var n = b.getAttribute('data-p'), im = b.querySelector('img');
+    $('viewerImg').src = '/static/ci-v3-page-' + ('0' + n).slice(-2) + '.webp';
+    $('viewerImg').alt = im ? im.alt : 'Page ' + n + ' of the sample report';
+    $('viewerCap').textContent = 'Sample report, page ' + n + ' of 59';
+    $('viewer').showModal();
+  });
+});
+$('viewerX').addEventListener('click', function(){ $('viewer').close(); });
+$('viewer').addEventListener('click', function(e){ if(e.target === this) this.close(); });
+
+/* funnel event: fires once when the visitor starts the form */
+window._formStarted = false;
+$('kundliForm').addEventListener('focusin', function(){
+  if(window._formStarted) return; window._formStarted = true;
+  if(window.gtag) gtag('event', 'form_start');
+  if(window.fbq) fbq('trackCustom', 'FormStart');
+});
+
+function buildDob(){
+  var dd = $('f-dd').value.trim(), mm = $('f-mm').value, yy = $('f-yy').value.trim();
+  if(!dd || !mm || !yy) return null;
+  if(!/^\d{1,2}$/.test(dd) || !/^\d{4}$/.test(yy)) return 'invalid';
+  var y = +yy, m = +mm, d = +dd, dt = new Date(y, m - 1, d);
+  if(y < 1900 || dt.getMonth() !== m - 1 || dt.getDate() !== d || dt > new Date()) return 'invalid';
+  return yy + '-' + mm + '-' + ('0' + d).slice(-2);
+}
+/* {tq, tob, band}, or {err:[hint id, field id, message]}: a missing time is never guessed silently */
+function birthTime(){
+  if(!$('unknownTime').checked){
+    if(!$('f-tob').value) return {err:['f-tob-hint', 'f-hh', 'Please fill in the hour, minute and AM/PM, or tick the box below if you don\'t know the exact time.']};
+    return {tq:'T0', tob:$('f-tob').value};
+  }
+  var band = $('f-approx').value;
+  if(!band) return {err:['f-approx-hint', 'f-approx', 'Please choose a rough time, or "No idea at all".']};
+  return band === 'unknown' ? {tq:'T3'} : {tq:'T2', band:band};
+}
+function axNormPhone(v){
+  var d = String(v || '').replace(/\D/g, '');
+  if(d.length === 12 && d.slice(0,2) === '91') d = d.slice(2);
+  if(d.length === 11 && d.charAt(0) === '0') d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? '+91' + d : null;
+}
+function _getCookie(name){
+  var m = document.cookie.match('(?:^|; )' + name + '=([^;]*)');
+  return m ? decodeURIComponent(m[1]) : null;
+}
+var HINTS = ['f-dob-hint','f-tob-hint','f-approx-hint','f-wa-hint','formErr'];
+function clearHints(){ HINTS.forEach(function(id){ $(id).textContent = ''; }); }
+function showHint(e){ $(e[0]).textContent = e[2]; if(e[1]) $(e[1]).focus(); return null; }
+function wait(p, s){ $('wait').hidden = !p; $('waitP').textContent = p || ''; $('waitS').textContent = s || ''; }
+
+var REPORT_ID = null, AX_CONTACT = null, orderSig = null, busy = false;
+var PASS = null; try{ PASS = new URLSearchParams(location.search).get('pass'); }catch(e){}
+
+function readForm(){
+  clearHints();
+  var dob = buildDob();
+  if(!dob) return showHint(['f-dob-hint', 'f-dd', 'Please fill in your full date of birth.']);
+  if(dob === 'invalid') return showHint(['f-dob-hint', 'f-dd', 'This date doesn\'t exist or is in the future. Please check it.']);
+  var t = birthTime(); if(t.err) return showHint(t.err);
+  var phone = axNormPhone($('f-whatsapp').value);
+  if(!phone) return showHint(['f-wa-hint', 'f-whatsapp', 'Please enter a valid 10-digit WhatsApp number.']);
+  var name = $('f-name').value.trim();
+  if(!name){ $('f-name').value = ''; $('f-name').reportValidity(); return null; }
+  return {name:name, dob:dob, tob:t.tob || null, time_quality:t.tq, time_band:t.band || null,
+          place:$('f-place').value.trim(), phone:phone, product:'career_intelligence', variant:location.pathname};
+}
+
+/* form -> /api/kundli -> Razorpay, with no preview step */
+$('kundliForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  if(busy) return;
+  var body = readForm(); if(!body) return;
+  var sig = JSON.stringify(body);
+  if(REPORT_ID && orderSig === sig){ startPayment(); return; }   // same details: reopen payment for the same report
+  busy = true; wait('Working out your chart', 'Payment opens next.');
+  var ok = false;
+  try{
+    var res = await fetch('/api/kundli', {method:'POST', headers:{'Content-Type':'application/json'}, body:sig});
+    if(!res.ok) throw new Error('kundli ' + res.status);
+    var data = await res.json();
+    REPORT_ID = data.report_id; window.REPORT_ID = REPORT_ID; orderSig = sig;
+    AX_CONTACT = {phone:body.phone, email:null}; window.__axRestored = false;
+    try{ sessionStorage.setItem('axtro_contact', JSON.stringify(AX_CONTACT)); }catch(x){}
+    if(window.fbq) fbq('track','Lead',{},{eventID:REPORT_ID});
+    if(window.gtag) gtag('event','generate_lead',{method:'career_intelligence_v3'});
+    ok = true;
+  }catch(err){
+    showHint(['formErr', null, 'We couldn\'t save your details. Please check your connection and try again. You have not been charged.']);
+  }finally{ busy = false; wait(); }
+  if(ok) startPayment();
+});
+
+async function startPayment(){
+  if(busy) return;
+  // opened from a ?rid= win-back link: no phone is sent, the server keeps the number saved on the report
+  if(!REPORT_ID || (!AX_CONTACT && !window.__axRestored)){ $('order').scrollIntoView(); return; }
+  if(!window.Razorpay && !PASS){ payProblem(); return; }
+  busy = true; wait('Opening secure payment');
+  var order = null;
+  try{
+    var res = await fetch('/api/order', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({report_id:REPORT_ID, pass:PASS || null, phone:AX_CONTACT ? AX_CONTACT.phone : null, email:null,
+        fbc:_getCookie('_fbc'), fbp:_getCookie('_fbp')})});
+    if(res.ok) order = await res.json();
+  }catch(e){}
+  busy = false; wait();
+  if(!order){ payProblem(); return; }
+  if(order.already_paid){ location.href = '/report/' + REPORT_ID; return; }
+  if(order.free){ window.FREE_UNLOCK = true; awaitReport(); return; }
+  if(order.error === 'invalid_pass'){ PASS = null; showResume('This free pass has been used', 'The pass link is no longer valid. You can still get the report by paying.'); return; }
+  if(order.error || !order.razorpay_order_id){ payProblem(); return; }
+  try{ localStorage.setItem('axtro_rid', REPORT_ID); }catch(e){}
+  if(window.fbq) fbq('track','InitiateCheckout',{},{eventID:REPORT_ID});
+  if(window.gtag) gtag('event','begin_checkout',{currency:'INR',value:PRICE});
+  try{
+    new Razorpay({
+      key:order.key_id, order_id:order.razorpay_order_id, amount:order.amount, currency:order.currency,
+      name:'Axtroshastra', description:'Career Intelligence Report', theme:{color:'#C93B2E'},
+      prefill: AX_CONTACT ? {contact:AX_CONTACT.phone} : {},
+      modal:{ondismiss:function(){ showResume('Payment not completed', 'Your details are saved. Continue whenever you are ready.'); }},
+      handler:function(r){
+        fetch('/api/verify', {method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({razorpay_payment_id:r.razorpay_payment_id, razorpay_order_id:r.razorpay_order_id, razorpay_signature:r.razorpay_signature})
+        }).catch(function(){});
+        awaitReport();
+      }
+    }).open();
+  }catch(e){ payProblem(); }
+}
+function payProblem(){ showResume('Payment didn\'t open', 'Your details are saved and you have not been charged. Please try again in a moment.'); }
+
+function showResume(h, p){
+  $('resumeH').textContent = h; $('resumeP').textContent = p;
+  $('resume').hidden = false; $('kundliForm').hidden = true;
+  $('resume').scrollIntoView({block:'center'});
+}
+$('resumeBtn').addEventListener('click', function(){ startPayment(); });
+$('resumeAlt').addEventListener('click', function(){ $('resume').hidden = true; $('kundliForm').hidden = false; $('f-name').focus(); });
+
+/* used by /static/ax-restore.js: a ?rid= win-back link brings back a saved, unpaid report */
+window.__renderTeaser = function(t){
+  var first = String((t && t.name) || '').trim().split(/\s+/)[0];
+  showResume(first ? first + ', your report is ready to unlock' : 'Your report is ready to unlock', 'We saved the birth details you entered, so you don\'t have to type them again.');
+};
+
+async function awaitReport(){
+  wait('Building your report', 'Please keep this page open. It opens by itself.');
+  for(var i = 0; i < 45; i++){
+    try{
+      var d = await (await fetch('/api/report/' + REPORT_ID)).json();
+      if(d.paid){
+        if(!window.FREE_UNLOCK){
+          if(window.fbq) fbq('track','Purchase',{value:PRICE,currency:'INR'},{eventID:REPORT_ID});
+          if(window.gtag) gtag('event','purchase',{transaction_id:REPORT_ID,currency:'INR',value:PRICE});
+          if(window.oaiq) oaiq('measure','order_created',{type:'contents'});
+        }
+        setTimeout(function(){ location.href = '/report/' + REPORT_ID; }, 500);
+        return;
+      }
+    }catch(e){}   // a dropped request: keep checking
+    await new Promise(function(r){ setTimeout(r, 2000); });
+  }
+  wait('Your payment is still being confirmed');
+  var s = $('waitS'), a = document.createElement('a');
+  a.href = '/report/' + REPORT_ID; a.textContent = 'Open my report';
+  s.append('Please don\'t pay again. Wait a minute, then ', a, '. If it doesn\'t open, WhatsApp us on +91 95998 27297.');
+}
+
+/* bottom bar: after the hero, and out of the way at the order form */
+(function(){
+  var bar = $('stickyBar'), past = false, at = false;
+  function set(){ bar.hidden = !past || at; }
+  new IntersectionObserver(function(x){ past = !x[0].isIntersecting; set(); }).observe(document.querySelector('.hero'));
+  new IntersectionObserver(function(x){ at = x[0].isIntersecting; set(); }).observe($('order'));
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// ?rid= restore safety, on ALL 16 funnel pages (API fully mocked via page.route):
+// ?rid= restore safety, on every funnel page (API fully mocked via page.route):
 //  1. a phone/email left in this tab by an EARLIER visitor (sessionStorage axtro_contact) is never sent
 //     on a restored Pay (it would re-own the report and redirect delivery),
 //  2. a link for one product opened on another product's page does not restore,
@@ -23,7 +23,7 @@ T.career_intelligence_v2 = T.career_intelligence;
 const PAGES = [
   ['/en/life-blueprint', 'blueprint'], ['/hi/life-blueprint', 'blueprint'],
   ['/en/compatibility', 'milan'], ['/hi/compatibility', 'milan'],
-  ['/en/career-intelligence', 'career_intelligence'], ['/hi/career-intelligence', 'career_intelligence'], ['/en/career-intelligence-v2', 'career_intelligence_v2'],
+  ['/en/career-intelligence', 'career_intelligence'], ['/hi/career-intelligence', 'career_intelligence'], ['/en/career-intelligence-v2', 'career_intelligence_v2'], ['/en/career-intelligence-v3', 'career_intelligence'],
   ['/en/business-growth', 'vyapar'], ['/hi/business-growth', 'vyapar'],
   ['/en/marriage-v3', 'marriage'], ['/hi/marriage-v3', 'marriage'], ['/en/iq-test', 'iq_test'],
   ['/en/marriage-v2', 'marriage'], ['/hi/marriage-v2', 'marriage'], ['/en/annual-report', 'annual_report'],
