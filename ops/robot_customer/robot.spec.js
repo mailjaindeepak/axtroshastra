@@ -47,7 +47,7 @@ test.beforeAll(() => {
 // read /healthz {version} and run a feature's tests only when its commit is an
 // ancestor of the live SHA. That needs the deploy to stamp APP_COMMIT first.
 const PENDING_DEPLOY = new Set(
-  (process.env.OPS_PENDING_DEPLOY || '/en/marriage-v3,/hi/marriage-v3,/en/business-growth,/hi/business-growth,/en/annual-report,/en/relationship-harmony-vastu,/us/life-blueprint,/us/numerology,/hi/career-intelligence')
+  (process.env.OPS_PENDING_DEPLOY || '/en/marriage-v3,/hi/marriage-v3,/en/business-growth,/hi/business-growth,/en/annual-report,/en/relationship-harmony-vastu,/us/life-blueprint,/us/numerology,/hi/career-intelligence,/en/life-blueprint-v2')
     .split(',').map((s) => s.trim()).filter(Boolean),
 );
 
@@ -95,6 +95,7 @@ const ALL_PAGES = [
   { path: '/en/numerology', label: 'Numerology (EN)' },
   { path: '/en/life-blueprint', label: 'Life Blueprint (EN)' },
   { path: '/hi/life-blueprint', label: 'Life Blueprint (HI)' },
+  { path: '/en/life-blueprint-v2', label: 'Life Blueprint V2, direct order (EN)' },
   // USD pages for international buyers: 404 until US_PAGES_ENABLED=1, so they are in PENDING_DEPLOY (skipped while dark).
   { path: '/us/life-blueprint', label: 'Life Blueprint (US)' },
   { path: '/us/numerology', label: 'Numerology (US)' },

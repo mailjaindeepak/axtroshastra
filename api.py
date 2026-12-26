@@ -149,6 +149,21 @@ def _allow_email_only_users():
 
 
 @app.on_event("startup")
+def _allow_engagement_events():
+    """events.event_name is an ENUM: add 'scroll' and 'button_click' to an existing database
+    (events_v2.allow_engagement_events). Idempotent; never blocks start-up."""
+    try:
+        conn = db_v2.get_conn()
+        try:
+            if events_v2.allow_engagement_events(conn):
+                logger.warning("[events] schema: events.event_name now accepts scroll and button_click")
+        finally:
+            conn.close()
+    except Exception as e:
+        logger.error("[events] schema change failed; scroll and button_click events will not be saved: %s", e)
+
+
+@app.on_event("startup")
 def _log_db_target():
     """Log which storage backend the app actually connected to, and prove the
     connection works, at boot. This makes a misconfig obvious in `eb logs`
@@ -501,7 +516,7 @@ VASTU_CAREER_PRICE_PAISE = 9900           # ₹99 — Vastu Career Report ("for 
 RELATIONSHIP_HARMONY_PRICE_PAISE = 29900  # ₹299 — Relationship Harmony Vastu Report (owner, 1 Dec 2026; was ₹99 at launch); by product, never by variant
 # Products whose payments the shared routes verify strictly (captured, exact price in INR, an order WE created for the report).
 _PAYMENT_GUARDED_PRICES = {"vastu_career": VASTU_CAREER_PRICE_PAISE, "relationship_harmony": RELATIONSHIP_HARMONY_PRICE_PAISE}
-_LIFE_BLUEPRINT_VARIANTS = ("/en/life-blueprint", "/hi/life-blueprint",
+_LIFE_BLUEPRINT_VARIANTS = ("/en/life-blueprint", "/hi/life-blueprint", "/en/life-blueprint-v2",
                              "/jeevan", "/en/jeevan", "/hi/jeevan")
 
 
@@ -1130,6 +1145,8 @@ _BEACON_SCRIPT = """
       }catch(e){}
     }
     send('page_view');
+    // page-specific engagement (scroll depth, button clicks): axEvent('button_click', 'label')
+    window.axEvent = function(name, label){ send(name, {label:label}); };
     var MAP = {form_start:1, generate_lead:1, begin_checkout:1, purchase:1};
     var orig = window.gtag;
     window.gtag = function(){
@@ -1826,6 +1843,8 @@ def api_event(inp: EventIn, request: Request):
     lives in beacon.py so it's importable + unit-testable without .env/RDS/DB."""
     if inp.event not in events_v2.VALID_EVENTS:
         raise HTTPException(422, "bad event")
+    if inp.event in events_v2.LABELLED_EVENTS and not events_v2.valid_label(inp.label):
+        raise HTTPException(422, "bad label")
     page_url = clean_page_url(inp.page_url)          # drops the one-time ?pass=<token> before anything is stored
     vid, is_new_vid, vis, is_new_vis, session = beacon_context(request, page_url)
     try:
@@ -1834,7 +1853,8 @@ def api_event(inp: EventIn, request: Request):
             events_v2.record_event(conn, visitor_id=vid, event_name=inp.event,
                 visit_id=vis, report_id=inp.report_id, product=inp.product,
                 page_url=page_url, sequence=inp.sequence, value_paise=inp.value_paise,
-                currency=inp.currency, is_free_unlock=inp.is_free_unlock, session=session)
+                currency=inp.currency, is_free_unlock=inp.is_free_unlock, session=session,
+                label=inp.label if inp.event in events_v2.LABELLED_EVENTS else None)
             conn.commit()
         finally:
             conn.close()
@@ -4399,6 +4419,13 @@ def jeevan_en():
     """English Life Blueprint landing at /en/life-blueprint (canonical, matches the
     /en/career-growth prefix convention)."""
     return _serve_page_with_nav(os.path.join(PAGES_DIR, "jeevan.html"))
+
+
+@app.get("/en/life-blueprint-v2", include_in_schema=False)
+def life_blueprint_v2_en():
+    """Ad variant of /en/life-blueprint (owner, 25 Dec 2026): a long sales page with sample pages, the form at the
+    end and no preview, so the form goes straight to Razorpay. Same report and price. Out of the sitemap."""
+    return _serve_page_with_nav(os.path.join(PAGES_DIR, "life-blueprint-v2.html"))
 
 
 @app.get("/hi/life-blueprint", include_in_schema=False)

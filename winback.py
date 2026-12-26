@@ -38,6 +38,7 @@ CONSENT_VERSIONS = ("2026-12-wa", "2026-12-wa-mulank")
 # THIS DICT IS ALSO THE IN-SCOPE SET: edit it to add/remove funnels.
 LINKS = {
     ("blueprint", "/en/life-blueprint"): "/en/life-blueprint",
+    ("blueprint", "/en/life-blueprint-v2"): "/en/life-blueprint-v2",   # no preview: the link opens the order summary
     ("blueprint", "/en/jeevan"): "/en/life-blueprint",
     ("blueprint", "/jeevan"): "/en/life-blueprint",
     ("blueprint", "/hi/life-blueprint"): "/hi/life-blueprint",

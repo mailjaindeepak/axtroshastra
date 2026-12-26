@@ -23,6 +23,7 @@ class EventIn(BaseModel):
     currency: str | None = None
     is_free_unlock: bool = False
     sequence: int | None = None
+    label: str | None = None          # scroll: "25"/"50"/"75"; button_click: which button
 
 
 def clean_page_url(page_url: str | None) -> str | None:
