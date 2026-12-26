@@ -128,7 +128,8 @@ def test_form_fields_and_options_match_the_engine(page):
 def test_price_in_the_page_equals_the_server_constant(page):
     m = re.search(r"\bvar PRICE\s*=\s*(\d+)\s*;", page)
     assert m, "the page must declare its price once, as `var PRICE=...;`"
-    assert int(m.group(1)) * 100 == api.RELATIONSHIP_HARMONY_PRICE_PAISE == 29900
+    assert int(m.group(1)) * 100 == api.RELATIONSHIP_HARMONY_PRICE_PAISE == 49900
+    assert re.search(r"\bvar MRP\s*=\s*999\s*;", page) and "'Rs. '+MRP" in page   # struck through, never charged
 
 
 def test_the_owners_copy_changes_of_the_landing_page(page):
@@ -146,7 +147,7 @@ def test_the_owners_copy_changes_of_the_landing_page(page):
     assert "stL1" not in page and "stL2" not in page                           # the sticky bar is a single button now
     sticky = re.search(r'<div class="sticky" id="stickyBar"[^>]*>(.*?)</div>', page, re.S)
     assert sticky and re.findall(r"<button\b", sticky.group(1)) == ["<button"] and _text(re.sub(r"<button.*?</button>", "", sticky.group(1), flags=re.S)).strip() == ""
-    assert page.count("'Unlock my Full Report for Rs. '+PRICE") == 1          # only page four's button names the price; PRICE is 299 (checked above)
+    assert page.count("'Unlock my Full Report for Rs. '+PRICE") == 1          # only page four's button names the price; PRICE is 499 (checked above)
     assert 'id="finalCta">Check My Bedroom Vastu</a>' in page                 # the page-end button (owner, 2 Dec 2026)
     assert "Check my Relationship Vastu" not in page
     assert ".sticky .btn{width:100%;max-width:420px;" in page                 # a normal-sized button on wide screens
@@ -202,7 +203,7 @@ def test_homepage_has_the_new_card_and_both_reviews_and_nothing_else_changed():
     assert h.count('href="/en/relationship-harmony-vastu"') == 1
     card = re.search(r'<a class="card" href="/en/relationship-harmony-vastu">(.*?)</a>', h, re.S)
     assert card and "Relationship Harmony Vastu Report" in card.group(1)
-    assert "Relationship Harmony Vastu Report · ₹299" in _text(card.group(1)) and "₹99" not in _text(card.group(1)).replace("₹299", "")
+    assert "Relationship Harmony Vastu Report · <s>₹999</s> ₹499" in card.group(1) and "₹299" not in card.group(1)
     tagged = re.findall(r'<div class="rev"><div class="tag">Relationship Harmony Vastu</div>.*?<div class="who">(.*?)</div></div>', h, re.S)
     assert tagged == ["Mannat Kohli, 29", "Raghav Saxena, 33"]
     assert "We had a rough patch." in h and "Good report. It gives the reasoning behind every suggestion" in h

@@ -176,11 +176,24 @@ def test_phone_formats_are_normalised(client):
 
 
 # ---------------------------------------------------------------- money
-def test_server_price_is_99_by_product_never_the_499_default():
-    assert api.VASTU_CAREER_PRICE_PAISE == 9900
-    assert api._order_amount_paise({"product": "vastu_career"}) == 9900
-    assert api._order_amount_paise({"product": "vastu_career", "payload": {"meta": {"variant": "/en/marriage-v4"}}}) == 9900
+def test_server_price_is_499_by_product():
+    assert api.VASTU_CAREER_PRICE_PAISE == 49900
+    assert api._order_amount_paise({"product": "vastu_career"}) == 49900
+    assert api._order_amount_paise({"product": "vastu_career", "payload": {"meta": {"variant": "/en/marriage-v4"}}}) == 49900
     assert api.PRODUCT_LABEL["vastu_career"] == "Vastu Career Report"
+
+
+def test_every_vastu_career_page_shows_the_server_price_and_the_999_mrp():
+    import glob
+    import os
+    pages = sorted(glob.glob(os.path.join(api.PAGES_DIR, "vastu-career*.html")))
+    assert len(pages) == 7
+    for path in pages:
+        with open(path, encoding="utf-8") as f:
+            html = f.read()
+        m = re.search(r"\bvar PRICE=(\d+), MRP=(\d+);", html)
+        assert m and int(m.group(1)) * 100 == api.VASTU_CAREER_PRICE_PAISE and m.group(2) == "999", path
+        assert html.count("₹'+MRP+'</s>") == 2, path                                      # the unlock button and the sticky bar
 
 
 def test_the_owner_approved_hook_is_on_the_main_page(page):

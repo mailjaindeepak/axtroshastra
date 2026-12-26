@@ -1,9 +1,9 @@
-"""Vastu Career Report: the Rs 99 payment path, with a SIMULATED Razorpay (no network, no keys).
+"""Vastu Career Report: the Rs 499 payment path, with a SIMULATED Razorpay (no network, no keys).
 
 Reference: the owner's "How Razorpay works in Career Intelligence" document. The shared /api/verify and /api/webhook routes do not check
 the payment status, amount or currency, and /api/verify marks a report paid even when it cannot fetch the payment. Numerology closes
 those gaps on its own routes; this product, which uses the shared routes, closes them for itself: a payment unlocks a Vastu report only
-if it is captured, exactly 9900 paise in INR, and belongs to an order WE created for that report.
+if it is captured, exactly 49900 paise in INR, and belongs to an order WE created for that report.
 
 This proves the SERVER side only. It does NOT prove Razorpay itself is configured: the live keys, webhook registration and auto-capture
 still need one real test-mode payment.
@@ -85,7 +85,7 @@ def _payments(rid):
         conn.close()
 
 
-def _hook(client, rid, payment_id, order_id, *, amount=9900, currency="INR", status="captured", secret=None, event="payment.captured",
+def _hook(client, rid, payment_id, order_id, *, amount=49900, currency="INR", status="captured", secret=None, event="payment.captured",
           signed=True):
     ent = {"id": payment_id, "order_id": order_id, "amount": amount, "currency": currency, "status": status, "method": "upi",
            "contact": "+919000000000", "email": "buyer@example.com", "notes": {"report_id": rid}}
@@ -108,23 +108,23 @@ def _paid(client, rid):
 
 # ---------------------------------------------------------------- the order
 @pytest.mark.parametrize("segment", ["student", "exam_aspirant"])
-def test_the_server_asks_razorpay_for_exactly_99_rupees(client, rzp, segment):
+def test_the_server_asks_razorpay_for_exactly_499_rupees(client, rzp, segment):
     rid, phone = _create(client, segment=segment, desk_direction="S")
     r = client.post("/api/order", json={"report_id": rid, "phone": phone})
     assert r.status_code == 200, r.text
     d = r.json()
-    assert d["amount"] == 9900 and d["currency"] == "INR" and d["razorpay_order_id"].startswith("order_stub_")
+    assert d["amount"] == 49900 and d["currency"] == "INR" and d["razorpay_order_id"].startswith("order_stub_")
     (call,) = rzp.order.calls
-    assert call["amount"] == 9900 and call["currency"] == "INR" and call["receipt"] == rid and call["notes"] == {"report_id": rid}
+    assert call["amount"] == 49900 and call["currency"] == "INR" and call["receipt"] == rid and call["notes"] == {"report_id": rid}
     rows = _payments(rid)
-    assert len(rows) == 1 and rows[0][0] == 9900 and rows[0][2] == "created"            # the actual amount is stored when the order is made
+    assert len(rows) == 1 and rows[0][0] == 49900 and rows[0][2] == "created"            # the actual amount is stored when the order is made
 
 
 def test_the_browser_cannot_change_the_price(client, rzp):
     rid, phone = _create(client)
     r = client.post("/api/order", json={"report_id": rid, "phone": phone, "amount": 1, "amount_paise": 1, "price": 1, "currency": "USD"})
-    assert r.status_code == 200 and r.json()["amount"] == 9900
-    assert rzp.order.calls[0]["amount"] == 9900 and rzp.order.calls[0]["currency"] == "INR"
+    assert r.status_code == 200 and r.json()["amount"] == 49900
+    assert rzp.order.calls[0]["amount"] == 49900 and rzp.order.calls[0]["currency"] == "INR"
 
 
 def test_an_unapproved_segment_never_reaches_razorpay(client, rzp):
@@ -140,7 +140,7 @@ def test_an_order_for_a_report_that_does_not_exist_is_refused(client, rzp):
 
 
 # ---------------------------------------------------------------- webhook (the main path)
-def test_a_correct_signed_captured_webhook_unlocks_the_report_and_records_99(client, rzp):
+def test_a_correct_signed_captured_webhook_unlocks_the_report_and_records_499(client, rzp):
     rid, phone = _create(client)
     oid = _order(client, rid, phone)
     assert not _paid(client, rid)                                                        # nothing is served before payment
@@ -149,11 +149,11 @@ def test_a_correct_signed_captured_webhook_unlocks_the_report_and_records_99(cli
     assert page.status_code == 200 and len(re.findall(r'<section class="page', page.text)) == 16
     assert "Share on WhatsApp" not in page.text and "Disclaimer" not in page.text and "axPdfDl" in page.text
     rows = _payments(rid)
-    assert len(rows) == 1 and rows[0][0] == 9900 and rows[0][2] == "captured" and rows[0][4] == "pay_vastu_ok_0001"
+    assert len(rows) == 1 and rows[0][0] == 49900 and rows[0][2] == "captured" and rows[0][4] == "pay_vastu_ok_0001"
 
 
 @pytest.mark.parametrize("what,kw", [
-    ("wrong amount", dict(amount=100)), ("amount of zero", dict(amount=0)), ("higher amount", dict(amount=49900)),
+    ("wrong amount", dict(amount=100)), ("amount of zero", dict(amount=0)), ("higher amount", dict(amount=59900)), ("the old Rs 99 price", dict(amount=9900)),
     ("wrong currency", dict(currency="USD")), ("not captured", dict(status="authorized")), ("refunded", dict(status="refunded")),
     ("failed", dict(status="failed")), ("no status", dict(status=None)),
 ])
@@ -215,7 +215,7 @@ def test_an_already_paid_report_is_not_charged_again(client, rzp):
 
 # ---------------------------------------------------------------- /api/verify (the browser fallback)
 def _ok_entity(**kw):
-    e = {"status": "captured", "amount": 9900, "currency": "INR", "contact": "+919000000001", "email": "buyer@example.com", "method": "card"}
+    e = {"status": "captured", "amount": 49900, "currency": "INR", "contact": "+919000000001", "email": "buyer@example.com", "method": "card"}
     e.update(kw)
     return e
 
@@ -226,7 +226,7 @@ def test_verify_unlocks_a_correct_captured_payment(client, rzp):
     rzp.payment.entity = _ok_entity()
     r = _verify(client, oid, "pay_verify_ok_0001")
     assert r.status_code == 200 and r.json() == {"ok": True, "report_id": rid}
-    assert _paid(client, rid) and _payments(rid)[0][0] == 9900
+    assert _paid(client, rid) and _payments(rid)[0][0] == 49900
 
 
 def test_verify_never_guesses_when_razorpay_cannot_be_reached(client, rzp):

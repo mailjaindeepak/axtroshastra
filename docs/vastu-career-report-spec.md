@@ -13,7 +13,7 @@ Build playbook the owner pointed to: https://claude.ai/artifact/LUqoswuKwZD5UT4t
 
 ## 1. Product meta
 - Name: Vastu Career Report. Product key: `vastu_career`. Page: `/en/vastu-career` (bare `/vastu-career` 301s to it). Indexable, in `sitemap()`, added to `ops/robot_customer/robot.spec.js`.
-- Price: Rs 99 ("for now"), server constant `VASTU_CAREER_PRICE_PAISE = 9900`, by product, never by variant. The real charged amount is stored at payment time (§13).
+- Price: Rs 499, shown against a struck-through MRP of Rs 999 (owner, 26 Dec 2026; was Rs 99), server constant `VASTU_CAREER_PRICE_PAISE = 49900`, by product, never by variant. The real charged amount is stored at payment time (§13).
 - English only at launch. Hindi twin is built after English is approved (owner, 19 Nov 2026); hreflang is added when it exists.
 - No homepage card for now (owner). The product page still gets 5 to 8 on-page reviews in house style (§5, no em-dashes per §5c).
 - Free test passes (owner asked for test tokens, 24 Nov 2026): the shared one-use tokens work. Mint with `GET /api/make_pass?key=<STATS_KEY>&n=5` on the target server (the admin key stays secret); a buyer opens `/en/vastu-career?pass=<token>` (or any option page) and the unlock button says 'free with your pass'. A pass unlocks exactly one report, is not a sale (no checkout or Purchase event; a 0 rupee `free_pass` payment is recorded), cannot unlock a segment whose copy is not approved, and is not used up by that refusal. Tokens minted locally are valid only on the local database.
@@ -137,7 +137,7 @@ Mock approved and printed to 323x623 pt PDF with page count equal to card count 
 - Job seeker: keep the borrowed student and professional sets, or provide a source.
 - Business owner cash box: sources split (SW opening north, north or east, or counter in the north or north-east); say which view the card follows.
 - Number tables: Mulank only or Mulank and Bhagyank; Ketu and Mulank 7; approve the number-to-direction derivation and the colour lists.
-- Whether Rs 99 stays after launch (struck-through price or offer timer on the page).
+- DECIDED (owner, 26 Dec 2026): Rs 499, struck from Rs 999. No offer timer on the page.
 - Revision log, 19 Nov 2026: from an external review the owner pasted, adopted the 16-page structure, the `desk_flexibility` input, the explicit "own segment only" rule, the owner-seat correction, and one-line door and sleeping mentions. Not adopted by owner choice: moving the date-of-birth pages out of the Vastu findings (kept as two pages, with the careful wording in section 4).
 - Who approves each segment's copy before it is written into code.
 
@@ -149,7 +149,7 @@ Built, tested and committed locally:
 - `vastu_career.py`: the free-preview engine (validation with field errors, segment matrix, rule B, Mulank direction table, five questions per segment, teaser with free data only). Reuses `numerology.compute_mulank`. Every cell is still a WORKING DEFAULT (owner approved them for the mock only).
 - `POST /api/vastu-career` in `api.py`, modelled on `/api/iq-test`: honeypot, captcha hook, phone normalisation, report id `secrets.token_urlsafe(12)`, `{report_id, teaser}`.
 - Server price `VASTU_CAREER_PRICE_PAISE = 9900` and the `vastu_career` branch in `_order_amount_paise`, added because an unknown product silently falls through to the Rs 499 default. `PRODUCT_LABEL` entry added.
-- `pages/vastu-career.html` served at `/en/vastu-career` (bare `/vastu-career` 301s), in `sitemap()` and in `ops/robot_customer/robot.spec.js`. Built from the Numerology landing page's own stylesheet, analytics block and footer; the in-page preview follows the approved mock (cover with the five questions, desk check, compass, setup, birth number, locked answers, Rs 99 button). Phone is collected in the form (as on Numerology); unlock calls the shared `/api/order` and `/api/verify`.
+- `pages/vastu-career.html` served at `/en/vastu-career` (bare `/vastu-career` 301s), in `sitemap()` and in `ops/robot_customer/robot.spec.js`. Built from the Numerology landing page's own stylesheet, analytics block and footer; the in-page preview follows the approved mock (cover with the five questions, desk check, compass, setup, birth number, locked answers, the price button). Phone is collected in the form (as on Numerology); unlock calls the shared `/api/order` and `/api/verify`.
 - Tests: `tests/test_vastu_engine.py` (78) and `tests/test_vastu_landing.py` (22).
 
 Added after the Student copy was approved (20 Nov 2026, decision log in `docs/vastu-career-copy-student.md` section H):
@@ -170,6 +170,6 @@ Working professional and Work from home added (24 Nov 2026): both copy documents
 
 NOT built yet (so the product is not shippable and must not be deployed): copy for the other five segments (each needs the owner's approval, then add the segment to `CONTENT` and `READY_SEGMENTS`); a real Razorpay test-mode payment (this machine has no keys, so only the DEMO_MODE path is tested); the WhatsApp templates and delivery check for this product; Hindi twin; on-page reviews (real ones only, none invented); privacy and terms wording for the new fields; the independent convergent audit (section 9) and the full browser test run.
 
-Open for the owner on the landing page: the 4.8 star and "reports generated" tiles are copied from the Numerology page and need confirming for this product; the Rs 99 button label; and whether the trust line "Built by IIT-IIM alumni" stays.
+Open for the owner on the landing page: the 4.8 star and "reports generated" tiles are copied from the Numerology page and need confirming for this product; and whether the trust line "Built by IIT-IIM alumni" stays.
 
 Owner decisions (24 Nov 2026, after the first deploy attempt): (1) the landing headline is now "Your career has a Vastu side. See how your desk reads." (title, share title and all six option pages match); (2) the main door question is removed from the form and the preview. The API still accepts an optional `door_direction` (older clients, tests) but the page no longer sends it, so the quick-fixes door line appears only if a door direction is supplied some other way. (3) The first guarded deploy failed on the robot SEO check (option pages had no canonical); fixed by `ab837a6` and the deploy rolled back to the 19 Nov version on its own.
