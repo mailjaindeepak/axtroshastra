@@ -27,6 +27,8 @@ Build against this doc; if the page needs to differ, change this doc first.
 - Unknown birth time is calculated at 12:00 noon, a rough time at the middle of the band: `api.create_kundli`.
   Say so. Never say "other sites assume noon".
 - Not every page is personal. Some pages are the same for every reader, so never write "every page is about you".
+- The "Astrological basis" notes on report pages 25 and 26 always say Saturn, whatever the chart: never sell them as proof.
+- The promotion answer has no date: say "how", not "when".
 - A generated report cannot be cancelled; a paid but undelivered one is put right: `/terms` 10 and 11.
 - Sample pages are real renders for a made-up person (Neha Kulkarni, 18 May 1984, 07:45, Pune), labelled as a sample.
 
