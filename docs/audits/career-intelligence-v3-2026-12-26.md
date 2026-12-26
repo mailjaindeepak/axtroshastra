@@ -15,6 +15,18 @@ Kept fixed-text report pages out of the samples; blocked a blank birth time; sta
 | 7 | A bad value in the hidden minute box blocked submit with no message | Box disabled when hidden |
 | 8 | E2E passed without /api/verify and tracking | Both asserted; retry, hang, free pass, already paid added |
 
+## Round 2 (new independent reviewer): 6 new, round 1 fixes confirmed
+| # | Finding | Result |
+|---|---|---|
+| 1 | After the Back button, the time fields shown did not match the time sent | Fields re-read on load and pageshow |
+| 2 | "Building your report" had no limit if the check hung | 10 s per check, 90 s overall, then "don't pay again" with a link |
+| 3 | "Same timing every time" is false: timing depends on the order date | Copy corrected |
+| 4 | "What hides your work" is not in the report | Copy corrected |
+| 5 | Income question pointed to pages that do not discuss income | Now "Answered on page 2" |
+| 6 | E2E ignored the Razorpay options and the save time limit | Both asserted |
+
 ## Existing problem in the paid report (owner to decide, not part of this change)
 English report pages 8, 13, 25, 26, 37, 42, 43 and 53 carry fixed sample text (CLAUDE.md 22), some of it contradicting
 the buyer's own answers on pages 2 and 3. `career_intelligence_assets.py`, `career_intelligence_report.py`.
+Round 2 also found: on page 2, answers 2 and 9 contradict each other in 100 of 300 random charts ("Not right time to
+switch" and "your chart says move"), and the "best window in the next three years" can start in the past.

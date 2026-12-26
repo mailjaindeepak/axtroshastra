@@ -24,6 +24,7 @@ async function setup(page, { pay = true } = {}) {
     window.dataLayer = [];
     window.dataLayer.push = function (a) { if (a && a[0] === 'event') window.__log('gtag ' + a[1]); return Array.prototype.push.apply(this, arguments); };
     window.Razorpay = function (o) {
+      window.__rzp = { key: o.key, order_id: o.order_id, amount: o.amount, currency: o.currency, prefill: o.prefill };
       this.open = async () => {
         window.__opened = (window.__opened || 0) + 1;
         if (!pay) return o.modal.ondismiss();
@@ -63,6 +64,7 @@ test('closing Razorpay keeps the report: the same details reopen payment, change
   await fill(page, info.project.name === 'mobile' ? '9811437743' : '9811437744');
   await submit(page);
   await expect(page.locator('#resume')).toContainText('Payment not completed');
+  expect(await page.evaluate(() => window.__rzp)).toEqual({ key: 'k', order_id: 'order_x', amount: 49900, currency: 'INR', prefill: { contact: seen.kundli[0].phone } });
   await page.click('#resumeBtn');
   await expect.poll(() => page.evaluate(() => window.__opened)).toBe(2);
   await page.click('#resumeAlt');
@@ -121,6 +123,51 @@ test('an order request that hangs gives the page back', async ({ page }, info) =
   await expect(page.locator('#resume')).toContainText("Payment didn't open");
   await expect(page.locator('#wait')).toBeHidden();
 });
+
+test('a save that hangs gives the form back', async ({ page }) => {
+  await page.clock.install();
+  await setup(page);
+  await page.route('**/api/kundli', () => {});
+  await fill(page, '9811437755');
+  await submit(page);
+  await expect(page.locator('#waitP')).toHaveText('Working out your chart');
+  await page.clock.fastForward(31_000);
+  await expect(page.locator('#formErr')).toContainText('not been charged');
+  await expect(page.locator('#wait')).toBeHidden();
+});
+
+test('paid but the report check hangs: says not to pay again and links to the report', async ({ page }, info) => {
+  await page.clock.install();
+  await setup(page);
+  await page.route('**/api/report/*', () => {});
+  await fill(page, info.project.name === 'mobile' ? '9811437756' : '9811437757');
+  await submit(page);
+  await expect(page.locator('#waitP')).toHaveText('Building your report');
+  for (let i = 0; i < 12; i++) await page.clock.runFor(10_000);
+  await expect(page.locator('#waitS')).toContainText("don't pay again");
+  await expect(page.locator('#waitS a')).toHaveAttribute('href', /^\/report\//);
+});
+
+for (const rough of [true, false]) {
+  test(`Back button: the birth time shown is the one sent (${rough ? 'rough' : 'exact'})`, async ({ page }, info) => {
+    const seen = await setup(page, { pay: false });
+    await fill(page, (info.project.name === 'mobile' ? '98114377' : '98114378') + (rough ? '58' : '59'));
+    if (rough) { await page.check('#unknownTime'); await page.selectOption('#f-approx', 'din'); }
+    await page.goto('/privacy');
+    await page.goBack();
+    await expect(page.locator('#unknownTime')).toBeChecked({ checked: rough });
+    await expect(page.locator('#tobApprox')).toBeVisible({ visible: rough });
+    await expect(page.locator('#tobField')).toBeVisible({ visible: !rough });
+    // browsers do not restore day and year (autocomplete off); the form asks for them again
+    await page.fill('#f-dd', '18');
+    await page.fill('#f-yy', '1984');
+    await page.fill('#f-place', 'Jaipur');
+    await page.locator('#f-place-list .ci', { hasText: 'Jaipur' }).first().click();
+    await submit(page);
+    await expect(page.locator('#resume')).toBeVisible();
+    expect(seen.kundli[0]).toMatchObject(rough ? { time_quality: 'T2', time_band: 'din', tob: null } : { time_quality: 'T0', tob: '07:45' });
+  });
+}
 
 for (const [what, reply] of [['a free pass', { free: true }], ['an already paid report', { already_paid: true }]]) {
   test(`${what} opens the report without Razorpay`, async ({ page }, info) => {

@@ -259,7 +259,7 @@ fbq('track', 'PageView');
         <li><b>Should I stay in my job or switch?</b><span>More on pages 27 to 30</span></li>
         <li><b>When is the best time to change jobs?</b><span>More on pages 3 and 40</span></li>
         <li><b>How is my next promotion likely to come?</b><span>More on page 41</span></li>
-        <li><b>When could my income grow?</b><span>More on pages 38 to 40</span></li>
+        <li><b>When could my income grow?</b><span>Answered on page 2</span></li>
         <li><b>Job, or my own business?</b><span>More on pages 32, 38 and 39</span></li>
         <li><b>What do the next three years look like?</b><span>More on pages 27 to 30</span></li>
         <li><b>What kind of role suits me most?</b><span>More on pages 31 to 36</span></li>
@@ -300,7 +300,7 @@ fbq('track', 'PageView');
     <p class="lead">For anyone with a job, a practice or a business, at any stage. It helps most when there is a decision in front of you.</p>
     <div class="who">
       <article><h3>You have an offer, or want one</h3><p>You see whether your chart favours staying, preparing or moving, and the period when a move is better supported.</p><small>Start with pages 2, 3 and 40</small></article>
-      <article><h3>You work hard and others get promoted</h3><p>You see how your recognition tends to come, through your current role or a change, and what you may be doing that hides your work.</p><small>Start with pages 11, 21 and 41</small></article>
+      <article><h3>You work hard and others get promoted</h3><p>You see how your recognition tends to come, through your current role or a change, and the blind spots that may be holding you back.</p><small>Start with pages 11, 21 and 41</small></article>
       <article><h3>You keep thinking about your own business</h3><p>You get a score out of 10 for how far you lean towards working for yourself, and what each route asks of you.</p><small>Start with pages 32, 38 and 39</small></article>
       <article><h3>You have started leading people</h3><p>You see how you lead and decide, where you tend to hold on too tightly, and which roles use that well.</p><small>Start with pages 12, 14 and 33</small></article>
       <article><h3>You are good at your job and bored of it</h3><p>You see what actually motivates you, and whether this is a phase for changing direction or for going deeper.</p><small>Start with pages 19, 34 and 35</small></article>
@@ -324,7 +324,7 @@ fbq('track', 'PageView');
         <h2>Don't take our word for it. Check the chart.</h2>
         <ol class="steps">
           <li><h3>We calculate your chart</h3><p>Planet positions for your date, time and place of birth come from the Swiss Ephemeris, using the Lahiri ayanamsa, the standard most Indian kundlis follow.</p></li>
-          <li><h3>We apply written rules</h3><p>Classical Vedic rules on dashas, transits and the career houses are written into software. The same birth details give the same chart, scores and timing every time.</p></li>
+          <li><h3>We apply written rules</h3><p>Classical Vedic rules on dashas, transits and the career houses are written into software. The same birth details always give the same chart and scores. Timing is worked out from the day you order.</p></li>
           <li><h3>We print what we used</h3><p>Your chart is on page 54, and pages 55 and 56 show which planets carry the most weight in your career reading.</p></li>
         </ol>
         <p class="check">Page 54 prints your chart. Compare it with any Lahiri kundli you already have, or show it to an astrologer you trust.</p>
@@ -421,7 +421,7 @@ fbq('track', 'PageView');
     <div class="faq">
       <h2>Questions people ask before buying</h2>
       <br>
-      <details open><summary>Is every page written only for me?</summary><p>Not every page. Your nine answers, scores, best window, strengths and action plan are worked out from your chart. Other pages are the same for every reader, such as the introduction, the long-term view on page 43 and most of the summary on page 53. Where those differ from your answers on pages 2 and 3, go by pages 2 and 3.</p></details>
+      <details open><summary>Is every page written only for me?</summary><p>Not every page. Your nine answers, scores, best window, strengths and action plan are worked out from your chart. Other pages are the same for every reader, such as the introduction, the long-term view on page 43 and most of the summary on page 53. Where those differ from your answers on pages 2 and 3, go by your scores and the timing on page 3.</p></details>
       <details><summary>How accurate is it?</summary><p>The planet positions are precise and you can check them. The interpretation is astrology: it describes tendencies and better or weaker periods, and it can be wrong. Use it as one more input to your decision, not the decision itself.</p></details>
       <details><summary>What if I don't know my birth time?</summary><p>You can still order. With a rough time we use the middle of that part of the day, and with no time at all we use 12 noon. Your rising sign and the timing can shift, so read those parts as approximate. If a parent or your birth certificate can tell you the time, get it first.</p></details>
       <details><summary>Will an astrologer call me?</summary><p>No. There are no sales calls and we don't pass your number to astrologers. You may get WhatsApp messages about this report, including a reminder if you leave the order unfinished.</p></details>
@@ -535,11 +535,17 @@ var PRICE = 499;
 
 /* the hidden minute box must not take part in validation, or a bad value blocks the form with no message */
 $('unknownTime').addEventListener('change', function(){ $('f-mm2').disabled = this.checked; });
+/* Back button: the browser puts the old answers back without telling the page. Re-read them, so the fields
+   shown and the birth time sent always match what the visitor sees. */
+function syncTime(){ ['unknownTime', 'f-hh', 'f-ap'].forEach(function(id){ $(id).dispatchEvent(new Event('change')); }); }
+document.addEventListener('DOMContentLoaded', syncTime);
+window.addEventListener('pageshow', syncTime);
 
 /* a request that hangs fails after `ms`, so the full-screen message never stays up for good */
-function post(url, body, ms){
+function post(url, body, ms){ return ask(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:body}, ms); }
+function ask(url, opts, ms){
   var c = new AbortController(), t = setTimeout(function(){ c.abort(); }, ms);
-  return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:body, signal:c.signal})
+  return fetch(url, Object.assign({signal:c.signal}, opts))
     .then(async function(r){ if(!r.ok) throw new Error(url + ' ' + r.status); return r.json(); })
     .finally(function(){ clearTimeout(t); });
 }
@@ -704,9 +710,10 @@ window.__renderTeaser = function(t){
 
 async function awaitReport(){
   wait('Building your report', 'Please keep this page open. It opens by itself.');
-  for(var i = 0; i < 45; i++){
+  var until = Date.now() + 90000;
+  while(Date.now() < until){
     try{
-      var d = await (await fetch('/api/report/' + REPORT_ID)).json();
+      var d = await ask('/api/report/' + REPORT_ID, {}, 10000);
       if(d.paid){
         if(!window.FREE_UNLOCK){
           if(window.fbq) fbq('track','Purchase',{value:PRICE,currency:'INR'},{eventID:REPORT_ID});
