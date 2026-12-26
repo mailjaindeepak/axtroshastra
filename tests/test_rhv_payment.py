@@ -214,7 +214,7 @@ def test_an_order_for_a_report_that_does_not_exist_is_refused(client, rzp, sale)
 
 
 # ---------------------------------------------------------------- webhook (the main path)
-def test_a_correct_signed_captured_webhook_unlocks_the_report_and_records_299(client, rzp, sale):
+def test_a_correct_signed_captured_webhook_unlocks_the_report_and_records_499(client, rzp, sale):
     rid, phone = _create(client)
     oid = _order(client, rid, phone)
     assert not _paid(rid)                                                                # nothing is unlocked before payment
@@ -370,11 +370,11 @@ def test_a_free_pass_unlock_sends_no_server_side_purchase_event(client, rzp, sal
     assert sale["purchase"] == [], "a free-pass unlock fired the server-side Purchase (Meta CAPI / GA4) as if it were a Rs 499 sale"
 
 
-def test_a_real_payment_does_send_the_server_side_purchase_for_299(client, rzp, sale):
+def test_a_real_payment_does_send_the_server_side_purchase_for_499(client, rzp, sale):
     rid, phone = _create(client)
     oid = _order(client, rid, phone)
     _hook(client, rid, _pid(), oid, contact=phone)
-    assert len(sale["purchase"]) == 1 and sale["purchase"][0][0] == rid and sale["purchase"][0][1] == 299.0
+    assert len(sale["purchase"]) == 1 and sale["purchase"][0][0] == rid and sale["purchase"][0][1] == 499.0
 
 
 def test_a_free_pass_cannot_bypass_the_closed_gate_and_is_not_used_up(client, rzp, sale, monkeypatch):

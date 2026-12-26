@@ -153,7 +153,7 @@ def test_a_correct_signed_captured_webhook_unlocks_the_report_and_records_499(cl
 
 
 @pytest.mark.parametrize("what,kw", [
-    ("wrong amount", dict(amount=100)), ("amount of zero", dict(amount=0)), ("higher amount", dict(amount=49900)),
+    ("wrong amount", dict(amount=100)), ("amount of zero", dict(amount=0)), ("higher amount", dict(amount=59900)), ("the old Rs 99 price", dict(amount=9900)),
     ("wrong currency", dict(currency="USD")), ("not captured", dict(status="authorized")), ("refunded", dict(status="refunded")),
     ("failed", dict(status="failed")), ("no status", dict(status=None)),
 ])
