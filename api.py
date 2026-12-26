@@ -4387,6 +4387,13 @@ def career_intelligence_v2_en():
     return _serve_page_with_nav(os.path.join(PAGES_DIR, "career-intelligence-v2.html"))
 
 
+@app.get("/en/career-intelligence-v3", include_in_schema=False)
+def career_intelligence_v3_en():
+    """Test variant of /en/career-intelligence: same report and price, no preview step (form -> Razorpay).
+    noindex and out of the sitemap. Spec: docs/career-intelligence-v3-page-spec.md."""
+    return _serve_page_with_nav(os.path.join(PAGES_DIR, "career-intelligence-v3.html"))
+
+
 @app.get("/career-intelligence-v2", include_in_schema=False)
 def career_intelligence_v2_redirect(request: Request):
     """Bare /career-intelligence-v2 → /en/career-intelligence-v2 (301)."""

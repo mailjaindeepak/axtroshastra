@@ -24,7 +24,7 @@ Code: `winback.py` (who and when), `whatsapp_sender.py` (AiSensy call), `api.py`
 |---|---|---|---|
 | Marriage | `/en|hi/marriage` | yes | no: phone is only saved when Pay is tapped |
 | Marriage | `/en|hi/marriage-v2`, `/en|hi/marriage-v3` | yes | yes |
-| Career Intelligence | `/en/career-intelligence`, `-v2` | yes | yes |
+| Career Intelligence | `/en/career-intelligence`, `-v2`, `-v3` | yes | yes |
 | Life Blueprint | `/en|hi/life-blueprint` | yes | yes |
 | Annual Report | `/en/annual-report` | yes | yes |
 | Numerology | `/en/numerology` (opens `/en/numerology/preview/<id>`) | yes | yes |

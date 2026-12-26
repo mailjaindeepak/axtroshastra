@@ -47,7 +47,7 @@ test.beforeAll(() => {
 // read /healthz {version} and run a feature's tests only when its commit is an
 // ancestor of the live SHA. That needs the deploy to stamp APP_COMMIT first.
 const PENDING_DEPLOY = new Set(
-  (process.env.OPS_PENDING_DEPLOY || '/en/marriage-v3,/hi/marriage-v3,/en/business-growth,/hi/business-growth,/en/annual-report,/en/relationship-harmony-vastu,/us/life-blueprint,/us/numerology,/hi/career-intelligence')
+  (process.env.OPS_PENDING_DEPLOY || '/en/marriage-v3,/hi/marriage-v3,/en/business-growth,/hi/business-growth,/en/annual-report,/en/relationship-harmony-vastu,/us/life-blueprint,/us/numerology,/hi/career-intelligence,/en/career-intelligence-v3')
     .split(',').map((s) => s.trim()).filter(Boolean),
 );
 
@@ -92,6 +92,7 @@ const ALL_PAGES = [
   { path: '/hi/career-growth',  label: 'Career Growth (HI)' },
   { path: '/en/career-intelligence', label: 'Career Intelligence (EN)' },
   { path: '/hi/career-intelligence', label: 'Career Intelligence (HI)' },
+  { path: '/en/career-intelligence-v3', label: 'Career Intelligence V3 (EN)' },
   { path: '/en/numerology', label: 'Numerology (EN)' },
   { path: '/en/life-blueprint', label: 'Life Blueprint (EN)' },
   { path: '/hi/life-blueprint', label: 'Life Blueprint (HI)' },
@@ -228,6 +229,20 @@ async function fillMarriageV2(page) {
   await page.fill('#f-dd', '22');
   await page.selectOption('#f-mm', '07');
   await page.fill('#f-yy', '1996');
+  await page.selectOption('#f-hh', TIME.hh);
+  await page.fill('#f-mm2', TIME.mm);
+  await page.selectOption('#f-ap', TIME.ap);
+  await pickCity(page, 'f', 'Delhi');
+  await page.fill('#f-whatsapp', testPhone());
+  await page.locator('#kundliForm button[type="submit"]').click();
+}
+
+// Career Intelligence v3: the v2 marriage form without the gender field.
+async function fillCareerIntelV3(page) {
+  await page.fill('#f-name', 'Test Meera');
+  await page.fill('#f-dd', '22');
+  await page.selectOption('#f-mm', '07');
+  await page.fill('#f-yy', '1986');
   await page.selectOption('#f-hh', TIME.hh);
   await page.fill('#f-mm2', TIME.mm);
   await page.selectOption('#f-ap', TIME.ap);
@@ -456,6 +471,13 @@ const FUNNELS = [
     form: '#milanForm',
     fill: fillCompatibility,
     hasTeaser: true,
+  },
+  {
+    name: 'career-intelligence-v3',
+    paths: { en: '/en/career-intelligence-v3' },
+    form: '#kundliForm',
+    fill: fillCareerIntelV3,
+    hasTeaser: false,   // form goes straight to Razorpay
   },
   {
     name: 'career',

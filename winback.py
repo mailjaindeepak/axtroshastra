@@ -48,6 +48,7 @@ LINKS = {
     ("milan", "/hi/compatibility"): "/hi/compatibility",
     ("career_intelligence", "/en/career-intelligence"): "/en/career-intelligence",
     ("career_intelligence", "/hi/career-intelligence"): "/hi/career-intelligence",
+    ("career_intelligence", "/en/career-intelligence-v3"): "/en/career-intelligence-v3",
     ("career_intelligence_v2", "/en/career-intelligence-v2"): "/en/career-intelligence-v2",
     ("vyapar", "/en/business-growth"): "/en/business-growth",
     ("vyapar", "/hi/business-growth"): "/hi/business-growth",
