@@ -580,7 +580,7 @@ fbq('track', 'PageView');
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script>
 (function(){
-  var PRICE=99;
+  var PRICE=499, MRP=999;
   var f=document.getElementById('mkForm'), go=document.getElementById('mkGo'), ov=document.getElementById('ov'), ovt=document.getElementById('ovT');
   function $(id){return document.getElementById(id);}
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -691,7 +691,7 @@ fbq('track', 'PageView');
       '<div class="v-numtxt"><b>The working.</b> '+wk+'.<br><br>In the number tradition, '+esc(n.mulank)+' is linked with '+esc(n.planet)+(n.direction?', whose direction is the '+esc(n.direction.toLowerCase())+'.':'.')+' '+esc(n.tip)+'</div></div>'+
       '<div class="v-grid">'+grid+'</div><div class="v-cap" style="text-align:left">This part is numerology, not Vastu. Planet links follow the scheme used in Indian numerology; some writers assign 4 and 7 differently.</div></div>'+
     '<div class="v-locked"><div class="v-lh">Your 5 answers are ready</div><div class="v-ls">'+(ready?'Worked out from your desk direction and date of birth. Unlock to read them.':'Worked out from your desk direction and date of birth. They will be in your complete report.')+'</div>'+lq+'<div class="v-also">'+also+'</div>'+
-      (ready?'<div class="v-ctawrap"><button type="button" class="v-cta" data-buy>Unlock My Full Vastu Report&nbsp;&mdash;&nbsp;'+(PASS?'free with your pass':'₹'+PRICE)+'</button><div class="v-sub2">Personalised using your desk direction and date of birth</div></div>':'<div class="v-note" style="margin-top:14px;text-align:center">The complete report for your option is being prepared and is not on sale yet. Your free preview stays on this page.</div>')+'</div>'+
+      (ready?'<div class="v-ctawrap"><button type="button" class="v-cta" data-buy><span>Unlock My Full Vastu Report&nbsp;&mdash;&nbsp;'+(PASS?'free with your pass':'<s style="opacity:.7;font-weight:600">₹'+MRP+'</s> ₹'+PRICE)+'</span></button><div class="v-sub2">Personalised using your desk direction and date of birth</div></div>':'<div class="v-note" style="margin-top:14px;text-align:center">The complete report for your option is being prepared and is not on sale yet. Your free preview stays on this page.</div>')+'</div>'+
     '<p class="v-fine">Vastu Shastra and numerology are belief systems, not sciences. This report offers traditional guidance for reflection, not prediction.</p>';
   }
 
@@ -700,7 +700,7 @@ fbq('track', 'PageView');
   function syncBar(){
     var show=false, l1=$('stL1'), l2=$('stL2'), b=$('stickyBtn');
     if(RID&&T&&T.ready===false){ show=true; l1.textContent='Vastu Career Report'; l2.innerHTML='Your free preview is ready'; b.textContent='View Preview'; }
-    else if(RID){ show=true; l1.textContent='Vastu Career Report'; l2.innerHTML=PASS?'Pass applied &middot; free unlock':'<b class="p">₹'+PRICE+'</b> &middot; One-time payment'; b.textContent=PASS?'Unlock':'Unlock ₹'+PRICE; }
+    else if(RID){ show=true; l1.textContent='Vastu Career Report'; l2.innerHTML=PASS?'Pass applied &middot; free unlock':'<s>₹'+MRP+'</s> <b class="p">₹'+PRICE+'</b> &middot; One-time payment'; b.textContent=PASS?'Unlock':'Unlock ₹'+PRICE; }
     else { show=window.scrollY>=hero.offsetHeight-120; l1.textContent='Vastu Career Report'; l2.innerHTML='Free &middot; takes under a minute'; b.textContent='Get Free Preview'; }
     bar.hidden=!show; document.body.style.paddingBottom=show?'84px':'';
   }

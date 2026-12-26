@@ -620,7 +620,8 @@ fbq('track', 'PageView');
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script>
 (function(){
-  var PRICE=299;
+  var PRICE=499;
+  var MRP=999;
   var f=document.getElementById('mkForm'), go=document.getElementById('mkGo'), ov=document.getElementById('ov'), ovt=document.getElementById('ovT');
   function $(id){return document.getElementById(id);}
   /* dynamic text is only ever written with textContent through el(); nothing from the API or the form goes through innerHTML */
@@ -820,6 +821,7 @@ fbq('track', 'PageView');
     var u=el('div','rh-unlock');
     u.appendChild(el('div','t','Unlock your full 16-page report'));
     u.appendChild(el('p','s','Your fixes, colours and home corner, made from your answers.'));
+    if(!PASS){ var m=el('p','rh-small','MRP '); m.appendChild(el('s','','Rs. '+MRP)); u.appendChild(m); }
     var b=el('button','rh-cta','Unlock my Full Report for Rs. '+PRICE); b.type='button'; b.setAttribute('data-buy',''); u.appendChild(b);
     if(PASS) u.appendChild(el('p','rh-small','Your free pass is applied.'));
     u.appendChild(el('p','rh-small','Your report is made for you and sent right after payment. If it does not reach you, we will resend it.'));

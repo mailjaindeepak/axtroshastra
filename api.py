@@ -489,7 +489,7 @@ PRICE_PAISE = 49900                       # ₹499 — server-side only, never t
 MILAN_PRICE_PAISE = 49900                 # ₹499 (MRP ₹999) — milan landing price (/milan and /match funnels) (owner, 15 Dec 2026)
 CAREER_INTEL_PRICE_PAISE = 49900          # ₹499 — Career Intelligence report
 CAREER_INTEL_V2_PRICE_PAISE = 49900       # ₹499 — Career Intelligence v2
-VYAPAR_PRICE_PAISE = 19900                # ₹199 — Business Growth (vyapar)
+VYAPAR_PRICE_PAISE = 49900                # ₹499 (MRP ₹999) — Business Growth (vyapar), EN + HI (owner, 26 Dec 2026; was ₹199)
 _MILAN_VARIANTS = ("/milan", "/match", "/en/compatibility", "/hi/compatibility")
 MARRIAGE_V4_PRICE_PAISE = 19900           # ₹199 — marriage-v4 price variant
 MARRIAGE_V2_PRICE_PAISE = 49900           # ₹499 (MRP ₹999) — marriage-v2, EN + HI (owner, 15 Dec 2026)
@@ -497,9 +497,9 @@ LIFE_BLUEPRINT_PRICE_PAISE = 99900        # ₹999 — Life Blueprint only
 IQ_TEST_PRICE_PAISE = 4900                # ₹49 — IQ Test report
 DIWALI_PRICE_PAISE = 29900                # ₹299 — Diwali Wealth & Prosperity Report (by product, never by variant)
 ANNUAL_PRICE_PAISE = 49900                # ₹499 — Annual Report (struck from ₹999 on the page only); by product, never by variant
-VASTU_CAREER_PRICE_PAISE = 9900           # ₹99 — Vastu Career Report ("for now", owner 19 Nov 2026); by product, never by variant
-RELATIONSHIP_HARMONY_PRICE_PAISE = 29900  # ₹299 — Relationship Harmony Vastu Report (owner, 1 Dec 2026; was ₹99 at launch); by product, never by variant
-# Products whose payments the shared routes verify strictly (captured, exact price in INR, an order WE created for the report).
+VASTU_CAREER_PRICE_PAISE = 49900          # ₹499 (MRP ₹999) — Vastu Career Report (owner, 26 Dec 2026; was ₹99); by product, never by variant
+RELATIONSHIP_HARMONY_PRICE_PAISE = 49900  # ₹499 (MRP ₹999) — Relationship Harmony Vastu Report (owner, 26 Dec 2026; was ₹299, ₹99 at launch); by product, never by variant
+# Products whose payments the shared routes verify strictly (captured, in INR, the exact amount of an order WE created for the report).
 _PAYMENT_GUARDED_PRICES = {"vastu_career": VASTU_CAREER_PRICE_PAISE, "relationship_harmony": RELATIONSHIP_HARMONY_PRICE_PAISE}
 _LIFE_BLUEPRINT_VARIANTS = ("/en/life-blueprint", "/hi/life-blueprint",
                              "/jeevan", "/en/jeevan", "/hi/jeevan")
@@ -2598,23 +2598,27 @@ def create_order(body: OrderIn, request: Request, background_tasks: BackgroundTa
 
 def _paid_product_problem(conn, rid: str, *, product, status, amount, currency, order_id):
     """Vastu Career and Relationship Harmony only (as Numerology does for its own routes; the shared routes trust notes.report_id): a
-    payment may unlock the report only if Razorpay says it is captured, it is exactly the server price for THAT product in INR, and it
-    belongs to an order WE created for this report. Returns None when everything matches, else a short reason (never shown to a customer)."""
-    expected = _PAYMENT_GUARDED_PRICES.get(product)
-    if expected is None:
+    payment may unlock the report only if Razorpay says it is captured, in INR, for an order WE created for this report, and for exactly the
+    amount stored on that order (the server price when the order was made, so a price change never strands a payment already in flight).
+    Returns None when everything matches, else a short reason (never shown to a customer)."""
+    if product not in _PAYMENT_GUARDED_PRICES:
         return "unguarded_product"            # caller bug: only call this for a guarded product
     if status in ("created", "authorized"):
         return "not_captured"                 # still pending: verify tells the page to wait, the webhook settles it when it is captured
     if status != "captured":
         return "bad_status"                   # refunded, failed or unknown: never unlocks
-    if currency != "INR" or int(amount or 0) != expected:
+    if currency != "INR":
         return "amount_or_currency_mismatch"
     if not order_id:
         return "no_order_id"
     with conn.cursor() as cur:
-        cur.execute("SELECT 1 FROM payments WHERE razorpay_order_id=%s AND report_id=%s LIMIT 1", (order_id, rid))
-        if not cur.fetchone():
-            return "order_not_ours"
+        cur.execute("SELECT amount_paise FROM payments WHERE razorpay_order_id=%s AND report_id=%s AND currency='INR' "
+                    "ORDER BY created_at LIMIT 1", (order_id, rid))
+        row = cur.fetchone()
+    if not row:
+        return "order_not_ours"
+    if int(amount or 0) <= 0 or int(amount or 0) != int(row[0] or 0):
+        return "amount_or_currency_mismatch"
     return None
 
 
