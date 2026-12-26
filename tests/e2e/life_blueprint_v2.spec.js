@@ -1,0 +1,155 @@
+// /en/life-blueprint-v2: long sales page, form last, no preview. Form -> /api/kundli -> /api/order -> Razorpay.
+// All /api calls and Razorpay are stubbed.
+const { test, expect } = require('./fixtures');
+
+const PATH = '/en/life-blueprint-v2', RID = 'AbC123xyz_-9';
+const CITY = { name: 'Pune', region: 'Maharashtra', country: 'India', label: 'Pune, Maharashtra', lat: 18.52, lon: 73.85, tz: 'Asia/Kolkata' };
+
+async function setup(page, { paid = false, kundli = {}, report } = {}) {
+  const calls = { kundli: [], order: [], verify: [] };
+  let settled = paid;
+  await page.addInitScript(() => {
+    window.__fb = [];
+    window.fbq = function () { window.__fb.push([].slice.call(arguments)); };   // the page's own snippet keeps an existing fbq
+  });
+  await page.route('https://checkout.razorpay.com/**', (r) => r.fulfill({ contentType: 'text/javascript',
+    body: 'window.Razorpay=function(o){window.__rzp=o;window.__opens=(window.__opens||0)+1;};window.Razorpay.prototype.open=function(){};' }));
+  await page.route('**/api/city-suggest*', (r) => r.fulfill({ json: { results: [CITY] } }));
+  await page.route('**/api/kundli', (r) => { calls.kundli.push(r.request().postDataJSON()); r.fulfill({ json: { report_id: RID, teaser: { moon_sign_en: 'Scorpio' } }, ...kundli }); });
+  await page.route('**/api/order', (r) => { calls.order.push(r.request().postDataJSON()); r.fulfill({ json: { razorpay_order_id: 'order_1', amount: 99900, currency: 'INR', key_id: 'rzp_test_x' } }); });
+  await page.route('**/api/verify', (r) => { calls.verify.push(1); settled = true; r.fulfill({ json: { ok: true } }); });
+  await page.route('**/api/report/**', (r) => r.fulfill(report || { json: settled ? { paid: true, report: {} } : { paid: false, teaser: { moon_sign_en: 'Scorpio' }, who: { name: 'Asha', dob: '1995-08-15' }, product: 'blueprint' } }));
+  await page.route((u) => u.pathname === '/report/' + RID, (r) => r.fulfill({ body: 'the report', contentType: 'text/html' }));
+  return calls;
+}
+async function fill(page) {
+  await page.locator('#f-name').pressSequentially('Asha Rao');
+  await page.selectOption('#f-gender', 'female');
+  await page.fill('#f-dd', '19'); await page.selectOption('#f-mm', '08'); await page.fill('#f-yy', '1991');
+  await page.selectOption('#f-hh', '12'); await page.fill('#f-min', '5'); await page.selectOption('#f-ap', 'AM');
+  await page.locator('#f-place').pressSequentially('Pun'); await page.locator('#cities div').first().click();
+  await page.fill('#f-whatsapp', '98765 43210');
+}
+const starts = (page) => page.evaluate(() => window.__fb.filter((a) => a[1] === 'FormStart').length);
+const opens = (page) => page.evaluate(() => window.__opens || 0);
+
+test('form start fires once, on real typing, not on buttons, taps or focus', async ({ page }) => {
+  await setup(page); await page.goto(PATH);
+  await page.locator('#sample [data-order]').click();
+  await expect(page.locator('#order')).toBeInViewport();
+  await page.locator('#f-name').click(); await page.locator('#f-dd').focus();
+  expect(await starts(page)).toBe(0);
+  await page.locator('#f-name').pressSequentially('As');
+  expect(await starts(page)).toBe(1);
+  await page.locator('#f-dd').pressSequentially('19');
+  expect(await starts(page)).toBe(1);
+});
+
+test('form goes straight to Razorpay, then to the report', async ({ page }) => {
+  const calls = await setup(page); await page.goto(PATH); await fill(page);
+  await page.locator('#payBtn').click();
+  await expect.poll(() => opens(page)).toBe(1);
+  expect(calls.kundli[0]).toMatchObject({ name: 'Asha Rao', gender: 'female', dob: '1991-08-19', tob: '00:05', time_quality: 'T0', lat: 18.52, tz: 'Asia/Kolkata', phone: '+919876543210', product: 'blueprint', variant: PATH });
+  expect(calls.order[0]).toMatchObject({ report_id: RID, phone: '+919876543210' });
+  expect(await page.evaluate(() => window.__rzp.amount)).toBe(99900);
+  await page.evaluate(() => window.__rzp.handler({ razorpay_payment_id: 'p', razorpay_order_id: 'order_1', razorpay_signature: 's' }));
+  await page.waitForURL('**/report/' + RID);
+  expect(calls.verify.length).toBe(1);
+});
+
+test('closing Razorpay keeps the details; paying again reuses the report, changed details do not', async ({ page }) => {
+  const calls = await setup(page); await page.goto(PATH); await fill(page);
+  await page.locator('#payBtn').click();
+  await expect.poll(() => opens(page)).toBe(1);
+  await page.evaluate(() => window.__rzp.modal.ondismiss());
+  await expect(page.locator('#payStatus')).toContainText('Payment was not completed');
+  for (const t of ['Asha Rao', '19-08-1991', '12:05 AM', 'Pune, Maharashtra', 'Scorpio']) await expect(page.locator('#sumList')).toContainText(t);
+  await page.locator('#unlockBtn').click();
+  await expect.poll(() => opens(page)).toBe(2);
+  expect(calls.kundli.length).toBe(1);
+  await page.evaluate(() => window.__rzp.modal.ondismiss());
+  await page.locator('#editBtn').click();
+  await page.locator('#payBtn').click();                       // nothing changed
+  await expect.poll(() => opens(page)).toBe(3);
+  expect(calls.kundli.length).toBe(1);
+  await page.evaluate(() => window.__rzp.modal.ondismiss());
+  await page.locator('#editBtn').click(); await page.fill('#f-dd', '20'); await page.locator('#payBtn').click();
+  await expect.poll(() => opens(page)).toBe(4);
+  expect(calls.kundli.length).toBe(2);
+});
+
+test('missing or impossible details are shown next to the field and nothing is sent', async ({ page }) => {
+  const calls = await setup(page); await page.goto(PATH);
+  await page.locator('#payBtn').click();
+  for (const id of ['name', 'gender', 'dob', 'tob', 'place', 'wa']) await expect(page.locator('#e-' + id)).not.toBeEmpty();
+  await expect(page.locator('#f-name')).toBeFocused();
+  await fill(page); await page.fill('#f-dd', '31'); await page.selectOption('#f-mm', '02'); await page.fill('#f-min', '75');
+  await page.locator('#payBtn').click();
+  await expect(page.locator('#e-dob')).toContainText('does not exist');
+  await expect(page.locator('#e-tob')).toContainText('between 0 and 59');
+  expect(calls.kundli.length).toBe(0);
+});
+
+test('unknown birth time: must choose a rough time, then sends the right quality', async ({ page }) => {
+  const calls = await setup(page); await page.goto(PATH); await fill(page);
+  await page.check('#unknownTime'); await page.locator('#payBtn').click();
+  await expect(page.locator('#e-approx')).not.toBeEmpty();
+  await page.selectOption('#f-approx', 'shaam'); await page.locator('#payBtn').click();
+  await expect.poll(() => calls.kundli.length).toBe(1);
+  expect(calls.kundli[0]).toMatchObject({ time_quality: 'T2', time_band: 'shaam', tob: null });
+});
+
+test('a server error leaves the form usable and says nothing was charged', async ({ page }) => {
+  await setup(page, { kundli: { status: 500, json: { detail: 'boom' } } }); await page.goto(PATH); await fill(page);
+  await page.locator('#payBtn').click();
+  await expect(page.locator('#e-form')).toContainText('You have not been charged');
+  await expect(page.locator('#payBtn')).toBeEnabled();
+  expect(await opens(page)).toBe(0);
+});
+
+test('reminder link opens the order summary and pays with the saved number', async ({ page }) => {
+  const calls = await setup(page); await page.goto(PATH + '?rid=' + RID);
+  await expect(page.locator('#sumList')).toContainText('Asha');
+  await expect(page.locator('#kundliForm')).toBeHidden();
+  await page.locator('#unlockBtn').click();
+  await expect.poll(() => opens(page)).toBe(1);
+  expect(calls.order[0]).toMatchObject({ report_id: RID, phone: null });
+});
+
+test('no sideways scroll, no menu, sticky button hides at the form', async ({ page }) => {
+  await setup(page); await page.goto(PATH);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(page.locator('#axs-nav')).toBeHidden();
+  await expect(page.locator('#stickyBar')).toBeHidden();
+  await page.locator('.areas').scrollIntoViewIfNeeded();
+  await expect(page.locator('#stickyBar')).toBeVisible();
+  await page.locator('#order h2').scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.getElementById('order').scrollIntoView({ behavior: 'instant' }));
+  await expect(page.locator('#stickyBar')).toBeHidden();
+});
+
+// Engagement events: read what the page hands to sendBeacon.
+async function engagement(page) {
+  await page.addInitScript(() => { window.__ev = []; navigator.sendBeacon = (u, b) => { b.text().then((t) => { const e = JSON.parse(t); if (e.label) window.__ev.push(e.event + ':' + e.label); }); return true; }; });
+  return () => page.evaluate(() => window.__ev);
+}
+
+test('scroll depth is sent once each at 25, 50 and 75', async ({ page }) => {
+  await setup(page); const sent = await engagement(page); await page.goto(PATH);
+  const to = (p) => page.evaluate((x) => scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * x, behavior: 'instant' }), p);
+  await to(0.2); await page.waitForTimeout(150); expect(await sent()).toEqual([]);
+  await to(0.3); await expect.poll(sent).toEqual(['scroll:25']);
+  await to(0.8); await expect.poll(sent).toEqual(['scroll:25', 'scroll:50', 'scroll:75']);
+  await to(0); await to(0.9); await page.waitForTimeout(200); expect((await sent()).length).toBe(3);
+});
+
+test('each button is named, and its jump to the form is not counted as scrolling', async ({ page }) => {
+  await setup(page); const sent = await engagement(page); await page.goto(PATH);
+  await page.locator('[data-ev=go_to_order_form]').click();
+  await page.waitForTimeout(1700);
+  expect(await sent()).toEqual(['button_click:go_to_order_form']);
+  for (const b of ['see_whats_inside', 'get_my_report_1', 'get_my_report_2', 'fill_birth_details', 'pay_999']) await page.locator('[data-ev=' + b + ']').click();
+  await page.locator('.areas').scrollIntoViewIfNeeded(); await page.locator('[data-ev=get_my_report_sticky]').click();
+  await expect.poll(sent).toEqual(['go_to_order_form', 'see_whats_inside', 'get_my_report_1', 'get_my_report_2', 'fill_birth_details', 'pay_999', 'get_my_report_sticky'].map((x) => 'button_click:' + x));
+  expect(await page.evaluate(() => window.__fb.filter((a) => /FormStart/.test(a[1])).length)).toBe(0);
+});

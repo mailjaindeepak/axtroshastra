@@ -30,6 +30,10 @@ WORDING = {
         # typos that come from the report code itself (paid reports have them too; drop these once fixed there)
         ("in love..", "in love."), ("As the Venus: period", "As the Venus period"), ("Venus:'s window", "Venus's window"),
         ("Venus: drives", "Venus drives"),
+        # Life Blueprint
+        ("decisions made under pressure", "decisions made in a hurry"), ("timing pressure", "push on timing"), ("heavier pressure that rewards", "heavier work that rewards"),
+        ("under pressure", "when stakes rise"), ("to stop worrying and decide", "to decide"), ("feels calmer", "feels easier"),
+        ("Any medical, fertility or pregnancy diagnosis", "Anything about fertility or pregnancy"),
     ],
     "hi": [("चिंता", "उलझन"), ("तनाव", "खिंचाव"), ("सेहत", "दिनचर्या"), ("स्वास्थ्य", "देखभाल"),
            ("Venus: दौर", "शुक्र का दौर"), ("Venus: का दौर", "शुक्र का दौर"), ("शुक्र: इस दौर", "शुक्र इस दौर")],
@@ -63,7 +67,7 @@ def payloads() -> dict:
 
     from career_intelligence_report import compute_career_intelligence
     from engine import compute_report
-    from products import compute_vyapar
+    from products import compute_blueprint, compute_vyapar
 
     def prep(report, lang, dob, tob, place):
         report["meta"].update(lang=lang, _birth={"dob": dob, "tob": tob, "tz": 5.5}, place=place)
@@ -83,10 +87,15 @@ def payloads() -> dict:
         "career-intel-sample-hi": ("career_intelligence", prep(compute_career_intelligence(     # same chart as the English sample
             "राजेश मेनन", "1972-03-14", "10:30", 5.5, 12.9716, 77.5946, place="बेंगलुरु", as_of=datetime(2026, 12, 24)),
             "hi", "1972-03-14", "10:30", "बेंगलुरु")),
+        # a made-up person, not a customer; the page says so
+        "life-blueprint-sample": ("blueprint", prep(compute_blueprint("Meera Iyer", "1991-08-19", "07:40", 5.5, 18.5204, 73.8567),
+                                                    "en", "1991-08-19", "07:40", "Pune, Maharashtra")),
     }
 
 
 NAMES = ("mv2s-en", "mv2s-hi", "vyapar-sample", "vyapar-sample-hi", "career-intel-sample-hi")
+# Samples that show only some pages: the images are kept for these page numbers and the full PDF is not published.
+PICKS = {"life-blueprint-sample": (1, 4, 5, 6, 7, 11, 25, 27, 29, 41)}
 
 
 def build_pdfs(names) -> None:
@@ -115,13 +124,17 @@ def build_images(names) -> None:
             os.remove(old)
         with fitz.open(os.path.join(STATIC, name + ".pdf")) as doc:
             for i, page in enumerate(doc, 1):
+                if i not in PICKS.get(name, range(1, len(doc) + 1)):
+                    continue
                 zoom = IMG_WIDTH / page.rect.width
                 page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False).save(os.path.join(STATIC, f"{name}-{i:02d}.jpg"), jpg_quality=85)
-            print(name, len(doc), "page images")
+            print(name, len(doc), "pages in the report")
+        if name in PICKS:
+            os.remove(os.path.join(STATIC, name + ".pdf"))
 
 
 if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else ""
-    if step not in ("pdf", "images") or set(sys.argv[2:]) - set(NAMES):
+    if step not in ("pdf", "images") or set(sys.argv[2:]) - set(NAMES) - set(PICKS):
         raise SystemExit(__doc__)
-    {"pdf": build_pdfs, "images": build_images}[step](sys.argv[2:] or NAMES)
+    {"pdf": build_pdfs, "images": build_images}[step](sys.argv[2:] or [*NAMES, *PICKS])

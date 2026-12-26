@@ -5,6 +5,7 @@
   // WRONG product's page (hand-edited URL) must not restore: the preview and the price would not match.
   var PRODUCT = {
     '/en/life-blueprint': 'blueprint', '/hi/life-blueprint': 'blueprint',
+    '/en/life-blueprint-v2': 'blueprint',
     '/en/compatibility': 'milan', '/hi/compatibility': 'milan',
     '/en/career-intelligence': 'career_intelligence', '/hi/career-intelligence': 'career_intelligence',
     '/en/career-intelligence-v2': 'career_intelligence_v2',

@@ -26,6 +26,7 @@ Code: `winback.py` (who and when), `whatsapp_sender.py` (AiSensy call), `api.py`
 | Marriage | `/en|hi/marriage-v2`, `/en|hi/marriage-v3` | yes | yes |
 | Career Intelligence | `/en/career-intelligence`, `-v2` | yes | yes |
 | Life Blueprint | `/en|hi/life-blueprint` | yes | yes |
+| Life Blueprint | `/en/life-blueprint-v2` (link opens the order summary, there is no preview) | yes | yes |
 | Annual Report | `/en/annual-report` | yes | yes |
 | Numerology | `/en/numerology` (opens `/en/numerology/preview/<id>`) | yes | yes |
 | Compatibility, Business Growth | `/en|hi/...` | yes | yes |
