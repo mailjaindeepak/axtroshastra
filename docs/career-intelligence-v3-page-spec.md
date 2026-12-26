@@ -8,7 +8,7 @@ Build against this doc; if the page needs to differ, change this doc first.
 |---|---|
 | Where | New test page. The live page stays as it is. Not in the sitemap, `noindex,follow`, self-canonical. Not on the homepage. |
 | Flow | Form, then straight to Razorpay, no preview (same as marriage-v3). |
-| Proof | Only what we can prove. No ratings, report counts, reviews, countdown or struck-through price until there is real data. |
+| Proof | Only what we can prove. No ratings, report counts, reviews or countdown until there is real data. Owner later asked for a struck MRP of ₹999 (hero, order section, bottom bar), line icons, and no address under "Who is behind it". |
 | Audience | All professionals, organised by situation, not by age. |
 | Language | English first. Hindi after the English is approved. |
 

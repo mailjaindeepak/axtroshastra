@@ -32,10 +32,24 @@ def test_shared_funnel_pieces_are_there(client):
 
 
 def test_only_provable_proof(client):
-    """Owner, 26 Dec 2026: no ratings, counts, reviews, countdown or struck price on this page."""
+    """Owner, 26 Dec 2026: no ratings, counts, reviews or countdown on this page.
+    The struck MRP of 999 was then asked for by the owner."""
     text = _visible(client.get(PATH).text)
-    for claim in ("★", "4.7", "15,058", "14,200", "reports generated", "NASA", "JPL", "999", "offer ends", "Loved by"):
+    for claim in ("★", "4.7", "15,058", "14,200", "reports generated", "NASA", "JPL", "offer ends", "Loved by"):
         assert claim not in text, claim
+
+
+def test_mrp_and_no_address_in_who_is_behind_it(client):
+    html = client.get(PATH).text
+    assert html.count('MRP <s>₹999</s>') == 2
+    behind = html.split("Who is behind it</h3>")[1].split("</div>")[0]
+    assert "Capital Greens" not in behind and "110015" not in behind
+
+
+def test_every_icon_used_exists(client):
+    html = client.get(PATH).text
+    used = set(re.findall(r'href="#(i-[a-z-]+)"', html))
+    assert used and used == set(re.findall(r'<symbol id="(i-[a-z-]+)"', html))
 
 
 def test_no_flagged_words_in_the_page_copy():
@@ -59,7 +73,9 @@ def test_price_on_the_page_is_the_price_charged(client):
     paise = api._order_amount_paise(api.get_report(rid))
     html = client.get(PATH).text
     assert f"var PRICE = {paise // 100};" in html
-    assert set(re.findall(r"₹(\d+)", _visible(html))) == {str(paise // 100)}
+    assert set(re.findall(r"<s>(.*?)</s>", html)) == {"₹999"}          # the MRP, always struck through
+    unstruck = re.sub(r"<s>.*?</s>", " ", html)
+    assert set(re.findall(r"₹(\d+)", _visible(unstruck))) == {str(paise // 100)}
 
 
 def test_a_buyer_gets_the_59_page_report_the_page_promises(client):
