@@ -504,6 +504,8 @@ PRICE_PAISE = 49900                       # ₹499 — server-side only, never t
 MILAN_PRICE_PAISE = 49900                 # ₹499 (MRP ₹999) — milan landing price (/milan and /match funnels) (owner, 15 Dec 2026)
 CAREER_INTEL_PRICE_PAISE = 49900          # ₹499 — Career Intelligence report
 CAREER_INTEL_V2_PRICE_PAISE = 49900       # ₹499 — Career Intelligence v2
+CAREER_INTEL_V4_PRICE_PAISE = 99900       # ₹999 (full MRP, no discount) — Career Intelligence v4 page, EN + HI (owner, 28 Dec 2026)
+_CAREER_INTEL_V4_VARIANTS = ("/en/career-intelligence-v4", "/hi/career-intelligence-v4")
 VYAPAR_PRICE_PAISE = 49900                # ₹499 (MRP ₹999) — Business Growth (vyapar), EN + HI (owner, 26 Dec 2026; was ₹199)
 _MILAN_VARIANTS = ("/milan", "/match", "/en/compatibility", "/hi/compatibility")
 MARRIAGE_V4_PRICE_PAISE = 19900           # ₹199 — marriage-v4 price variant
@@ -544,6 +546,8 @@ def _order_amount_paise(rec: dict) -> int:
     if product == "career_intelligence_v2":
         return CAREER_INTEL_V2_PRICE_PAISE
     if product == "career_intelligence":
+        if ((payload.get("meta") or {}).get("variant") or "") in _CAREER_INTEL_V4_VARIANTS:
+            return CAREER_INTEL_V4_PRICE_PAISE
         return CAREER_INTEL_PRICE_PAISE
     if product == "vyapar":
         return VYAPAR_PRICE_PAISE
@@ -4422,6 +4426,19 @@ def career_intelligence_v3_en():
 def career_intelligence_v3_hi():
     """Hindi twin of /en/career-intelligence-v3. Orders from here get the Hindi report (variant starts with /hi/)."""
     return _serve_page_with_nav(os.path.join(PAGES_DIR, "career-intelligence-v3.hi.html"), lang="hi")
+
+
+@app.get("/en/career-intelligence-v4", include_in_schema=False)
+def career_intelligence_v4_en():
+    """Price variant of /en/career-intelligence-v3: same page and report, sold at the full MRP of Rs 999.
+    noindex and out of the sitemap. Spec: docs/career-intelligence-v3-page-spec.md."""
+    return _serve_page_with_nav(os.path.join(PAGES_DIR, "career-intelligence-v4.html"))
+
+
+@app.get("/hi/career-intelligence-v4", include_in_schema=False)
+def career_intelligence_v4_hi():
+    """Hindi twin of /en/career-intelligence-v4. Orders from here get the Hindi report (variant starts with /hi/)."""
+    return _serve_page_with_nav(os.path.join(PAGES_DIR, "career-intelligence-v4.hi.html"), lang="hi")
 
 
 @app.get("/career-intelligence-v2", include_in_schema=False)
