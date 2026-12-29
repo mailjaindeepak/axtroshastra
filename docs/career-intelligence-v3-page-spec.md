@@ -45,6 +45,11 @@ and its zodiac wheel, stars and sigil as `static/sx-*.svg` elsewhere.
   (five charts compared), while the English report also repeats pages 43 and 53.
 - The language switch carries birth details and phone, but never the name or a report already made.
 
+## Price variant: `/en|hi/career-intelligence-v4` (28 Dec 2026)
+- Copies of the v3 pages sold at the full MRP of Rs 999: no struck price, no discount. Same report and same flow.
+- Charged by variant: `CAREER_INTEL_V4_PRICE_PAISE` in `api.py`. Pay buttons are named `pay_999` and `pay_999_retry`.
+- To keep the price test fair, make any other change on both v3 and v4.
+
 ## Behaviour
 - Every missing or impossible input shows an inline message; a blank birth time is never sent.
 - Closing Razorpay keeps the report: the same details reopen payment, changed details build a new report.

@@ -358,3 +358,19 @@ for (const path of [URL_, '/hi/career-intelligence-v3']) {
     await expect.poll(clicks).toEqual(['get_my_report_hero', 'pay_499', 'sample_page_54', 'get_my_report_sticky'].map((x) => 'button_click:' + x));
   });
 }
+
+// v4 is this page sold at the full MRP of Rs 999: same flow, and the ad platforms are told 999.
+for (const [path, phone] of [['/en/career-intelligence-v4', '981143776'], ['/hi/career-intelligence-v4', '981143777']]) {
+  test(`${path} sells at Rs 999 and reports 999`, async ({ page }, info) => {
+    const seen = await setup(page);
+    await page.goto(path);
+    await expect(page.locator('.deal')).toHaveText('MRP ₹999');
+    await expect(page.locator('#order .price')).toHaveText('₹999 MRP');
+    await fill(page, phone + (info.project.name === 'mobile' ? '1' : '2'));
+    await submit(page);
+    await page.waitForURL(/\/report\//, { timeout: 25_000 });
+    expect(seen.kundli[0]).toMatchObject({ product: 'career_intelligence', variant: path });
+    expect(seen.events).toContain('buy ' + JSON.stringify([{ value: 999, currency: 'INR' }, { eventID: seen.orders[0].report_id }]));
+    expect(seen.events).toContain('ga ' + JSON.stringify({ transaction_id: seen.orders[0].report_id, currency: 'INR', value: 999 }));
+  });
+}
