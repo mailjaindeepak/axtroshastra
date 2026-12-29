@@ -5,7 +5,8 @@ The owner asked for the layout of `/en/career-intelligence-v3`, which sells well
 
 **The Hindi page (`/hi/life-blueprint-v2`) has the same layout since 29 Dec 2026.** Same sections, wheel, kundli
 (`static/lb-v2-kundli-hi.svg`), reviews (translated, and labelled so) and script. It differs only where the Hindi report differs:
-40+ pages (sample: 42), ten areas with lagna, Moon sign, nakshatra and dasha together on page 4, no "one question to ask yourself",
+40+ pages (sample: 42), ten areas with lagna, Moon sign, nakshatra and dasha together on page 4,
+no mention of the question to ask yourself (the Hindi report does print one in chapters 1 to 9),
 sample pages 5 and 6, and the report's own labels अच्छा / स्थिर / ध्यान ज़रूरी.
 Form, payment and language-switch code must stay the same in both files (`test_both_pages_run_the_same_script`).
 

@@ -82,6 +82,22 @@ def test_page_numbers_on_the_page_are_the_same_in_every_report():
     assert set(re.findall(r"पन्ना (\d+)", hindi)) == {"4"}            # the Hindi report has no "who you are" page 5
 
 
+def test_english_page_uses_the_words_of_the_english_report():
+    s = _source()
+    for word, cls in (("Favourable", "fav"), ("Steady", "std"), ("Watch", "wat")):
+        assert f'<li class="{cls}"><b>{word}</b>' in s and f'<i class="{cls}">{word}</i>' in s
+
+
+@pytest.mark.parametrize("path,pages,parts", [
+    (PATH, "45+", ["Pages 4 and 5", "Chapters 1 to 7, and 9", "Chapters 1 to 9", "Chapters 1 to 9", "Chapter 10", "Part 2 of the report"]),
+    (PATH_HI, "40+", ["पन्ना 4", "अध्याय 1 से 9", "अध्याय 1 से 9", "अध्याय 1 से 9", "अध्याय 10 और भाग 2", "रिपोर्ट का भाग 2"])])
+def test_page_counts_and_chapters_are_the_ones_checked_on_real_reports(path, pages, parts):
+    """Checked on 80 rendered reports, 29 Dec 2026 (docs/audits/life-blueprint-v2-2026-12-29.md). Recheck before changing."""
+    s = _source(path)
+    assert re.findall(r'<p class="pg">([^<]+)</p>', s) == parts
+    assert set(re.findall(r"\d+\+", _visible(s))) == {pages}
+
+
 def test_hindi_page_uses_the_words_of_the_hindi_report():
     import blueprint_hi_report as hi
     s = _source(PATH_HI)
