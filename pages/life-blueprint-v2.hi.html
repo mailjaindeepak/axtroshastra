@@ -52,14 +52,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 
 /* hero */
 .hero{background:linear-gradient(to right,rgba(2,1,8,.95) 0%,rgba(2,1,8,.86) 38%,rgba(6,4,18,.42) 66%,rgba(6,4,18,.2) 100%),url('/static/hero-3.webp') right center/cover no-repeat;background-color:var(--midnight);color:#fff;overflow:hidden;position:relative}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:40px;align-items:center;min-height:min(720px,92vh);padding-top:48px;padding-bottom:0}
-.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;margin-bottom:clamp(24px,2.4vw,32px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:40px;align-items:center;min-height:min(720px,92vh);padding-top:44px;padding-bottom:0}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;margin-bottom:24px}
 .brand svg{width:26px;height:26px}
 .hero h1{font-weight:800}
-.hero .sub{margin-top:18px;font-size:clamp(16px,1.6vw,19px);color:rgba(255,255,255,.82)}
+.hero .sub{margin-top:14px;font-size:clamp(16px,1.6vw,19px);color:rgba(255,255,255,.82)}
 .cta{display:flex;flex-wrap:wrap;gap:16px 22px;align-items:center;margin-top:28px}
 .cta .btn{width:auto;padding-inline:28px}
-.hero .fine{margin-top:20px;font-size:14px;color:rgba(255,255,255,.66);margin-bottom:40px}
+.hero .fine{margin-top:16px;font-size:14px;color:rgba(255,255,255,.66);margin-bottom:40px}
 .fan{position:relative;align-self:end;height:clamp(420px,46vw,610px)}
 .fan button{position:absolute;border:0;padding:0;background:none;cursor:zoom-in;width:min(56%,300px);border-radius:12px;box-shadow:0 26px 60px rgba(0,0,0,.55)}
 .fan img{border-radius:12px;width:100%;height:auto}
@@ -101,7 +101,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .ic{width:24px;height:24px;flex:none;fill:none;stroke:var(--sindoor);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .mrp{font-size:15px;font-weight:600;color:rgba(255,255,255,.75);white-space:nowrap}
 .mrp s{text-decoration-thickness:1.5px}
-.deal{margin-top:22px;display:flex;align-items:baseline;gap:12px}
+.deal{margin-top:18px;display:flex;align-items:baseline;gap:12px}
 .deal .mrp{font-size:18px}
 .deal b{font-family:var(--display);font-size:34px;line-height:1;color:var(--haldi)}
 .deal+.cta{margin-top:16px}
@@ -280,6 +280,7 @@ dialog .bar button{background:#fff;border:0;border-radius:10px;min-height:44px;p
   .facts .ic{position:absolute;left:0;top:0;width:26px;height:26px}
   .facts p{margin-top:2px}
 }
+@media(max-width:359px){.key{gap:6px}.key li{padding:9px 5px}.key b{font-size:13.5px}}
 @media(max-width:420px){.facts{grid-template-columns:minmax(0,1fr);gap:20px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 @media print{#axlang,.sticky,dialog{display:none!important}}
@@ -433,7 +434,7 @@ fbq('track', 'PageView');
     <p class="lead">छह हिस्से, फ़ोन पर आराम से पढ़ने लायक।</p>
     <div class="parts">
       <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg><h3>एक नज़र में आपका जीवन</h3><p class="pg">पन्ना 4</p><p>दसों क्षेत्र एक ही पन्ने पर, साथ में आपका लग्न, चंद्र राशि, नक्षत्र और मौजूदा दशा।</p></article>
-      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-file-check"/></svg><h3>सीधा जवाब, वजह के साथ</h3><p class="pg">हर अध्याय में</p><p>वह क्षेत्र अभी कहाँ है, और कौन-सा भाव और ग्रह यह बताता है। क्या आपके पक्ष में है, और किस पर नज़र रखनी है।</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-file-check"/></svg><h3>सीधा जवाब, वजह के साथ</h3><p class="pg">अध्याय 1 से 9</p><p>वह क्षेत्र अभी कहाँ है, और कौन-सा भाव और ग्रह यह बताता है। क्या आपके पक्ष में है, और किस पर नज़र रखनी है।</p></article>
       <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-calendar-range"/></svg><h3>तारीख़ों वाले दौर</h3><p class="pg">अध्याय 1 से 9</p><p>आपका मौजूदा दौर और आगे के दौर, महीने और साल के साथ। हर एक पर लिखा है: अच्छा, स्थिर या ध्यान ज़रूरी।</p></article>
       <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-list-checks"/></svg><h3>आपको क्या करना है</h3><p class="pg">अध्याय 1 से 9</p><p>हर क्षेत्र के लिए काम के सुझाव, और एक बात जिसका ध्यान रखना है।</p></article>
       <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-hourglass"/></svg><h3>आपके जीवन के अध्याय</h3><p class="pg">अध्याय 10 और भाग 2</p><p>आप किस दशा में हैं, वह कब ख़त्म होगी, और अगली दशाएँ किस बारे में हैं।</p></article>
