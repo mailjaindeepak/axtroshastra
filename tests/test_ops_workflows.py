@@ -4,7 +4,11 @@ These tests parse the YAML workflow files and verify invariants that the audit
 found were violated — concurrency group alignment, always() on failure paths,
 continue-on-error on setup steps, and comment accuracy.  They run as part of
 the normal pytest suite so regressions are caught before push."""
+import json
+import os
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -96,6 +100,90 @@ def test_ci_comment_test_count_matches_architecture():
         f"ci.yml says pytest({ci_counts[0]}) but ARCHITECTURE.md says "
         f"pytest({arch_counts[0]}); keep them in sync"
     )
+
+
+# --------------------------------------------------------------------------- #
+# Each version of the code is tested once (owner, 29 Dec 2026): a later stage may
+# skip the suites only when these exact files passed all of them.
+# --------------------------------------------------------------------------- #
+_SUITES = ("test", "db-tests", "e2e")
+
+
+def test_ci_runs_on_prs_and_production_pushes_only():
+    on = _load("ci.yml")[True]                     # YAML 1.1 reads the key `on` as True
+    assert set(on) == {"push", "pull_request", "workflow_dispatch"}
+    assert on["push"] == {"branches": ["aws-mysql"]}
+
+
+def test_every_suite_is_skipped_only_by_the_gate():
+    jobs = _load("ci.yml")["jobs"]
+    for s in _SUITES:
+        assert jobs[s]["needs"] == "gate" and jobs[s]["if"] == "needs.gate.outputs.tested != 'true'", s
+    assert set(jobs["passed"]["needs"]) == {"gate", *_SUITES}
+    assert "if" not in jobs["passed"]              # default: runs only if every suite succeeded
+
+
+@pytest.mark.parametrize("gate,tested,results,deploys", [
+    ("success", "true", ("skipped",) * 3, True),
+    ("success", "false", ("success",) * 3, True),
+    ("success", "false", ("failure", "success", "success"), False),
+    ("success", "false", ("success", "failure", "success"), False),
+    ("success", "false", ("success", "success", "failure"), False),
+    ("success", "false", ("skipped",) * 3, False),
+    ("failure", "", ("skipped",) * 3, False),
+])
+def test_deploy_needs_a_pass_for_this_code(gate, tested, results, deploys):
+    job = _load("ci.yml")["jobs"]["deploy"]
+    assert set(job["needs"]) == {"gate", *_SUITES}
+
+    def decide(event="workflow_dispatch", ref="refs/heads/aws-mysql", cancelled=False):
+        values = {"needs.gate.result": gate, "needs.gate.outputs.tested": tested, "github.event_name": event,
+                  "github.ref": ref, **{f"needs.{s}.result": r for s, r in zip(_SUITES, results)}}
+        expr = job["if"].replace("!cancelled()", str(not cancelled))
+        for k in sorted(values, key=len, reverse=True):
+            expr = expr.replace(k, repr(values[k]))
+        return eval("(" + expr.replace("&&", " and ").replace("||", " or ") + ")", {"__builtins__": {}})
+    assert decide() is deploys
+    assert not decide(event="push") and not decide(ref="refs/heads/other") and not decide(cancelled=True)
+
+
+_OWN = {"expired": False, "workflow_run": {"repository_id": 1, "head_repository_id": 1}}
+
+
+@pytest.mark.parametrize("before,after,runs,wait,want,waits", [
+    ([_OWN], [_OWN], [], "", "true", 0),
+    ([], [], [], "", "false", 0),
+    ([{**_OWN, "expired": True}], [], [], "", "false", 0),
+    ([{"expired": False, "workflow_run": {"repository_id": 1, "head_repository_id": 2}}], [], [], "", "false", 0),   # a fork
+    ([], [_OWN], ["in_progress", "completed"], "abc", "true", 1),      # deploy clicked while the push run is testing
+    ([], [], ["queued", "completed"], "abc", "false", 1),              # that run failed: test again
+    ([], [], ["in_progress"] * 9, "abc", "false", 3),                  # never finishes: give up, test again
+    (None, None, None, "abc", "false", 0),                             # GitHub API down
+])
+def test_already_tested_script(tmp_path, before, after, runs, wait, want, waits):
+    if not (shutil.which("jq") and shutil.which("bash")):
+        pytest.skip("needs bash and jq")
+    for n, arts in (("before", before), ("after", after)):
+        (tmp_path / n).write_text(json.dumps({"artifacts": arts}))
+    for i, st in enumerate(runs or []):
+        (tmp_path / f"run{i}").write_text(json.dumps({"workflow_runs": [{"status": st}]}))
+    fake = tmp_path / "gh"                         # gh api <url> --jq <filter>
+    fake.write_text(f"""#!/bin/bash
+cd {tmp_path}
+{"exit 1" if before is None else ""}
+case "$2" in
+  *"/artifacts?name=ci-pass-{"a" * 40}&"*) f=before; [ -e asked ] && f=after; touch asked ;;
+  *"/ci.yml/runs?head_sha=abc&event=push&"*) n=$(cat n 2>/dev/null || echo 0); echo $((n + 1)) > n; f=run$n; [ -e $f ] || exit 1 ;;
+  *) echo "unexpected $2" >&2; exit 1 ;;
+esac
+jq -r "$4" $f
+""")
+    fake.chmod(0o755)
+    r = subprocess.run(["bash", str(_WORKFLOWS.parent / "scripts" / "already_tested.sh"), "o/r", "a" * 40, wait],
+                       capture_output=True, text=True, timeout=30,
+                       env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}", "POLLS": "3", "PAUSE": "0"})
+    assert r.returncode == 0 and r.stdout.strip() == want, r.stderr
+    assert r.stderr.count("waiting") == waits
 
 
 # --------------------------------------------------------------------------- #

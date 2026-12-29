@@ -70,7 +70,7 @@ the pre-arming fire drill are in **`ops/RUNBOOK.md`**.
 
 | Workflow | Trigger | Cost |
 |---|---|---|
-| `ci.yml` (Unit 3) | Push/PR (tests only); manual dispatch on aws-mysql (deploy + rollback) | only when you deploy |
+| `ci.yml` (Unit 3) | PR and push to aws-mysql (tests only, once per version of the code); manual dispatch on aws-mysql (deploy + rollback) | only when you deploy |
 | `ops-monitor.yml` (Unit 1) | 3×/day (06:00, 14:00, 22:00 IST) + manual dispatch | within GitHub's free minutes |
 | `eb-rollback.yml` | Manual dispatch (roll back to any saved version) | only when you rollback |
 | `ops-deploy-guard.yml` | Manual dispatch (emergency deploy-only, skips tests) | **Superseded** by ci.yml |
