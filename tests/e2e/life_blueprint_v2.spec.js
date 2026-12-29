@@ -49,7 +49,7 @@ const LANGS = {
 for (const [lang, { PATH, unpaid, sum, noDate, minutes, notCharged }] of Object.entries(LANGS)) test.describe(lang, () => {
 test('form start fires once, on real typing, not on buttons, taps or focus', async ({ page }) => {
   await setup(page); await page.goto(PATH);
-  await page.locator('#sample [data-order]').click();
+  await page.locator('.hero [data-order]').first().click();
   await expect(page.locator('#order')).toBeInViewport();
   await page.locator('#f-name').click(); await page.locator('#f-dd').focus();
   expect(await starts(page)).toBe(0);
@@ -130,12 +130,12 @@ test('reminder link opens the order summary and pays with the saved number', asy
   expect(calls.order[0]).toMatchObject({ report_id: RID, phone: null });
 });
 
-test('no sideways scroll, no menu, sticky button hides at the form', async ({ page }) => {
+test('no sideways scroll, sticky button hides at the form', async ({ page }) => {
   await setup(page); await page.goto(PATH);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  await expect(page.locator('#axs-nav')).toBeHidden();
+  await expect(page.locator('.axs-nav-btn')).toBeVisible();
   await expect(page.locator('#stickyBar')).toBeHidden();
-  await page.locator('.areas').scrollIntoViewIfNeeded();
+  await page.evaluate((s) => document.querySelector(s).scrollIntoView({ behavior: 'instant' }), '.qs');
   await expect(page.locator('#stickyBar')).toBeVisible();
   await page.locator('#order h2').scrollIntoViewIfNeeded();
   await page.evaluate(() => document.getElementById('order').scrollIntoView({ behavior: 'instant' }));
@@ -153,12 +153,14 @@ test('scroll depth is sent once each at 25, 50 and 75', async ({ page }) => {
 
 test('each button is named, and its jump to the form is not counted as scrolling', async ({ page }) => {
   await setup(page); const sent = await engagement(page); await page.goto(PATH);
-  await page.locator('[data-ev=go_to_order_form]').click();
+  const [first, ...rest] = ['get_my_report_hero', 'pay_999'];
+  await page.locator('[data-ev=' + first + ']').click();
   await page.waitForTimeout(1700);
-  expect(await sent()).toEqual(['button_click:go_to_order_form']);
-  for (const b of ['see_whats_inside', 'get_my_report_1', 'get_my_report_2', 'fill_birth_details', 'pay_999']) await page.locator('[data-ev=' + b + ']').click();
-  await page.locator('.areas').scrollIntoViewIfNeeded(); await page.locator('[data-ev=get_my_report_sticky]').click();
-  await expect.poll(sent).toEqual(['go_to_order_form', 'see_whats_inside', 'get_my_report_1', 'get_my_report_2', 'fill_birth_details', 'pay_999', 'get_my_report_sticky'].map((x) => 'button_click:' + x));
+  expect(await sent()).toEqual(['button_click:' + first]);
+  for (const b of rest) await page.locator('[data-ev=' + b + ']').click();
+  await page.evaluate((s) => document.querySelector(s).scrollIntoView({ behavior: 'instant' }), '#inside'); await page.locator('[data-ev=get_my_report_sticky]').click();
+  // going to the pay button is real scrolling, so a depth event may sit between the clicks
+  await expect.poll(async () => (await sent()).filter((x) => x.startsWith('button_click'))).toEqual([first, ...rest, 'get_my_report_sticky'].map((x) => 'button_click:' + x));
   expect(await page.evaluate(() => window.__fb.filter((a) => /FormStart/.test(a[1])).length)).toBe(0);
 });
 
@@ -186,5 +188,28 @@ test('the switch does not cover the brand line', async ({ page }) => {
   await setup(page); await page.goto(PATH);
   const a = await page.locator('#axlang').boundingBox(), b = await page.locator('.brand').boundingBox();
   expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+});
+
+test('price, buy button and promise are on the first screen', async ({ page }) => {
+  await setup(page); await page.goto(PATH);
+  for (const s of ['.deal', '[data-ev=get_my_report_hero]', '.hero .fine']) await expect(page.locator(s)).toBeInViewport({ ratio: 1 });
+});
+
+test('sticky bar shows as soon as the hero is gone', async ({ page }) => {
+  await setup(page); await page.goto(PATH);
+  await page.evaluate(() => scrollTo({ top: document.querySelector('.hero').offsetHeight + 5, behavior: 'instant' }));
+  await expect(page.locator('#stickyBar')).toBeVisible();
+});
+
+test('sample pages open full size and close', async ({ page }) => {
+  await setup(page); await page.goto(PATH);
+  for (const n of [lang === 'en' ? '6' : '5']) {
+    const b = page.locator('[data-p="' + n + '"]');                       // mostly behind the wheel: tap the edge that shows
+    await b.click({ position: { x: (await b.evaluate((e) => e.offsetWidth)) - 6, y: 60 } });
+    await expect(page.locator('#viewerCap')).toContainText(lang === 'en' ? 'page ' + n + ' of 45' : 'पन्ना ' + n + ' (कुल 42)');
+    await expect.poll(() => page.evaluate(() => document.getElementById('viewerImg').naturalWidth)).toBe(650);
+    await page.locator('#viewerX').click();
+    await expect(page.locator('#viewer')).toBeHidden();
+  }
 });
 });

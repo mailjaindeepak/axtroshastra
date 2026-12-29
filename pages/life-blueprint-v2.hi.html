@@ -21,132 +21,160 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Noto+Sans+Devanagari:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#23253B;--midnight:#0D0A1A;--midnight-2:#1A1232;--paper:#FAF6ED;--card:#fff;--sindoor:#C93B2E;--sindoor-dark:#A82F24;--haldi:#E4B04A;--haldi-soft:#F6E7C6;--muted:#5F6176;--line:#E7E0D2;--ok:#2E7D53;--warn:#A8482A;--radius:14px;
-  --display:'Bricolage Grotesque','Noto Sans Devanagari','Segoe UI',sans-serif;--serif:'Noto Sans Devanagari','Segoe UI',sans-serif;--body:'Noto Sans Devanagari',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+:root{
+  --ink:#23253B;--midnight:#0D0A1A;--midnight-2:#1A1232;--paper:#FAF6ED;--card:#FFFFFF;
+  --sindoor:#C93B2E;--sindoor-dark:#A82F24;--haldi:#E4B04A;--haldi-soft:#F6E7C6;
+  --muted:#5F6177;--line:#E7E0D2;--radius:14px;
+  --display:'Bricolage Grotesque','Noto Sans Devanagari','Segoe UI',sans-serif;
+  --body:'Noto Sans Devanagari',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+}
 *{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{font-family:var(--body);background:var(--paper);color:var(--ink);line-height:1.6;font-size:16.5px;-webkit-font-smoothing:antialiased}
-img{display:block;max-width:100%;height:auto}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{font-family:var(--body);background:var(--paper);color:var(--ink);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:clip}
+img,svg{display:block;max-width:100%}
 a{color:var(--sindoor)}
-#axs-nav{display:none!important} /* paid-traffic page: no menu, so nothing leads away from the form */
-.wrap{max-width:680px;margin:0 auto;padding:0 20px}
-section{padding:52px 0}
-h1,h2,h3{font-family:var(--display);line-height:1.36;text-wrap:balance}
-h2{font-size:clamp(26px,6.6vw,36px);font-weight:800}
-h2+p{margin-top:12px;color:var(--muted)}
-.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--sindoor);color:#fff;font-family:var(--display);font-weight:800;font-size:17px;line-height:1.4;padding:14px 20px;cursor:pointer;text-align:center;text-decoration:none;box-shadow:0 5px 0 var(--sindoor-dark)}
-.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--sindoor-dark)}
-.btn[disabled]{opacity:.7;cursor:wait}
-.btn.mid{max-width:380px;margin:30px auto 0}
-:is(.btn,a,input,select,summary,button):focus-visible{outline:3px solid var(--haldi);outline-offset:2px}
-.note{font-size:13.5px;color:var(--muted);text-align:center;margin-top:14px}
+h1,h2,h3{font-family:var(--display);line-height:1.34;text-wrap:balance}
+h2{font-size:clamp(27px,4.4vw,42px);font-weight:800;max-width:22ch}
+h3{font-size:19px;font-weight:700;line-height:1.4}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.band{padding:clamp(52px,8vw,92px) 0}
+.lead{margin-top:14px;font-size:17px;color:var(--muted);max-width:60ch}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--sindoor);color:#fff;font-family:var(--display);font-weight:800;font-size:17px;padding:16px 22px;cursor:pointer;text-align:center;text-decoration:none;box-shadow:0 6px 0 var(--sindoor-dark);transition:transform .08s ease}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 var(--sindoor-dark)}
+.btn:disabled{opacity:.7;cursor:default}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--haldi);outline-offset:3px}
+[hidden]{display:none!important}
 
-.hero{background:linear-gradient(180deg,rgba(13,10,26,.62),rgba(13,10,26,.34) 45%,rgba(13,10,26,.9) 92%),url('/static/hero-3.webp') 84% center/cover #0D0A1A;text-shadow:0 1px 12px rgba(13,10,26,.85);color:#fff;padding:54px 0 44px;overflow:hidden}
-.hero .btn{text-shadow:none}
-@media(min-width:900px){.hero{background-image:linear-gradient(90deg,rgba(13,10,26,.8),rgba(13,10,26,.5) 50%,rgba(13,10,26,.12) 85%),url('/static/hero-3.webp');background-position:right center}}
-.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;margin-bottom:30px}
-.brand svg{width:24px;height:24px}
-/* language switch: same look as the other pages */
-#axlang{position:fixed;top:10px;left:10px;z-index:9999;display:flex;background:rgba(21,28,57,.9);border:1px solid #E4B04A;border-radius:20px;overflow:hidden;font:600 12px/1 -apple-system,Segoe UI,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-#axlang a{color:#C9CBDB;padding:7px 13px;letter-spacing:.02em;text-decoration:none}
+/* language switch: same look as every other page */
+#axlang{position:fixed;top:10px;left:10px;z-index:9999;display:flex;background:rgba(21,28,57,.9);border:1px solid #E4B04A;border-radius:20px;overflow:hidden;font:600 12px/1 -apple-system,Segoe UI,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:opacity .25s ease}
+#axlang a{color:#C9CBDB;padding:8px 13px;text-decoration:none}
 #axlang a.on{background:#E4B04A;color:#151C39}
-@media print{#axlang{display:none}}
-.hero h1{font-size:clamp(31px,8.2vw,48px);font-weight:800}
-.hero h1 em{font-style:normal;color:var(--haldi)}
-.hero .sub{margin-top:16px;font-size:17.5px;color:rgba(255,255,255,.86);max-width:46ch}
-.hero .fan{display:flex;justify-content:center;margin:34px 0 30px}
-.hero .fan img{width:38%;max-width:200px;border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
-.hero .fan img:nth-child(1){transform:rotate(-7deg) translate(16%,8px)}
-.hero .fan img:nth-child(2){z-index:1}
-.hero .fan img:nth-child(3){transform:rotate(7deg) translate(-16%,8px)}
-.hero .btn{max-width:380px;margin:0 auto}
-.hero .note{color:rgba(255,255,255,.78)}
-.hero .note a{color:var(--haldi)}
 
-/* section backgrounds: same art as /en/life-blueprint, as files (static/lb-bg-*.svg) */
-.bg-wheel{background:url('/static/lb-bg-wheel.svg') calc(50% + 230px) -60px/620px no-repeat,radial-gradient(ellipse 700px 500px at 85% 15%,rgba(255,255,255,.45),transparent 60%),linear-gradient(180deg,#F8EDD3,#F3E0B8)}
-.bg-wheel.left{background-position:calc(50% - 230px) -60px,0 0,0 0}
-.bg-dust{background:url('/static/lb-bg-dust.svg') center top/1200px 300px repeat,radial-gradient(ellipse 600px 450px at 10% 20%,rgba(255,255,255,.8),transparent 60%),linear-gradient(180deg,#FBF6EA,#F3EADA)}
-.bg-kundli{background:url('/static/lb-bg-kundli.svg') calc(50% + 210px) 34px/480px no-repeat,radial-gradient(ellipse 600px 450px at 90% 20%,rgba(255,255,255,.5),transparent 60%),linear-gradient(180deg,#F3ECDD,#EADCC2)}
-.bg-kundli.left{background-position:calc(50% - 210px) 34px,0 0,0 0}
-.night{color:#fff;background:url('/static/lb-bg-sigil.svg') calc(50% + 250px) center/170px no-repeat,url('/static/lb-bg-dust-light.svg') center top/1200px 300px repeat,radial-gradient(ellipse 600px 400px at 70% 30%,rgba(90,25,170,.4),transparent 60%),radial-gradient(ellipse 400px 300px at 20% 70%,rgba(30,15,120,.3),transparent 55%),linear-gradient(170deg,#060412,#100828 50%,#020108)}
-:is(.bg-wheel,.bg-dust,.bg-kundli){--line:#DCCBA3;--muted:#54566A}
-.night{--line:rgba(255,255,255,.16);--muted:rgba(255,255,255,.82)}
-.night b{color:var(--haldi)}
+/* hero */
+.hero{background:linear-gradient(to right,rgba(2,1,8,.95) 0%,rgba(2,1,8,.86) 38%,rgba(6,4,18,.42) 66%,rgba(6,4,18,.2) 100%),url('/static/hero-3.webp') right center/cover no-repeat;background-color:var(--midnight);color:#fff;overflow:hidden;position:relative}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:40px;align-items:center;min-height:min(720px,92vh);padding-top:32px;padding-bottom:0}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;margin-bottom:clamp(24px,5vw,56px)}
+.brand svg{width:26px;height:26px}
+.hero h1{font-weight:800}
+.hero .sub{margin-top:18px;font-size:clamp(16px,1.6vw,19px);color:rgba(255,255,255,.82);max-width:46ch}
+.cta{display:flex;flex-wrap:wrap;gap:16px 22px;align-items:center;margin-top:28px}
+.cta .btn{width:auto;padding-inline:28px}
+.hero .fine{margin-top:20px;font-size:14px;color:rgba(255,255,255,.66);padding-bottom:40px}
+.fan{position:relative;align-self:end;height:clamp(420px,46vw,610px)}
+.fan button{position:absolute;border:0;padding:0;background:none;cursor:zoom-in;width:min(56%,300px);border-radius:12px;box-shadow:0 26px 60px rgba(0,0,0,.55)}
+.fan img{border-radius:12px;width:100%;height:auto}
+.fan button:nth-child(1){left:0;top:17%;transform:rotate(-7deg)}
+.fan button:nth-child(2){right:0;top:15%;transform:rotate(6deg)}
+.fan .wcard{position:absolute;left:50%;top:5%;transform:translateX(-50%);z-index:2;width:min(48%,260px);padding:18px 14px 20px;border-radius:12px;background:#FBF6EA;color:var(--ink);text-align:center;text-decoration:none;box-shadow:0 26px 60px rgba(0,0,0,.55)}
+.wt{display:block;font-family:var(--display);font-weight:800;font-size:18px;line-height:1.2;margin-bottom:12px}
+/* a preview of the big wheel below: colours and icons only, the names would be too small to read */
+.wcard .lifewheel{filter:none}
+.mini{display:grid;gap:7px;width:max-content;margin:14px auto 0;font-size:14px;font-weight:600}
+.mini i{font-style:normal;display:flex;align-items:center;gap:8px}
+.mini i::before{content:"";width:12px;height:12px;border-radius:50%;background:#2E7D53}
+.mini .std::before{background:#DB700B}.mini .wat::before{background:#B92B20}
 
-.facts{background:url('/static/lb-bg-dust-light.svg') center/1200px 300px,radial-gradient(ellipse 500px 200px at 70% 40%,rgba(90,25,170,.45),transparent 70%),var(--midnight-2);color:#fff;padding:20px 0}
-.facts dl{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 20px}
-.facts dt{font-family:var(--display);font-weight:800;font-size:19px;color:var(--haldi);line-height:1.4}
-.facts dd{font-size:14px;color:rgba(255,255,255,.8);line-height:1.4}
-.facts [data-count]{display:inline-block;text-align:right;font-variant-numeric:tabular-nums}
+/* background art */
+.band{position:relative;overflow:hidden;overflow:clip}
+.band>.wrap{position:relative;z-index:1}
+.art{position:absolute;pointer-events:none;background:center/contain no-repeat}
+.dust{inset:0;background-size:1200px 300px;background-repeat:repeat;background-image:url('/static/sx-dust-gold.svg');opacity:.28}
+.dust.w{background-image:url('/static/sx-dust-white.svg');opacity:.28}
+.wheel{width:640px;height:640px;background-image:url('/static/sx-wheel.svg');opacity:.2}
+.wheel.g{background-image:url('/static/sx-wheel-gold.svg');opacity:.16}
+.sigil{width:170px;height:330px;background-image:url('/static/sx-sigil.svg');opacity:.5}
+.tr{right:-240px;top:-70px}.br{right:-240px;bottom:-120px}.bl{left:-280px;bottom:-140px}.tl{left:-280px;top:-120px}
+#areas,#faq{background:radial-gradient(ellipse 600px 450px at 90% 20%,rgba(255,255,255,.45),transparent 60%),linear-gradient(180deg,#F8F2E4,#EFE3CC)}
+#who{background:radial-gradient(ellipse 700px 500px at 85% 15%,rgba(255,255,255,.4),transparent 60%),linear-gradient(180deg,#F6E7C6,#F0D9A8)}
 
-.asks{list-style:none;margin-top:22px}
-.asks li{display:flex;align-items:center;gap:15px;font-family:var(--serif);font-size:20px;line-height:1.35;padding:15px 0;border-top:1px solid var(--line)}
-.asks svg{flex:none;width:46px;height:46px;padding:11px;border-radius:50%;background:var(--midnight-2);fill:none;stroke:var(--haldi);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.asks li:last-child{border-bottom:1px solid var(--line)}
+/* the ten areas */
+.nine{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(22px,5vw,64px);align-items:center;margin-top:26px}
+.qs{list-style:none;margin-top:28px;border-top:1px solid var(--line)}
+.qs li{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.qs b{flex:1;font-family:var(--display);font-weight:700;font-size:17.5px;line-height:1.3}
+.qs span{flex:none;font-size:13.5px;color:var(--muted)}
+.shot{border:0;padding:0;background:none;cursor:zoom-in;display:block;width:100%}
+.shot img{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);box-shadow:0 18px 44px rgba(35,37,59,.13)}
+.cap{margin-top:12px;font-size:13.5px;color:var(--muted)}
 
-.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:24px 20px 10px;-webkit-overflow-scrolling:touch;max-width:1100px;margin:0 auto}
-.shots figure{flex:0 0 min(74vw,300px);scroll-snap-align:center}
-.shots img{width:100%;border-radius:12px;border:1px solid var(--line);background:#F8F4EA}
-.shots figcaption{font-size:14px;color:var(--muted);margin-top:10px;text-align:center}
+/* icons */
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:var(--sindoor);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.mrp{font-size:15px;font-weight:600;color:rgba(255,255,255,.75);white-space:nowrap}
+.mrp s{text-decoration-thickness:1.5px}
+.deal{margin-top:22px;display:flex;align-items:baseline;gap:12px}
+.deal .mrp{font-size:18px}
+.deal b{font-family:var(--display);font-size:34px;line-height:1;color:var(--haldi)}
+.deal+.cta{margin-top:16px}
+.price .mrp{font-family:var(--body,inherit);font-size:20px;vertical-align:middle;margin-left:8px}
+.sticky s{opacity:.75;font-weight:600;margin:0 3px}
+/* parts */
+.gets{background:radial-gradient(ellipse 600px 400px at 70% 30%,rgba(90,25,170,.4),transparent 60%),radial-gradient(ellipse 400px 300px at 20% 70%,rgba(30,15,120,.3),transparent 55%),linear-gradient(170deg,#060412,#100828 50%,#020108);color:#fff}
+.gets .lead{color:rgba(255,255,255,.75)}
+.inside-sigil{right:4%;top:28px}
+.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
+.part{position:relative;padding:20px 20px 20px 62px;border:1px solid rgba(228,176,74,.28);border-radius:var(--radius);background:rgba(20,12,44,.72)}
+.part .ic{position:absolute;left:20px;top:20px;width:28px;height:28px;stroke:var(--haldi)}
+.part .pg{font-size:13.5px;color:var(--haldi);margin-top:2px}
+.part p{margin-top:8px;font-size:15.5px;color:rgba(255,255,255,.82)}
 
-.reading{margin-top:26px;display:grid;gap:22px}
-.reading h3{font-size:17px;margin-bottom:4px}
-.reading .why{font-size:15px;color:var(--muted);margin-bottom:10px}
-.quote{background:#FBF7EE;border:1px solid var(--line);border-radius:12px;padding:15px 16px;font-family:var(--serif);font-size:16.5px;line-height:1.5}
-.quote ul{list-style:none;font-family:var(--body);font-size:15px}
-.quote li{padding:7px 0;border-top:1px solid var(--line)}
-.quote li:first-child{border-top:0;padding-top:0}
-.quote li:last-child{padding-bottom:0}
-.quote li b{display:block}
-.ok{color:var(--ok)} .wt{color:var(--warn)}
+/* who */
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.who article{position:relative;padding:14px 16px 14px 50px;background:rgba(255,255,255,.86);border-radius:12px}
+.who .ic{position:absolute;left:15px;top:15px}
+.who h3{font-size:17px}
+.who p{margin-top:4px;font-size:15px;line-height:1.45;color:#454760}
+.notfor{margin-top:12px;background:#FFFDF7;border-radius:12px;padding:16px 18px;font-size:15px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:8px 24px}
+.notfor ul{list-style:none}
+.notfor li{display:flex;gap:10px;margin-bottom:4px}
+.notfor .ic{width:20px;height:20px;margin-top:2px}
 
-.areas{list-style:none;margin-top:22px}
-.areas li{display:grid;grid-template-columns:112px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
-.areas b{font-family:var(--display)}
-.areas span{color:var(--muted);font-size:15.5px;line-height:1.45}
+#who{padding:clamp(40px,5vw,60px) 0}
 
-.stack{margin-top:22px;display:grid;gap:18px}
-.stack h3{font-size:18px;margin-bottom:4px}
-.stack p{color:var(--muted)}
-.rev{border-top:1px solid var(--line);padding-top:16px}
-.rev p{font-family:var(--serif);font-size:18px;line-height:1.45;color:var(--ink)}
-.rev b{font-size:14.5px;font-family:var(--body)}
-.fit{display:grid;gap:26px;margin-top:22px}
-.fit h3{font-size:18px;margin-bottom:8px}
-.fit ul{padding-left:20px;color:var(--muted)}
-.fit li{margin-bottom:7px}
+/* trust */
+.trust{background:linear-gradient(180deg,#FFFFFF,#FBF6EA)}
+.method{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:8px}
+.steps{list-style:none;margin-top:28px;display:grid;gap:20px}
+.steps li{position:relative;padding-left:42px}
+.steps .ic{position:absolute;left:0;top:0;width:26px;height:26px}
+.steps p{color:#454760;margin-top:4px}
+.kundli{background:#FBF7EF;border:1px solid #E3D2A6;border-radius:var(--radius);padding:18px;box-shadow:0 18px 44px rgba(35,37,59,.13)}
+.kundli img{width:100%;height:auto}
+.kundli figcaption{margin-top:12px;font-size:13.5px;color:var(--muted)}
+.check{margin-top:26px;font-size:16.5px;font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:clamp(40px,6vw,64px);padding-top:30px;border-top:1px solid var(--line)}
+.facts .ic{width:28px;height:28px;margin-bottom:10px;display:block}
+.facts h3{font-size:17px}
+.facts p{margin-top:6px;font-size:15px;color:#454760;overflow-wrap:anywhere}
 
-.dont{background:#FAEFE8}
-.dont ul{list-style:none;margin-top:20px;display:grid;gap:4px 26px}
-@media(min-width:640px){.dont ul{grid-template-columns:1fr 1fr}}
-.dont li{display:flex;gap:12px;padding:12px 0;border-top:1px solid #EBD3C7}
-.dont svg{flex:none;width:24px;height:24px;margin-top:1px;padding:5px;border-radius:50%;background:#F3D5CB;fill:none;stroke:var(--sindoor-dark);stroke-width:3.4;stroke-linecap:round}
-.dont b{display:block;font-family:var(--display);font-size:17px;line-height:1.3}
-.dont span{display:block;color:var(--muted);font-size:15px;line-height:1.45;margin-top:3px}
+.lifewheel{width:100%;height:auto;filter:drop-shadow(0 12px 26px rgba(35,37,59,.2))}
+.w10 g>path{stroke:#FBF3E0;stroke-width:3}
+.w10 g{color:#fff}
+.w10 .fav>path{fill:#2E7D53}.w10 .std>path{fill:#DB700B}.w10 .wat>path{fill:#B92B20}
+.w10 g use{fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.w10 text{fill:#fff;font:700 15px var(--display);text-anchor:middle}
+.w10 .mid{fill:var(--ink);font-size:19px;font-weight:800}
+.key{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.key li{border-radius:10px;padding:9px 10px;font-size:13.5px;line-height:1.35;background:#fff;border-top:5px solid}
+.key b{display:block;font-family:var(--display);font-size:15.5px}
+.key .fav{border-color:#2E7D53}.key .std{border-color:#DB700B}.key .wat{border-color:#B92B20}
+.key .fav b{color:#2E7D53}.key .std b{color:#A25405}.key .wat b{color:#B92B20}
+.hero h1{font-size:clamp(28px,4.1vw,46px);line-height:1.34}
+.hero h1 span{display:block}
+.told{margin-top:36px;padding-top:26px;border-top:1px solid var(--line)}
+.revs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.rev{background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px}
+.rev b{display:block;margin-top:6px;font-size:14px}
 
-.offer{background:linear-gradient(180deg,rgba(13,10,26,.86),rgba(13,10,26,.74)),url('/static/hero-3.webp') 88% bottom/cover var(--midnight);color:#fff}
-.offer .price{font-family:var(--display);font-weight:800;font-size:58px;line-height:1;color:var(--haldi);margin:2px 0 4px}
-.mrp{font-weight:500;opacity:.75;margin-right:4px}
-.offer .mrp.big{font-size:20px;margin:16px 0 0;color:#fff}
-.total .mrp{display:block;font-size:15px;margin:0}
-.total span:last-child{text-align:right;white-space:nowrap}
-.offer .once{color:rgba(255,255,255,.78)}
-.offer ul{list-style:none;margin:22px 0}
-.offer li{padding:10px 0 10px 28px;border-top:1px solid rgba(255,255,255,.14);position:relative}
-.offer li::before{content:"";position:absolute;left:4px;top:16px;width:12px;height:7px;border:solid var(--haldi);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg)}
-
-.faq details{border-top:1px solid var(--line)}
-.faq details:last-of-type{border-bottom:1px solid var(--line)}
-.faq .list{margin-top:22px}
-.faq summary{font-family:var(--display);font-weight:700;font-size:17px;padding:16px 30px 16px 0;cursor:pointer;list-style:none;position:relative}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";position:absolute;right:4px;top:12px;font-size:24px;font-weight:500;color:var(--sindoor)}
-.faq details[open] summary::after{content:"\2212"}
-.faq details p{padding:0 0 18px;color:var(--muted)}
-
-.form-card{background:var(--card);border-radius:var(--radius);padding:22px 18px;margin-top:22px;box-shadow:0 10px 30px rgba(90,60,20,.12)}
+/* order */
+.order{background:linear-gradient(to right,rgba(2,1,8,.93) 0%,rgba(2,1,8,.84) 40%,rgba(6,4,18,.5) 100%),url('/static/hero-3.webp') right center/cover no-repeat;background-color:var(--midnight);color:#fff}
+.order .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:clamp(28px,6vw,84px);align-items:start}
+.price{font-family:var(--display);font-weight:800;font-size:clamp(52px,8vw,84px);line-height:1;margin-top:22px;color:var(--haldi)}
+.price+p{color:rgba(255,255,255,.75);margin-top:8px}
+.next{list-style:none;margin-top:30px;display:grid;gap:12px;color:rgba(255,255,255,.88);max-width:46ch}
+.next li{display:flex;gap:14px}
+.next .ic{stroke:var(--haldi)}
+/* form card */
+.form-card{background:var(--card);border-radius:var(--radius);color:var(--ink);padding:24px 20px;box-shadow:0 18px 50px rgba(13,10,26,.6)}
 .field{margin-bottom:16px;position:relative;border:0;min-width:0}
 .field>label,.field>legend{display:block;font-size:14.5px;font-weight:600;margin-bottom:6px}
 .field input,.field select{width:100%;min-width:0;border:1.5px solid #CFC6B3;border-radius:10px;padding:13px 12px;font-size:16px;line-height:1.3;background:#fff;color:var(--ink);font-family:var(--body)}
@@ -179,15 +207,82 @@ h2+p{margin-top:12px;color:var(--muted)}
 .status:empty{display:none}
 .linkbtn{display:block;margin:16px auto 0;background:none;border:0;color:var(--sindoor);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;padding:6px}
 
-footer{line-height:1.55;font-size:12px;text-align:center;padding:26px 20px 120px;color:rgba(255,255,255,.55);
-  background:
-    radial-gradient(ellipse 500px 200px at 50% 20%, rgba(40,8,75,.5), transparent 60%),
-    linear-gradient(180deg, #020108, #010105);
+.total .mrp{display:block;font-size:14px;color:var(--muted)}
+.total span:last-child{text-align:right;white-space:nowrap}
+.form-card .btn{margin-top:14px}
+.form-card .note{font-size:13.5px;color:var(--muted);text-align:center;margin-top:14px}
+
+/* faq */
+.faq{max-width:800px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;list-style:none;font-family:var(--display);font-weight:700;font-size:18px;padding:18px 34px 18px 0;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:4px;top:12px;font-size:26px;font-weight:500;color:var(--sindoor)}
+.faq details[open] summary::after{content:"\2212"}
+.faq details p{padding:0 0 20px;color:#454760;max-width:66ch}
+
+footer{background:var(--midnight);color:rgba(255,255,255,.7);text-align:center;font-size:13.5px;padding:40px 20px 110px}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(250,246,237,.96);border-top:1px solid var(--line)}
+.sticky .btn{max-width:420px;margin:0 auto;padding-block:14px}
+
+dialog{margin:auto;border:0;padding:0;background:none;max-width:min(94vw,470px)}
+dialog::backdrop{background:rgba(8,6,18,.86)}
+dialog img{max-height:84vh;width:auto;margin:0 auto;border-radius:12px}
+dialog .bar{display:flex;justify-content:space-between;align-items:center;gap:14px;color:#fff;font-size:14px;padding-bottom:8px}
+dialog .bar button{background:#fff;border:0;border-radius:10px;min-height:44px;padding:0 18px;font:600 15px var(--body);color:var(--ink);cursor:pointer}
+
+@media(max-width:860px){
+  .hero .wrap,.nine,.method,.order .wrap{grid-template-columns:minmax(0,1fr)}
+  .hero .wrap{min-height:0;gap:8px}
+  .brand{margin-top:26px}
+  .hero .fine{padding-bottom:12px}
+  .fan{height:clamp(300px,84vw,480px)}
+  .fan button{width:52%}
+  .fan .wcard{padding:13px 9px 14px}
+  .wt{font-size:15px;margin-bottom:9px}
+  .mini{gap:4px;font-size:13px;margin-top:10px}
+  .parts,.who{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .method .pic{max-width:340px;margin:0 auto}
+  .wheelbox{width:100%;max-width:440px;margin:0 auto}
 }
-footer b{color:rgba(255,255,255,.7)}
-.sticky{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid var(--line);padding:9px 16px calc(12px + env(safe-area-inset-bottom));z-index:50}
-.sticky[hidden]{display:none}
-.sticky .btn{max-width:420px;margin:0 auto;font-size:16px;padding:12px 16px}
+@media(max-width:600px){
+  .hero{background-image:linear-gradient(rgba(4,2,12,.7) 0%,rgba(4,2,12,.78) 60%,rgba(4,2,12,.45) 100%),url('/static/hero-3.webp');background-position:0 0,72% top}
+  .who{gap:8px;margin-top:18px}
+  .who article{padding:11px 14px 11px 46px}
+  .who .ic{left:13px;top:11px}
+  .who h3{font-size:16.5px;text-wrap:wrap}
+  .notfor{margin-top:8px;padding:14px}
+  .wheel{width:520px;height:520px}
+  .inside-sigil{right:-30px;opacity:.3}
+  .parts{gap:10px;margin-top:24px}
+  .part{padding:14px 16px 14px 54px}
+  .part .ic{left:16px;top:15px;width:26px;height:26px}
+  .part p:last-child{margin-top:5px;font-size:15px}
+  .parts,.who,.notfor{grid-template-columns:minmax(0,1fr)}
+  .cta .btn{width:100%}
+  .qs li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 14px}
+  .qs .ic{grid-row:1/3}
+}
+.qs span{color:var(--sindoor);font-weight:600}
+@media(max-width:600px){
+  .band{padding:44px 0}
+  .qs{margin-top:20px}
+  .qs li{padding:9px 0;gap:0 14px}
+  .qs b{font-size:16.5px}
+  .qs span{grid-row:1;grid-column:2;font-size:12.5px;line-height:1.3}
+  .qs b{grid-row:2;grid-column:2}
+  .steps{gap:14px;margin-top:20px}
+  .revs{grid-template-columns:minmax(0,1fr);gap:8px}
+  .facts,.told{margin-top:28px;padding-top:22px}
+  .facts{grid-template-columns:minmax(0,1fr);gap:16px}
+  .facts>div{position:relative;padding-left:42px}
+  .facts .ic{position:absolute;left:0;top:0;width:26px;height:26px}
+  .facts p{margin-top:2px}
+}
+@media(max-width:420px){.facts{grid-template-columns:minmax(0,1fr);gap:20px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{#axlang,.sticky,dialog{display:none!important}}
 </style>
 <!-- ============ ANALYTICS — replace the two IDs below ============ -->
 <!-- Google Analytics 4: replace G-NKRQM1HJ97 with your Measurement ID -->
@@ -219,185 +314,211 @@ fbq('track', 'PageView');
 </script>
 </head>
 <body>
-<div id="axlang" data-axlang="hi"><a href="/en/life-blueprint-v2" hreflang="en">ENG</a><a class="on" href="/hi/life-blueprint-v2" aria-current="page">Hindi</a></div>
+<div id="axlang" data-axlang="hi"><a href="/en/life-blueprint-v2" hreflang="en">ENG</a><a class="on" href="/hi/life-blueprint-v2" aria-current="page">हिंदी</a></div>
+<!-- line icons: Lucide, ISC licence -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-trending-up" viewBox="0 0 24 24"><path d="M16 7h6v6" /> <path d="m22 7-8.5 8.5-5-5L2 17" /></symbol>
+<symbol id="i-indian-rupee" viewBox="0 0 24 24"><path d="m14 20-8-8h4c5.333 0 5.333-8 0-8" /> <path d="M6 4h12" /> <path d="M6 8h12" /></symbol>
+<symbol id="i-calendar-range" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M16 2v3" /> <path d="M3 9h18" /> <path d="M8 2v3" /> <path d="M17 13h-6" /> <path d="M13 17H7" /> <path d="M7 13h.01" /> <path d="M17 17h.01" /></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol>
+<symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M13 5h8" /> <path d="M13 12h8" /> <path d="M13 19h8" /> <path d="m3 17 2 2 4-4" /> <path d="m3 7 2 2 4-4" /></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol>
+<symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14" /> <path d="M5 2h14" /> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></symbol>
+<symbol id="i-orbit" viewBox="0 0 24 24"><path d="M20.341 6.484A10 10 0 0 1 10.266 21.85" /> <path d="M3.659 17.516A10 10 0 0 1 13.74 2.152" /> <circle cx="12" cy="12" r="3" /> <circle cx="19" cy="5" r="2" /> <circle cx="5" cy="19" r="2" /></symbol>
+<symbol id="i-scroll-text" viewBox="0 0 24 24"><path d="M15 12h-5" /> <path d="M15 8h-5" /> <path d="M19 17V5a2 2 0 0 0-2-2H4" /> <path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></symbol>
+<symbol id="i-file-check" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m9 15 2 2 4-4" /></symbol>
+<symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol>
+<symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol>
+<symbol id="i-credit-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2" /> <line x1="2" x2="22" y1="10" y2="10" /> <path d="M6 14h2" /></symbol>
+<symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol>
+<symbol id="i-pencil-line" viewBox="0 0 24 24"><path d="M13 21h8" /> <path d="m15 5 4 4" /> <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
+<symbol id="i-file-down" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M12 18v-6" /> <path d="m9 15 3 3 3-3" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+<symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" /> <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /> <path d="M2 13h20" /></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S4 15.2 4 9.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.4C20 15.2 12 20 12 20Z" /></symbol>
+<symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M8 14s1.5 2 4 2 4-2 4-2" /> <path d="M9 9h.01" /> <path d="M15 9h.01" /></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /> <path d="M9 21v-8h6v8" /></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M2 12h20" /> <path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20" /></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></symbol>
+</svg>
+
 <header class="hero">
   <div class="wrap">
-    <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#E4B04A"/></svg>Axtroshastra</div>
-    <h1>आपके जीवन के दस क्षेत्र, <em>आपकी जन्म-कुंडली से</em></h1>
-    <p class="sub">जीवन ब्लूप्रिंट आपके करियर, पैसे, विवाह, घर और जीवन के बाकी क्षेत्रों पर एक निजी रिपोर्ट है। हर बात के साथ उसकी वजह, और कब आगे बढ़ें, कब रुकें, यह भी।</p>
-    <div class="fan">
-      <img src="/static/life-blueprint-sample-hi-04.jpg" width="650" height="1254" alt="">
-      <img src="/static/life-blueprint-sample-hi-01.jpg" width="650" height="1254" alt="नमूना जीवन ब्लूप्रिंट रिपोर्ट का कवर">
-      <img src="/static/life-blueprint-sample-hi-06.jpg" width="650" height="1254" alt="">
+    <div>
+      <div class="brand"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#E4B04A"/></svg><span>Axtroshastra</span></div>
+      <h1>नौकरी, विवाह, पैसा: <span>अभी कदम बढ़ाएँ या रुकें?</span></h1>
+      <p class="sub">जीवन ब्लूप्रिंट आपकी जन्म-कुंडली पढ़कर बताता है कि आपके जीवन के दस क्षेत्र आज कहाँ खड़े हैं, और हर एक के लिए कौन-से दौर अच्छे हैं।</p>
+      <p class="deal"><span class="mrp">एमआरपी <s>₹1,999</s></span> <b>₹999</b></p>
+      <div class="cta"><a class="btn" href="#order" data-order data-ev="get_my_report_hero">₹999 में अपनी रिपोर्ट पाएँ</a></div>
+      <p class="fine">40+ पन्ने। सिर्फ़ एक बार का भुगतान, कोई सब्सक्रिप्शन नहीं। भुगतान के बाद स्क्रीन पर खुलती है, साथ में रखने के लिए PDF।</p>
     </div>
-    <a class="btn" href="#sample" data-ev="see_whats_inside">देखें रिपोर्ट में क्या है</a>
-    <p class="note"><span class="mrp">एमआरपी <s>₹1,999</s></span> ₹999, सिर्फ़ एक बार का भुगतान। <a href="#order" data-order data-ev="go_to_order_form">सीधे ऑर्डर फ़ॉर्म पर जाएँ</a></p>
+    <div class="fan" aria-label="जीवन चक्र का एक उदाहरण, और नमूना रिपोर्ट के दो पन्ने">
+      <button type="button" data-p="6" data-ev="sample_page_6" aria-label="समय के दौर वाला पन्ना बड़ा करके देखें"><img src="/static/life-blueprint-sample-hi-06.jpg" width="650" height="1254" alt="नमूना पन्ना: करियर के दौर, क्या करें और किसका ध्यान रखें"></button>
+      <button type="button" data-p="5" data-ev="sample_page_5" aria-label="करियर वाला पन्ना बड़ा करके देखें"><img src="/static/life-blueprint-sample-hi-05.jpg" width="650" height="1254" alt="नमूना पन्ना: करियर का जवाब और उसकी वजह"></button>
+      <a class="wcard" href="#areas" data-ev="hero_wheel">
+        <b class="wt">आज आपका जीवन</b>
+        <svg class="lifewheel" viewBox="0 0 400 400" role="img" aria-label="उदाहरण चक्र। करियर: अच्छा, पैसा: स्थिर, विवाह: अच्छा, बच्चे: स्थिर, घर: अच्छा, विदेश: अच्छा, ऊर्जा और दिनचर्या: ध्यान ज़रूरी, विकास: स्थिर, परिवार: अच्छा, समय: अच्छा">
+          <g class="w10">
+            <g class="fav"><path d="M178.4 133.4L139.4 13.6A196 196 0 0 1 260.6 13.6L221.6 133.4A70 70 0 0 0 178.4 133.4Z"/><use href="#i-briefcase" x="177.0" y="41.0" width="46" height="46"/></g>
+            <g class="std"><path d="M221.6 133.4L260.6 13.6A196 196 0 0 1 358.6 84.8L256.6 158.9A70 70 0 0 0 221.6 133.4Z"/><use href="#i-indian-rupee" x="256.9" y="67.0" width="46" height="46"/></g>
+            <g class="fav"><path d="M256.6 158.9L358.6 84.8A196 196 0 0 1 396.0 200.0L270.0 200.0A70 70 0 0 0 256.6 158.9Z"/><use href="#i-heart" x="306.3" y="135.0" width="46" height="46"/></g>
+            <g class="std"><path d="M270.0 200.0L396.0 200.0A196 196 0 0 1 358.6 315.2L256.6 241.1A70 70 0 0 0 270.0 200.0Z"/><use href="#i-smile" x="306.3" y="219.0" width="46" height="46"/></g>
+            <g class="fav"><path d="M256.6 241.1L358.6 315.2A196 196 0 0 1 260.6 386.4L221.6 266.6A70 70 0 0 0 256.6 241.1Z"/><use href="#i-home" x="256.9" y="287.0" width="46" height="46"/></g>
+            <g class="fav"><path d="M221.6 266.6L260.6 386.4A196 196 0 0 1 139.4 386.4L178.4 266.6A70 70 0 0 0 221.6 266.6Z"/><use href="#i-globe" x="177.0" y="313.0" width="46" height="46"/></g>
+            <g class="wat"><path d="M178.4 266.6L139.4 386.4A196 196 0 0 1 41.4 315.2L143.4 241.1A70 70 0 0 0 178.4 266.6Z"/><use href="#i-sun" x="97.1" y="287.0" width="46" height="46"/></g>
+            <g class="std"><path d="M143.4 241.1L41.4 315.2A196 196 0 0 1 4.0 200.0L130.0 200.0A70 70 0 0 0 143.4 241.1Z"/><use href="#i-trending-up" x="47.7" y="219.0" width="46" height="46"/></g>
+            <g class="fav"><path d="M130.0 200.0L4.0 200.0A196 196 0 0 1 41.4 84.8L143.4 158.9A70 70 0 0 0 130.0 200.0Z"/><use href="#i-users" x="47.7" y="135.0" width="46" height="46"/></g>
+            <g class="fav"><path d="M143.4 158.9L41.4 84.8A196 196 0 0 1 139.4 13.6L178.4 133.4A70 70 0 0 0 143.4 158.9Z"/><use href="#i-hourglass" x="97.1" y="67.0" width="46" height="46"/></g>
+          </g>
+        </svg>
+        <span class="mini"><i class="fav">अच्छा</i><i class="std">स्थिर</i><i class="wat">ध्यान ज़रूरी</i></span>
+      </a>
+    </div>
   </div>
 </header>
 
-<div class="facts"><div class="wrap"><dl>
-  <div><dt><span data-count="40">40</span>+ पन्ने</dt><dd>आपकी अपनी जन्म-कुंडली से बने</dd></div>
-  <div><dt><span data-count="49000">49,000</span>+ रिपोर्ट</dt><dd>पिछले 90 दिनों में</dd></div>
-  <div><dt><span data-count="10">10</span> जीवन क्षेत्र</dt><dd>हर एक पर साफ़ जवाब</dd></div>
-  <div><dt>तारीख़ों वाले दौर</dt><dd>अच्छा, स्थिर या ध्यान ज़रूरी</dd></div>
-</dl></div></div>
-
-<section class="bg-wheel">
+<main>
+<section class="band" id="areas">
+  <div class="art dust" aria-hidden="true"></div>
+  <div class="art wheel tr" aria-hidden="true"></div>
   <div class="wrap">
-    <h2>इन सवालों के जवाब</h2>
-    <ul class="asks">
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5v2M3 13h18M12 12v2.2"/></svg><span>क्या यह नौकरी बदलने का सही समय है, या जहाँ हूँ वहीं आगे बढ़ने का?</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 7.5h7M8.5 10.5h7M8.5 7.5h2.2a3 3 0 0 1 0 6H8.5l5 4"/></svg><span>मैं अपने आर्थिक लक्ष्यों के करीब कब पहुँचूँगा/पहुँचूँगी?</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15.2 4 9.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.4C20 15.2 12 20 12 20Z"/></svg><span>मेरे रिश्तों का भविष्य कैसा है?</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg><span>क्या दूसरे शहर या देश जाना मेरे लिए ठीक रहेगा?</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3v3.5c0 2.5 4 4 4 5.5s-4 3-4 5.5V21M16 3v3.5c0 2.5-4 4-4 5.5s4 3 4 5.5V21"/></svg><span>मैं अभी जीवन के किस अध्याय में हूँ, और अगला कब शुरू होगा?</span></li>
-    </ul>
-  </div>
-</section>
-
-<section class="bg-dust" id="sample">
-  <div class="wrap">
-    <h2>रिपोर्ट के अंदर देखें</h2>
-    <p>ये एक रिपोर्ट के 42 में से 10 पन्ने हैं। इसे उसी सिस्टम ने बनाया है जो आपकी रिपोर्ट बनाएगा। इसमें दिखाया गया नाम काल्पनिक है।</p>
-  </div>
-  <div class="shots" id="shots" tabindex="0" role="region" aria-label="रिपोर्ट के नमूना पन्ने, दाएँ-बाएँ खिसकाएँ">
-      <figure><img src="/static/life-blueprint-sample-hi-01.jpg" width="650" height="1254" alt="रिपोर्ट का नमूना पन्ना: आपके नाम के साथ कवर" loading="lazy"><figcaption>आपके नाम के साथ कवर</figcaption></figure>
-      <figure><img src="/static/life-blueprint-sample-hi-04.jpg" width="650" height="1254" alt="रिपोर्ट का नमूना पन्ना: दसों क्षेत्र एक नज़र में" loading="lazy"><figcaption>दसों क्षेत्र एक नज़र में</figcaption></figure>
-      <figure><img src="/static/life-blueprint-sample-hi-05.jpg" width="650" height="1254" alt="रिपोर्ट का नमूना पन्ना: करियर: जवाब और उसकी वजह" loading="lazy"><figcaption>करियर: जवाब और उसकी वजह</figcaption></figure>
-      <figure><img src="/static/life-blueprint-sample-hi-06.jpg" width="650" height="1254" alt="रिपोर्ट का नमूना पन्ना: करियर: समय के दौर, करें और ध्यान रखें" loading="lazy"><figcaption>करियर: समय के दौर, करें और ध्यान रखें</figcaption></figure>
-      <figure><img src="/static/life-blueprint-sample-hi-08.jpg" width="650" height="1254" alt="रिपोर्ट का नमूना पन्ना: पैसा: समय के दौर और सुझाव" loading="lazy"><figcaption>पैसा: समय के दौर और सुझाव</figcaption></figure>
-      <figure><img src="/static/life-blueprint-sample-hi-10.jpg" width="650" height="1254" alt="रिपोर्ट का नमूना पन्ना: विवाह: कब ध्यान रखें, कब स्थिर" loading="lazy"><figcaption>विवाह: कब ध्यान रखें, कब स्थिर</figcaption></figure>
-      <figure><img src="/static/life-blueprint-sample-hi-25.jpg" width="650" height="1254" alt="रिपोर्ट का नमूना पन्ना: आपकी जन्म-कुंडली" loading="lazy"><figcaption>आपकी जन्म-कुंडली</figcaption></figure>
-      <figure><img src="/static/life-blueprint-sample-hi-27.jpg" width="650" height="1254" alt="रिपोर्ट का नमूना पन्ना: हर ग्रह, उसकी जगह पर" loading="lazy"><figcaption>हर ग्रह, उसकी जगह पर</figcaption></figure>
-      <figure><img src="/static/life-blueprint-sample-hi-34.jpg" width="650" height="1254" alt="रिपोर्ट का नमूना पन्ना: आपके आगे के अध्याय" loading="lazy"><figcaption>आपके आगे के अध्याय</figcaption></figure>
-      <figure><img src="/static/life-blueprint-sample-hi-39.jpg" width="650" height="1254" alt="रिपोर्ट का नमूना पन्ना: हर बात, कुंडली के किस भाव से आई" loading="lazy"><figcaption>हर बात, कुंडली के किस भाव से आई</figcaption></figure>
-  </div>
-  <div class="wrap"><p class="note">सभी 10 पन्ने देखने के लिए स्वाइप करें</p>
-  <a class="btn mid" href="#order" data-order data-ev="get_my_report_1">₹999 में अपनी रिपोर्ट पाएँ</a></div>
-</section>
-
-<section class="bg-kundli">
-  <div class="wrap">
-    <h2>हर भाग कैसे काम करता है</h2>
-    <p>हर क्षेत्र इसी क्रम में समझाया जाता है। नीचे ऊपर वाले नमूने का करियर भाग है।</p>
-    <div class="reading">
-      <div><h3>पहले, सीधा जवाब</h3><p class="why">इस क्षेत्र के बारे में आपकी कुंडली अभी क्या कहती है।</p>
-        <div class="quote">अभी स्थिति सामान्य है। अपनी शुरुआत किया हुआ काम: उद्यमिता, स्वतंत्र अभ्यास, अपने ही नाम से पहचान।</div></div>
-      <div><h3>फिर, उसकी वजह</h3><p class="why">इसके पीछे की सटीक ग्रह-स्थिति, आसान शब्दों में।</p>
-        <div class="quote">आपके करियर और दिशा से जुड़े दसवें भाव के स्वामी शुक्र हैं, और वे सिंह राशि में एक सामान्य, औसत स्थिति में बैठे हैं। सीधी बात में, यह न बहुत मज़बूत स्थिति है, न कमज़ोर।</div></div>
-      <div><h3>फिर, समय</h3><p class="why">कौन-से दौर इस क्षेत्र के लिए अच्छे हैं, और कौन-से नहीं।</p>
-        <div class="quote"><ul><li><b>दिसंबर 2026 से नवंबर 2027: स्थिर</b>करियर के लिए एक शांत दौर।</li><li><b>नवंबर 2027 से मार्च 2028: स्थिर</b>कुछ नाटकीय नहीं, बस लगातार।</li><li><b class="ok">मार्च 2028 से सितंबर 2028: अच्छा</b>ज़्यादा आगे बढ़ने का अच्छा मौका।</li></ul></div></div>
-      <div><h3>आख़िर में, आपको क्या करना है</h3><p class="why">काम के सुझाव, और एक बात जिसका ध्यान रखना है।</p>
-        <div class="quote"><ul><li><b class="ok">करें</b>उन रिश्तों और नेटवर्क में समय लगाएँ जो अक्सर आपके लिए दरवाज़े खोलते हैं।</li><li><b class="wt">ध्यान रखें</b>एक आरामदायक दौर को चुपचाप ठहराव में न बदलने दें।</li></ul></div></div>
+    <h2>जीवन के दस क्षेत्र, हर&nbsp;एक का साफ़ जवाब</h2>
+    <p class="lead">पन्ना 4 पर दसों क्षेत्र एक नज़र में दिखते हैं, और हर एक के साथ उसकी आज की स्थिति। फिर हर क्षेत्र का अपना अध्याय है।</p>
+    <div class="nine">
+    <div class="pic wheelbox">
+      <svg class="lifewheel" viewBox="0 0 400 400" role="img" aria-label="उदाहरण चक्र। करियर: अच्छा, पैसा: स्थिर, विवाह: अच्छा, बच्चे: स्थिर, घर: अच्छा, विदेश: अच्छा, ऊर्जा और दिनचर्या: ध्यान ज़रूरी, विकास: स्थिर, परिवार: अच्छा, समय: अच्छा">
+        <g class="w10">
+          <g class="fav"><path d="M178.4 133.4L139.4 13.6A196 196 0 0 1 260.6 13.6L221.6 133.4A70 70 0 0 0 178.4 133.4Z"/><use href="#i-briefcase" x="188.0" y="34.0" width="24" height="24"/><text x="200.0" y="74.0">करियर</text></g>
+          <g class="std"><path d="M221.6 133.4L260.6 13.6A196 196 0 0 1 358.6 84.8L256.6 158.9A70 70 0 0 0 221.6 133.4Z"/><use href="#i-indian-rupee" x="271.5" y="61.1" width="24" height="24"/><text x="283.5" y="101.1">पैसा</text></g>
+          <g class="fav"><path d="M256.6 158.9L358.6 84.8A196 196 0 0 1 396.0 200.0L270.0 200.0A70 70 0 0 0 256.6 158.9Z"/><use href="#i-heart" x="323.1" y="132.1" width="24" height="24"/><text x="335.1" y="172.1">विवाह</text></g>
+          <g class="std"><path d="M270.0 200.0L396.0 200.0A196 196 0 0 1 358.6 315.2L256.6 241.1A70 70 0 0 0 270.0 200.0Z"/><use href="#i-smile" x="323.1" y="219.9" width="24" height="24"/><text x="335.1" y="259.9">बच्चे</text></g>
+          <g class="fav"><path d="M256.6 241.1L358.6 315.2A196 196 0 0 1 260.6 386.4L221.6 266.6A70 70 0 0 0 256.6 241.1Z"/><use href="#i-home" x="271.5" y="290.9" width="24" height="24"/><text x="283.5" y="330.9">घर</text></g>
+          <g class="fav"><path d="M221.6 266.6L260.6 386.4A196 196 0 0 1 139.4 386.4L178.4 266.6A70 70 0 0 0 221.6 266.6Z"/><use href="#i-globe" x="188.0" y="318.0" width="24" height="24"/><text x="200.0" y="358.0">विदेश</text></g>
+          <g class="wat"><path d="M178.4 266.6L139.4 386.4A196 196 0 0 1 41.4 315.2L143.4 241.1A70 70 0 0 0 178.4 266.6Z"/><use href="#i-sun" x="104.5" y="285.9" width="24" height="24"/><text x="116.5" y="325.9">ऊर्जा और</text><text x="116.5" y="340.9">दिनचर्या</text></g>
+          <g class="std"><path d="M143.4 241.1L41.4 315.2A196 196 0 0 1 4.0 200.0L130.0 200.0A70 70 0 0 0 143.4 241.1Z"/><use href="#i-trending-up" x="52.9" y="219.9" width="24" height="24"/><text x="64.9" y="259.9">विकास</text></g>
+          <g class="fav"><path d="M130.0 200.0L4.0 200.0A196 196 0 0 1 41.4 84.8L143.4 158.9A70 70 0 0 0 130.0 200.0Z"/><use href="#i-users" x="52.9" y="132.1" width="24" height="24"/><text x="64.9" y="172.1">परिवार</text></g>
+          <g class="fav"><path d="M143.4 158.9L41.4 84.8A196 196 0 0 1 139.4 13.6L178.4 133.4A70 70 0 0 0 143.4 158.9Z"/><use href="#i-hourglass" x="104.5" y="61.1" width="24" height="24"/><text x="116.5" y="101.1">समय</text></g>
+        <text class="mid" x="200" y="195">आज आपका</text><text class="mid" x="200" y="218">जीवन</text>
+        </g>
+      </svg>
+      <ul class="key">
+        <li class="fav"><b>अच्छा</b>आगे बढ़ने का अच्छा समय</li>
+        <li class="std"><b>स्थिर</b>चलते रहें, जल्दी नहीं</li>
+        <li class="wat"><b>ध्यान ज़रूरी</b>धीरे चलें, सोच-समझकर</li>
+      </ul>
+    </div>
+      <ol class="qs">
+        <li><svg class="ic" aria-hidden="true"><use href="#i-briefcase"/></svg><b>नौकरी में रहूँ, बदलूँ, या अपना काम शुरू करूँ?</b><span>करियर</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-indian-rupee"/></svg><b>मेरी आर्थिक स्थिति में बड़ा सुधार कब आएगा?</b><span>पैसा</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><b>मेरे रिश्ते का भविष्य कैसा है?</b><span>विवाह</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg><b>बच्चों के साथ मेरा रिश्ता कैसा रहेगा?</b><span>बच्चे</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><b>क्या यह घर ख़रीदने या बदलने का समय है?</b><span>घर</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><b>क्या घर से दूर रहना मेरे लिए ठीक रहेगा?</b><span>विदेश</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg><b>मेरे लिए कैसी दिनचर्या सही है?</b><span>ऊर्जा और दिनचर्या</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg><b>मुझमें क्या सहज आता है?</b><span>विकास</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><b>क़रीबी परिवार के साथ क्या काम आता है?</b><span>परिवार</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-hourglass"/></svg><b>मैं अभी किस दौर में हूँ, और अगला कब शुरू होगा?</b><span>समय</span></li>
+      </ol>
     </div>
   </div>
 </section>
 
-<section class="night">
+<section class="band gets" id="inside">
+  <div class="art dust w" aria-hidden="true"></div>
+  <div class="art wheel g bl" aria-hidden="true"></div>
+  <div class="art sigil inside-sigil" aria-hidden="true"></div>
   <div class="wrap">
-    <h2>आपको मिलने वाले 10 क्षेत्र</h2>
-    <ul class="areas">
-      <li><b>करियर</b><span>आपकी कुंडली किस तरह के काम की ओर इशारा करती है, और कब ज़ोर लगाएँ।</span></li>
-      <li><b>पैसा</b><span>आमदनी आप तक कैसे आती है, और कब हाथ रोकें।</span></li>
-      <li><b>विवाह</b><span>आपको साथी में क्या चाहिए, और किस बात का ध्यान रखें।</span></li>
-      <li><b>बच्चे</b><span>माता-पिता के रूप में आपका तरीका, और समय के साथ रिश्ता।</span></li>
-      <li><b>घर</b><span>संपत्ति, घर बदलना, और आप कहाँ जड़ें जमाते हैं।</span></li>
-      <li><b>विदेश</b><span>क्या दूरी आपको सूट करती है, और यात्रा के लिए कब अच्छा समय है।</span></li>
-      <li><b>ऊर्जा और दिनचर्या</b><span>रोज़मर्रा में आप सबसे अच्छा काम कैसे करते हैं।</span></li>
-      <li><b>व्यक्तिगत विकास</b><span>क्या सहज आता है, और क्या नहीं।</span></li>
-      <li><b>परिवार</b><span>माता-पिता, भाई-बहन और पुराने रिश्ते।</span></li>
-      <li><b>समय</b><span>आप अभी जीवन के किस अध्याय में हैं, और आगे क्या है।</span></li>
-    </ul>
-    <p style="margin-top:18px;color:var(--muted)">रिपोर्ट का दूसरा भाग पूरा हिसाब दिखाता है: आपकी जन्म-कुंडली, सभी नौ ग्रह, बारह भाव, आपकी दशा समय-रेखा और एक छोटी शब्दावली।</p>
-    <a class="btn mid" href="#order" data-order data-ev="get_my_report_2">₹999 में अपनी रिपोर्ट पाएँ</a>
-  </div>
-</section>
-
-<section class="bg-wheel left">
-  <div class="wrap">
-    <h2>आपकी कुंडली से गणना, सिर्फ़ राशि से नहीं</h2>
-    <div class="stack">
-      <div><h3>ग्रहों की असली स्थिति</h3><p>हम आपके जन्म के सटीक समय और स्थान के लिए स्विस इफ़ेमेरिस इस्तेमाल करते हैं, जो NASA JPL के ग्रह-डेटा पर बना है।</p></div>
-      <div><h3>पारंपरिक वैदिक नियम</h3><p>लाहिड़ी अयनांश, पूर्ण-राशि भाव और विंशोत्तरी दशा: वही मानक पद्धति जो भारत के कई ज्योतिषी इस्तेमाल करते हैं।</p></div>
-      <div><h3>वजह, जिसे आप जाँच सकते हैं</h3><p>आपकी कुंडली रिपोर्ट में दी जाती है, और हर क्षेत्र के साथ उसका भाव और ग्रह बताया जाता है। इसे अपने किसी भी भरोसेमंद ज्योतिषी को दिखा सकते हैं।</p></div>
-      <div><h3>मुश्किल बातें भी साफ़ बताती है</h3><p>जहाँ धैर्य चाहिए, वहाँ "ध्यान ज़रूरी" लिखा होता है। हम नतीजों का वादा नहीं करते, और रत्न या पूजा नहीं बेचते।</p></div>
+    <h2>40+ पन्नों में आपको क्या मिलता है</h2>
+    <p class="lead">छह हिस्से, फ़ोन पर आराम से पढ़ने लायक।</p>
+    <div class="parts">
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg><h3>एक नज़र में आपका जीवन</h3><p class="pg">पन्ना 4</p><p>दसों क्षेत्र एक ही पन्ने पर, साथ में आपका लग्न, चंद्र राशि, नक्षत्र और मौजूदा दशा।</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-file-check"/></svg><h3>सीधा जवाब, वजह के साथ</h3><p class="pg">हर अध्याय में</p><p>वह क्षेत्र अभी कहाँ है, और कौन-सा भाव और ग्रह यह बताता है। क्या आपके पक्ष में है, और किस पर नज़र रखनी है।</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-calendar-range"/></svg><h3>तारीख़ों वाले दौर</h3><p class="pg">अध्याय 1 से 9</p><p>आपका मौजूदा दौर और आगे के दौर, महीने और साल के साथ। हर एक पर लिखा है: अच्छा, स्थिर या ध्यान ज़रूरी।</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-list-checks"/></svg><h3>आपको क्या करना है</h3><p class="pg">अध्याय 1 से 9</p><p>हर क्षेत्र के लिए काम के सुझाव, और एक बात जिसका ध्यान रखना है।</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-hourglass"/></svg><h3>आपके जीवन के अध्याय</h3><p class="pg">अध्याय 10 और भाग 2</p><p>आप किस दशा में हैं, वह कब ख़त्म होगी, और अगली दशाएँ किस बारे में हैं।</p></article>
+      <article class="part"><svg class="ic" aria-hidden="true"><use href="#i-orbit"/></svg><h3>इसके पीछे की कुंडली</h3><p class="pg">रिपोर्ट का भाग 2</p><p>आपकी कुंडली, नौ ग्रह, बारह भाव, और एक तालिका जो बताती है कि हर बात कहाँ से आई। ताकि आप ख़ुद जाँच सकें।</p></article>
     </div>
   </div>
 </section>
 
-<section class="bg-dust">
+<section class="band" id="who">
+  <div class="art dust" aria-hidden="true"></div>
+  <div class="art wheel br" aria-hidden="true"></div>
   <div class="wrap">
-    <h2>आप किससे ख़रीद रहे हैं</h2>
-    <p>Axtroshastra को IIT और IIM के पूर्व छात्रों ने बनाया है, और इसे ACubeD Global चलाता है। ऑर्डर से पहले कोई सवाल हो, तो पहले हमसे पूछें।</p>
-    <p style="margin-top:14px"><a href="https://wa.me/919599827297" target="_blank" rel="noopener">WhatsApp +91 95998 27297</a><br><a href="mailto:support@axtroshastra.com">support@axtroshastra.com</a></p>
-    <div class="stack" style="margin-top:34px">
-      <h3 style="margin:0">ग्राहकों ने हमें क्या बताया</h3>
-      <p style="margin-top:-12px">ये हमारी कुंडली मिलान रिपोर्ट के बारे में हैं, जो इसी गणना पद्धति पर बनती है। अंग्रेज़ी से अनुवाद।</p>
-      <div class="rev"><p>"अच्छा विश्लेषण। मेरे अतीत के बारे में बताई गई ज़्यादातर बातें सही निकलीं। रिपोर्ट ख़ास तौर पर अच्छी है।"</p><b>रामनप्रीत</b></div>
-      <div class="rev"><p>"अच्छी क्वालिटी की रिपोर्ट। पैसे वसूल। मुझे 'क्या करें और क्या न करें' वाला हिस्सा पसंद आया।"</p><b>वत्सला</b></div>
-      <div class="rev"><p>"रिपोर्ट में दिए गए मार्गदर्शन के लिए धन्यवाद। इसके ज़रिए मैंने अपने और अपने साथी के बारे में बहुत कुछ जाना।"</p><b>अमन</b></div>
+    <h2>यह किसके काम की है, और क्यों</h2>
+    <p class="lead">यह सबसे ज़्यादा तब काम आती है, जब जीवन के एक से ज़्यादा हिस्सों में फ़ैसला लेना हो।</p>
+    <div class="who">
+      <article><svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg><h3>आप जीवन में तेज़ी से आगे बढ़ना चाहते हैं</h3><p>लगता है जीवन ठहर गया है या पीछे जा रहा है, और आप तेज़ी से आगे बढ़ना चाहते हैं।</p></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-briefcase"/></svg><h3>आप नौकरी बदलने की सोच रहे हैं</h3><p>आपका करियर अभी कहाँ है, और आगे कौन-से दौर ज़ोर लगाने के लिए अच्छे हैं।</p></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><h3>आप विवाह के बारे में सोच रहे हैं</h3><p>आपको साथी में क्या चाहिए, और किन दौरों में ज़्यादा धैर्य चाहिए।</p></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-indian-rupee"/></svg><h3>कमाई है, पर तरक़्क़ी धीमी लगती है</h3><p>पैसा आप तक कैसे आता है, क्या करें, और किससे बचें।</p></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><h3>आप घर लेने या बदलने की सोच रहे हैं</h3><p>घर और संपत्ति के फ़ैसलों के लिए कौन-से दौर अच्छे हैं, और कब रुकना बेहतर है।</p></article>
+      <article><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><h3>आप विदेश में बसने पर विचार कर रहे हैं</h3><p>क्या दूरी आपके लिए ठीक है, और यात्रा या बदलाव के लिए कौन-सा समय बेहतर है।</p></article>
+    </div>
+    <div class="notfor">
+      <h3>यह रिपोर्ट न ख़रीदें, अगर</h3>
+      <ul>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>आपको पक्की भविष्यवाणी चाहिए। यह संभावित दौर और उनकी वजह बताती है, पक्की घटनाएँ नहीं।</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>आप ज्योतिषी से बात करना चाहते हैं। यह लिखित रिपोर्ट है, इसमें कॉल शामिल नहीं है।</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>आपको कानूनी, चिकित्सा या वित्तीय सलाह चाहिए। इसके लिए किसी योग्य विशेषज्ञ से पूछें।</span></li>
+      </ul>
     </div>
   </div>
 </section>
 
-<section class="bg-kundli left">
+<section class="band trust" id="trust">
+  <div class="art dust" aria-hidden="true"></div>
+  <div class="art wheel tl" aria-hidden="true"></div>
   <div class="wrap">
-    <h2>क्या यह आपके लिए सही है?</h2>
-    <div class="fit">
-      <div><h3>हाँ, अगर आप</h3><ul><li>सिर्फ़ एक सवाल नहीं, पूरे जीवन पर एक रिपोर्ट चाहते हैं</li><li>हर बात के पीछे की वजह जानना पसंद करते हैं</li><li>किसी बदलाव की सोच रहे हैं और सही समय पर विचार करना चाहते हैं</li></ul></div>
+    <div class="method">
+      <div>
+        <h2>सिर्फ़ हमारी बात न मानें। कुंडली ख़ुद जाँचें।</h2>
+        <ol class="steps">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-orbit"/></svg><h3>हम आपकी कुंडली की गणना करते हैं</h3><p>आपकी जन्म तारीख़, समय और स्थान से, स्विस इफ़ेमेरिस और लाहिड़ी अयनांश के साथ, जिसे ज़्यादातर भारतीय कुंडलियाँ मानती हैं।</p></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-scroll-text"/></svg><h3>हम पारंपरिक नियम लगाते हैं</h3><p>हर कुंडली पर वही वैदिक नियम। हम रत्न या पूजा नहीं बेचते। मुश्किल क्षेत्रों पर साफ़ लिखा होता है: ध्यान ज़रूरी।</p></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-file-check"/></svg><h3>हम आधार भी छापते हैं</h3><p>आपकी कुंडली रिपोर्ट में होती है। उसे अपनी पुरानी कुंडली से मिलाएँ, या किसी भरोसेमंद ज्योतिषी को दिखाएँ।</p></li>
+        </ol>
+      </div>
+      <div class="pic">
+        <figure class="kundli">
+          <img src="/static/lb-v2-kundli-hi.svg" loading="lazy" width="300" height="300" alt="उत्तर भारतीय शैली की नमूना कुंडली: तुला लग्न, सूर्य कन्या में, चंद्र मकर में, और नौ भावों में एक-एक ग्रह">
+          <figcaption>उत्तर भारतीय शैली में एक नमूना कुंडली। रिपोर्ट में यही स्थितियाँ दक्षिण भारतीय शैली में छपती हैं।</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="facts">
+      <div><svg class="ic" aria-hidden="true"><use href="#i-graduation-cap"/></svg><h3>इसके पीछे कौन है</h3><p>IIT और IIM के पूर्व छात्रों ने बनाया, ACubeD Global चलाता है। <a href="/about">हमारे बारे में</a></p></div>
+      <div><svg class="ic" aria-hidden="true"><use href="#i-message-circle"/></svg><h3>आप किससे बात कर सकते हैं</h3><p>WhatsApp <a href="https://wa.me/919599827297" target="_blank" rel="noopener">+91 95998 27297</a> या <a href="mailto:support@axtroshastra.com">support@axtroshastra.com</a></p></div>
+      <div><svg class="ic" aria-hidden="true"><use href="#i-credit-card"/></svg><h3>भुगतान कैसे होता है</h3><p>भुगतान Razorpay संभालता है। आपका कार्ड नंबर या UPI PIN हमें कभी नहीं दिखता।</p></div>
+      <div><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg><h3>आपकी जानकारी का क्या होता है</h3><p>इससे हम आपकी रिपोर्ट बनाते और भेजते हैं। हम इसे बेचते नहीं। <a href="/privacy">गोपनीयता नीति</a></p></div>
+    </div>
+    <div class="told">
+      <h3>जीवन ब्लूप्रिंट के ग्राहक क्या कहते हैं</h3>
+      <p>अंग्रेज़ी से अनुवाद।</p>
+      <div class="revs">
+      <div class="rev"><p>"रिपोर्ट बहुत विस्तृत है और हर रुपये के लायक है। मेरे मन के 2 सबसे बड़े सवालों पर मुझे बहुत कुछ समझ आया। Axtroshastra टीम का धन्यवाद; मेरी ओर से पूरी सिफ़ारिश।"</p><b>वासुदेवन गोपालन</b></div>
+      <div class="rev"><p>"यह बाज़ार की सबसे विस्तृत ज्योतिष रिपोर्ट है। मैंने दूसरे ज्योतिषियों से भी कुछ रिपोर्ट ख़रीदी हैं। पैसे वसूल।"</p><b>कृष्णा राजू आर</b></div>
+      <div class="rev"><p>"एक ठहरे हुए दौर में मुझे राह दिखाने के लिए Axtroshastra टीम का दिल से आभार। बातें वैज्ञानिक हैं। ... मुझे अमल करने लायक सुझाव मिले।"</p><b>श्रीनिवास सत्तिराजू</b></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="dont">
+<section class="band order" id="order">
+  <div class="art dust w" aria-hidden="true"></div>
   <div class="wrap">
-    <h2>यह रिपोर्ट न ख़रीदें, अगर</h2>
-    <ul>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><div><b>आपको पक्की भविष्यवाणी चाहिए</b><span>यह संभावित दौर और उनकी वजह बताती है, पक्की घटनाएँ या सटीक तारीख़ें नहीं।</span></div></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><div><b>आप ज्योतिषी से बात करना चाहते हैं</b><span>यह लिखित रिपोर्ट है। इसमें कॉल या परामर्श शामिल नहीं है।</span></div></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><div><b>आपको कानूनी, चिकित्सा या वित्तीय सलाह चाहिए</b><span>इसके लिए किसी योग्य विशेषज्ञ से पूछें।</span></div></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><div><b>आपको सिर्फ़ अच्छी बातें सुननी हैं</b><span>मुश्किल क्षेत्रों पर "ध्यान ज़रूरी" लिखा होता है, और उन्हें साफ़ समझाया जाता है।</span></div></li>
-    </ul>
-  </div>
-</section>
-
-<section class="offer">
-  <div class="wrap">
-    <h2>आपका जीवन ब्लूप्रिंट</h2>
-    <p class="mrp big">एमआरपी <s>₹1,999</s></p>
-    <p class="price">₹999</p>
-    <p class="once">सिर्फ़ एक बार का भुगतान। कोई सब्सक्रिप्शन नहीं।</p>
-    <ul>
-      <li>40+ पन्नों की निजी रिपोर्ट, हिंदी में</li>
-      <li>जीवन के 10 क्षेत्र: समय के दौर, क्या करें और किसका ध्यान रखें</li>
-      <li>आपकी जन्म-कुंडली, ग्रह, भाव और दशा समय-रेखा</li>
-      <li>भुगतान के बाद स्क्रीन पर, साथ में रखने के लिए PDF</li>
-      <li>एक कॉपी आपके WhatsApp पर</li>
-    </ul>
-    <a class="btn mid" href="#order" data-order data-ev="fill_birth_details">अपनी जन्म जानकारी भरें</a>
-  </div>
-</section>
-
-<section class="faq bg-wheel">
-  <div class="wrap">
-    <h2>ऑर्डर करने से पहले</h2>
-    <div class="list">
-    <details><summary>क्या मुफ़्त झलक मिलती है?</summary><p>नहीं। इसकी जगह इस पेज पर एक नमूना रिपोर्ट के असली पन्ने हैं, ताकि आप भुगतान से पहले उसकी गहराई देख सकें। आपकी अपनी रिपोर्ट फ़ॉर्म भरने के बाद बनती है।</p></details>
-    <details><summary>रिपोर्ट कब और कैसे मिलेगी?</summary><p>भुगतान के बाद यह आपकी स्क्रीन पर खुलती है। आप इसे PDF में डाउनलोड कर सकते हैं, और हम इसे आपके WhatsApp नंबर पर भी भेजते हैं।</p></details>
-    <details><summary>मुझे सही जन्म समय नहीं पता। क्या फिर भी ऑर्डर कर सकते हैं?</summary><p>हाँ। फ़ॉर्म में "मुझे सही समय पक्का नहीं पता" पर टिक करें। तब हम कुंडली आपकी चंद्र राशि से पढ़ते हैं, जो ऐसी स्थिति के लिए पारंपरिक तरीका है। सही समय पता हो, तो भावों से जुड़ी बातें ज़्यादा सटीक होती हैं।</p></details>
-    <details><summary>यह कितनी सटीक है?</summary><p>ग्रहों की स्थिति खगोलीय गणना है। उनका अर्थ पारंपरिक वैदिक व्याख्या है, इसलिए इसे मार्गदर्शन मानें, पक्की बात नहीं। रिपोर्ट अपनी बातों की वजह भी दिखाती है, ताकि आप किसी भरोसेमंद ज्योतिषी से जाँच करा सकें।</p></details>
-    <details><summary>क्या मेरी रिपोर्ट कोई व्यक्ति लिखेगा?</summary><p>नहीं। सॉफ़्टवेयर हर कुंडली पर वही पारंपरिक नियम लगाता है। रिपोर्ट में कॉल या परामर्श शामिल नहीं है।</p></details>
-    <details><summary>रिपोर्ट किस भाषा में है?</summary><p>यह रिपोर्ट आसान हिंदी में है। इसमें आए ज्योतिष के शब्द एक छोटी शब्दावली में समझाए गए हैं। अंग्रेज़ी रिपोर्ट चाहिए, तो ऊपर बाईं ओर भाषा बदलें और वहीं से ऑर्डर करें।</p></details>
-    <details><summary>अगर कुछ गड़बड़ हो जाए तो?</summary><p>अगर आपकी रिपोर्ट न खुले, या गलत जन्म जानकारी से बन जाए, तो हमें WhatsApp पर +91 95998 27297 या support@axtroshastra.com पर लिखें, हम इसे देखेंगे। ऑर्डर पर हमारे <a href="/terms">नियम और शर्तें</a> लागू होते हैं।</p></details>
-    <details><summary>क्या मेरी जानकारी सुरक्षित है?</summary><p>आपकी जन्म जानकारी से हम आपकी रिपोर्ट बनाते हैं, और आपके नंबर पर उसे भेजते हैं। हम आपकी जानकारी नहीं बेचते। भुगतान Razorpay संभालता है, इसलिए आपका कार्ड नंबर या UPI PIN हमें कभी नहीं दिखता।</p></details>
+    <div>
+      <h2>अपना जीवन ब्लूप्रिंट पाएँ</h2>
+      <p class="price">₹999 <span class="mrp">एमआरपी <s>₹1,999</s></span></p>
+      <p>पूरी रिपोर्ट के लिए सिर्फ़ एक बार का भुगतान। कोई सब्सक्रिप्शन नहीं।</p>
+      <ol class="next">
+        <li><svg class="ic" aria-hidden="true"><use href="#i-pencil-line"/></svg><span>अपनी जन्म जानकारी भरें। लगभग एक मिनट लगता है।</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span>Razorpay की सुरक्षित स्क्रीन पर भुगतान करें।</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-file-down"/></svg><span>आपकी रिपोर्ट यहीं खुलती है। PDF डाउनलोड करें, और एक कॉपी हम आपके WhatsApp पर भेजते हैं।</span></li>
+      </ol>
     </div>
-  </div>
-</section>
-
-<section class="order bg-kundli" id="order">
-  <div class="wrap">
-    <h2>अपनी रिपोर्ट ऑर्डर करें</h2>
-    <p>अपनी जन्म जानकारी भरें, फिर ₹999 का भुगतान करें। भुगतान के बाद आपकी रिपोर्ट खुल जाएगी।</p>
+    <div>
     <form class="form-card" id="kundliForm" autocomplete="on" novalidate>
       <div class="field"><label for="f-name">पूरा नाम</label><input id="f-name" type="text" autocomplete="name" maxlength="60" aria-describedby="e-name"><p class="err" id="e-name" role="alert"></p></div>
       <div class="field"><label for="f-gender">आप हैं</label><select id="f-gender" aria-describedby="e-gender"><option value="">चुनें</option><option value="male">पुरुष</option><option value="female">महिला</option></select><p class="err" id="e-gender" role="alert"></p></div>
@@ -425,18 +546,43 @@ fbq('track', 'PageView');
       <p class="note">Razorpay से सुरक्षित भुगतान: UPI, कार्ड, नेटबैंकिंग।</p>
       <button class="linkbtn" type="button" id="editBtn">मेरी जानकारी बदलें</button>
     </div>
+    </div>
   </div>
 </section>
 
+<section class="band" id="faq">
+  <div class="art dust" aria-hidden="true"></div>
+  <div class="art wheel tr" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="faq">
+      <h2>ख़रीदने से पहले पूछे जाने वाले सवाल</h2>
+    <details><summary>क्या मुफ़्त झलक मिलती है?</summary><p>नहीं। इसकी जगह आप इसी पेज पर नमूना रिपोर्ट के असली पन्ने खोल सकते हैं: किसी भी पन्ने पर टैप करें, वह पूरे आकार में खुलेगा। आपकी अपनी रिपोर्ट फ़ॉर्म भरने के बाद बनती है।</p></details>
+    <details><summary>रिपोर्ट कब और कैसे मिलेगी?</summary><p>भुगतान के बाद यह आपकी स्क्रीन पर खुलती है। आप इसे PDF में डाउनलोड कर सकते हैं, और हम इसे आपके WhatsApp नंबर पर भी भेजते हैं।</p></details>
+    <details><summary>मुझे सही जन्म समय नहीं पता। क्या फिर भी ऑर्डर कर सकते हैं?</summary><p>हाँ। फ़ॉर्म में "मुझे सही समय पक्का नहीं पता" पर टिक करें। तब हम कुंडली आपकी चंद्र राशि से पढ़ते हैं, जो ऐसी स्थिति के लिए पारंपरिक तरीका है। सही समय पता हो, तो भावों से जुड़ी बातें ज़्यादा सटीक होती हैं।</p></details>
+    <details><summary>यह कितनी सटीक है?</summary><p>ग्रहों की स्थिति खगोलीय गणना है। उनका अर्थ पारंपरिक वैदिक व्याख्या है, इसलिए इसे मार्गदर्शन मानें, पक्की बात नहीं। रिपोर्ट अपनी बातों की वजह भी दिखाती है, ताकि आप किसी भरोसेमंद ज्योतिषी से जाँच करा सकें।</p></details>
+    <details><summary>क्या मेरी रिपोर्ट कोई व्यक्ति लिखेगा?</summary><p>नहीं। सॉफ़्टवेयर हर कुंडली पर वही पारंपरिक नियम लगाता है। रिपोर्ट में कॉल या परामर्श शामिल नहीं है।</p></details>
+    <details><summary>रिपोर्ट किस भाषा में है?</summary><p>यह रिपोर्ट आसान हिंदी में है। इसमें आए ज्योतिष के शब्द एक छोटी शब्दावली में समझाए गए हैं। अंग्रेज़ी रिपोर्ट चाहिए, तो ऊपर बाईं ओर भाषा बदलें और वहीं से ऑर्डर करें।</p></details>
+    <details><summary>अगर कुछ गड़बड़ हो जाए तो?</summary><p>अगर आपकी रिपोर्ट न खुले, या गलत जन्म जानकारी से बन जाए, तो हमें WhatsApp पर +91 95998 27297 या support@axtroshastra.com पर लिखें, हम इसे देखेंगे। ऑर्डर पर हमारे <a href="/terms">नियम और शर्तें</a> लागू होते हैं।</p></details>
+    <details><summary>क्या मेरी जानकारी सुरक्षित है?</summary><p>आपकी जन्म जानकारी से हम आपकी रिपोर्ट बनाते हैं, और आपके नंबर पर उसे भेजते हैं। हम आपकी जानकारी नहीं बेचते। भुगतान Razorpay संभालता है, इसलिए आपका कार्ड नंबर या UPI PIN हमें कभी नहीं दिखता।</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
 <footer>
-  <b>Axtroshastra</b> · गणना पर आधारित वैदिक ज्योतिष · Cultnuts की तरफ़ से<br>
-  <a href="https://wa.me/919599827297" style="color:#E4B04A;text-decoration:none">WhatsApp: +91 95998 27297</a> · <a href="mailto:support@axtroshastra.com" style="color:#E4B04A;text-decoration:none">support@axtroshastra.com</a><br>
-  <a href="/about" style="color:#B9BBD0">हमारे बारे में</a> · <a href="/privacy" style="color:#B9BBD0">गोपनीयता</a> · <a href="/terms" style="color:#B9BBD0">नियम और शर्तें</a> · <a href="/blog" style="color:#B9BBD0">ब्लॉग</a><br>
-  ACubeD Global द्वारा संचालित<br>
-  रिपोर्ट पुराने ज्योतिष सिद्धांतों से निकाले गए अंदाज़े हैं, गारंटी नहीं।
+  <b>Axtroshastra</b> | गणना पर आधारित वैदिक ज्योतिष<br><br>
+  <a href="https://wa.me/919599827297" style="color:#E4B04A;text-decoration:none">WhatsApp: +91 95998 27297</a> | <a href="mailto:support@axtroshastra.com" style="color:#E4B04A;text-decoration:none">support@axtroshastra.com</a><br><br>
+  <a href="/about" style="color:rgba(255,255,255,.7);text-decoration:none">हमारे बारे में</a> | <a href="/privacy" style="color:rgba(255,255,255,.7);text-decoration:none">गोपनीयता</a> | <a href="/terms" style="color:rgba(255,255,255,.7);text-decoration:none">नियम और शर्तें</a> | <a href="/blog" style="color:rgba(255,255,255,.7);text-decoration:none">ब्लॉग</a><br><br>
+  ACubeD Global द्वारा संचालित<br><br>
+  पता: सीएसपी 2518, डीएलएफ कैपिटल ग्रीन्स, दिल्ली - 110015
 </footer>
 
-<div class="sticky" id="stickyBar" hidden><a class="btn" href="#order" data-order data-ev="get_my_report_sticky">₹999 में अपनी रिपोर्ट पाएँ</a></div>
+<div class="sticky" id="stickyBar" hidden><a class="btn" href="#order" data-order data-ev="get_my_report_sticky">रिपोर्ट पाएँ <s>₹1,999</s> ₹999</a></div>
+
+<dialog id="viewer" aria-label="नमूना रिपोर्ट का पन्ना">
+  <div class="bar"><span id="viewerCap"></span><button type="button" id="viewerX">बंद करें</button></div>
+  <img id="viewerImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
+</dialog>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script src="/static/ax-restore.js" defer></script>
@@ -681,27 +827,27 @@ var PRICE = 999;                              // shown and tracked; the charge i
 
   // ---- buttons that lead to the form scroll only; they never focus a field, so they cannot look like a form start
   document.querySelectorAll('[data-order]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); $('order').scrollIntoView(); }); });
-  // count up once the whole strip is in view; the HTML holds the final numbers, so without JS or with reduced motion they just show
-  if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion:reduce)').matches){
-    var nums = document.querySelectorAll('.facts [data-count]');
-    nums.forEach(function(el){ el.style.minWidth = el.offsetWidth + 'px'; el.textContent = '0'; });   // fixed width: the label does not move
-    var seen = new IntersectionObserver(function(entries){
-      if(!entries.some(function(en){ return en.isIntersecting; })) return;
-      seen.disconnect();
-      var t0 = null;
-      requestAnimationFrame(function step(t){
-        if(t0 === null) t0 = t;
-        var k = Math.min((t - t0) / 1600, 1), part = 1 - Math.pow(1 - k, 3);
-        nums.forEach(function(el){ el.textContent = Math.round(el.dataset.count * part).toLocaleString('en-IN'); });
-        if(k < 1) requestAnimationFrame(step);
-      });
-    }, {threshold: .8});
-    seen.observe(document.querySelector('.facts'));
-  }
-  // sticky bar: from the sample onwards, hidden once the form is on screen
-  var bar = $('stickyBar'), sample = $('sample'), order = $('order');
-  function sticky(){ bar.hidden = sample.getBoundingClientRect().bottom > innerHeight || order.getBoundingClientRect().top < innerHeight; }
+  // sticky bar: from the end of the hero, hidden while the order section is on screen (same as career-intelligence-v3)
+  var bar = $('stickyBar'), order = $('order'), hero = document.querySelector('.hero');
+  function sticky(){ var r = order.getBoundingClientRect(); bar.hidden = hero.getBoundingClientRect().bottom > 0 || (r.top < innerHeight && r.bottom > 0) || summary.classList.contains('show'); }
   addEventListener('scroll', sticky, {passive:true}); addEventListener('resize', sticky);
+
+  // sample pages open full size
+  document.querySelectorAll('[data-p]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var n = b.dataset.p;
+      $('viewerImg').src = '/static/life-blueprint-sample-hi-' + ('0' + n).slice(-2) + '.jpg';
+      $('viewerImg').alt = b.querySelector('img').alt;
+      $('viewerCap').textContent = 'नमूना रिपोर्ट, पन्ना ' + n + ' (कुल 42)';
+      $('viewer').showModal();
+    });
+  });
+  $('viewerX').addEventListener('click', function(){ $('viewer').close(); });
+  $('viewer').addEventListener('click', function(e){ if(e.target === this) this.close(); });
+
+  // fade the language switch while scrolling so it does not sit on the text
+  var cap = $('axlang'), fade;
+  addEventListener('scroll', function(){ cap.style.opacity = '.2'; clearTimeout(fade); fade = setTimeout(function(){ cap.style.opacity = ''; }, 600); }, {passive:true});
 
   // ---- engagement events, saved in our own events table only (api._BEACON_SCRIPT defines axEvent); never sent to Meta or GA
   function track(name, label){ try{ if(window.axEvent) window.axEvent(name, label); }catch(e){} }

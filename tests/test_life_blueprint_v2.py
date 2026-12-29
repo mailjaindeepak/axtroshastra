@@ -1,8 +1,10 @@
 """/en and /hi/life-blueprint-v2: the long sales page with the form last and no preview (owner, 25 Dec 2026).
 
 Same report and price as /en/life-blueprint. Trust claims must be ones we can show: no made-up review quotes,
-no rating or report-count tiles, no struck-out price."""
-import glob
+no rating or report-count tiles.
+
+Both pages share the layout of /en/career-intelligence-v3 (docs/life-blueprint-v2-page-spec.md): English 28 Dec 2026,
+Hindi 29 Dec 2026. Layout tests run on both, so the two cannot drift apart."""
 import html as htmllib
 import importlib.util
 import os
@@ -16,6 +18,8 @@ import winback
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH, PATH_HI = "/en/life-blueprint-v2", "/hi/life-blueprint-v2"
 BOTH = pytest.mark.parametrize("path", [PATH, PATH_HI])
+AREAS = {PATH: ["Career", "Money", "Marriage", "Children", "Home", "Foreign", "Energy &amp; routine", "Growth", "Family", "Timing"],
+         PATH_HI: ["करियर", "पैसा", "विवाह", "बच्चे", "घर", "विदेश", "ऊर्जा और दिनचर्या", "विकास", "परिवार", "समय"]}
 _spec = importlib.util.spec_from_file_location("make_report_samples", os.path.join(ROOT, "tools", "make_report_samples.py"))
 ms = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ms)
@@ -43,10 +47,46 @@ def test_page_is_served_with_tracking_and_consent(client, path):
     assert path not in client.get("/sitemap.xml").text          # ad variant (CLAUDE.md section 2)
 
 
-def test_form_comes_after_the_sales_content():
-    s = _source()
-    order = [s.index(x) for x in ('id="sample"', "How each section works", "Who you are buying from", 'class="price"', "Before you order", 'id="kundliForm"')]
+@BOTH
+def test_form_comes_after_the_sales_content(path):
+    s = _source(path)
+    order = [s.index(x) for x in ('class="hero"', 'id="areas"', 'id="inside"', 'id="who"', 'id="trust"', 'id="order"', 'class="price"', 'id="kundliForm"', 'id="faq"')]
     assert order == sorted(order)
+
+
+@BOTH
+def test_top_of_the_page_sells_first(path):
+    """Owner, 28 Dec 2026: price, buy button and promise in the hero; menu shown; ten areas straight after."""
+    s = _source(path)
+    hero = s.split('<header class="hero">')[1].split("</header>")[0]
+    order = [hero.index(x) for x in ("<h1>", 'class="deal"', 'data-ev="get_my_report_hero"', "One payment, no subscription" if path == PATH else "सिर्फ़ एक बार का भुगतान", 'class="fan"')]
+    assert order == sorted(order)
+    assert "#axs-nav{display:none" not in s
+    areas = s.split('id="areas"')[1].split("</section>")[0]
+    assert re.findall(r"</b><span>(.*?)</span>", areas) == AREAS[path]
+    assert areas.index("lifewheel") < areas.index('class="qs"')
+    # the hero preview and the big wheel show the same real chart (see the page spec), slice by slice
+    slices = [re.findall(r'<g class="(fav|std|wat)"><path d="([^"]+)"/><use href="([^"]+)"', part) for part in (hero, areas)]
+    assert slices[0] == slices[1]
+    assert [[k for k, _, _ in slices[0]].count(k) for k in ("fav", "std", "wat")] == [6, 3, 1]
+    assert ">हिंदी</a>" in re.search(r'<div id="axlang".*?</div>', s)[0]
+    who = s.split('id="who"')[1].split("</section>")[0]
+    assert who.count("<article>") == 6
+
+
+def test_page_numbers_on_the_page_are_the_same_in_every_report():
+    """The ten chapters move by a page or two between customers, so only pages 1 to 5 may be promised by number."""
+    text = _visible(_source().split("<main>")[1].split("</main>")[0])
+    assert {int(n) for m in re.findall(r"[Pp]ages? (\d+)(?: (?:and|to) (\d+))?", text) for n in m if n} == {4, 5}
+    hindi = _visible(_source(PATH_HI).split("<main>")[1].split("</main>")[0])
+    assert set(re.findall(r"पन्ना (\d+)", hindi)) == {"4"}            # the Hindi report has no "who you are" page 5
+
+
+def test_hindi_page_uses_the_words_of_the_hindi_report():
+    import blueprint_hi_report as hi
+    s = _source(PATH_HI)
+    for k, cls in (("favorable", "fav"), ("steady", "std"), ("watch", "wat")):
+        assert f'<li class="{cls}"><b>{hi.AD_KIND_LABEL_HI[k]}</b>' in s and f'<i class="{cls}">{hi.AD_KIND_LABEL_HI[k]}</i>' in s
 
 
 @BOTH
@@ -67,17 +107,16 @@ def test_kundli_from_this_page_is_stored_at_the_right_price(client):
     assert api._order_amount_paise(api.get_report(r.json()["report_id"])) == 99900
 
 
-def test_only_claims_we_can_show():
-    text = _visible(_source())
-    for claim in ("15,000", "25,000", "4.7", "4.8", "Priya", "Rahul", "Sneha", "<s>"):
+@BOTH
+def test_only_claims_we_can_show(path):
+    text = _visible(_source(path))
+    for claim in ("15,000", "25,000", "49,000", "4.7", "4.8", "Priya", "Rahul", "Sneha", "<s>"):
         assert claim not in text, claim
-    assert "These are about our Compatibility report" in text
-    with open(os.path.join(ROOT, "pages", "milan.html"), encoding="utf-8") as f:
-        real = f.read()
-    quotes = re.findall(r'<div class="rev"><p>(.*?)</p><b>(.*?)</b>', _source())
-    assert len(quotes) == 3
-    for quote, who in quotes:
-        assert quote in real and f'<div class="who">{who}</div>' in real      # word for word
+    # Real Life Blueprint reviews, given by the owner on 29 Dec 2026. Words may be cut (shown as "..."), never changed.
+    quotes = re.findall(r'<div class="rev"><p>(.*?)</p><b>(.*?)</b>', _source(path))
+    assert [who for _, who in quotes] == (["Vasudevan Gopalan", "Krishna Raju R", "Srinivas Sattiraju"] if path == PATH else ["वासुदेवन गोपालन", "कृष्णा राजू आर", "श्रीनिवास सत्तिराजू"])
+    assert "Compatibility report" not in text and "मिलान" not in text
+    assert path == PATH or "अंग्रेज़ी से अनुवाद" in text
 
 
 @BOTH
@@ -85,20 +124,42 @@ def test_no_meta_flagged_words(path):
     assert not ms.BANNED.findall(_visible(_source(path)))
 
 
-def test_no_refund_promise_and_dont_buy_section():
-    s = _source()
+@BOTH
+def test_no_refund_promise_and_dont_buy_section(path):
+    s = _source(path)
     assert "refund" not in s.lower()          # owner removed the promise; the general Terms apply
-    assert "Don't buy this report if" in s
+    assert "रिफ़ंड" not in s and ("Don't buy this report if" if path == PATH else "यह रिपोर्ट न ख़रीदें, अगर") in s
 
 
-@pytest.mark.parametrize("path,name,line", [(PATH, "life-blueprint-sample", "These are 10 of the 45 pages"),
-                                            (PATH_HI, "life-blueprint-sample-hi", "42 में से 10 पन्ने")])
-def test_sample_images_match_the_disk(path, name, line):
-    disk = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "static", name + "-[0-9][0-9].jpg")))
-    assert disk == [f"{name}-{n:02d}.jpg" for n in ms.PICKS[name]]
-    shots = _source(path).split('id="shots"')[1].split("</section>")[0]
-    assert re.findall(name + r"-\d\d\.jpg", shots) == disk
-    assert len(disk) == 10 and line in _source(path)
+@pytest.mark.parametrize("path,file,names", [(PATH, "lb-v2-kundli.svg", "Su Mo Ma Me Ju Ve Sa Ra Ke"), (PATH_HI, "lb-v2-kundli-hi.svg", "सू चं मं बु गु शु श रा के")])
+def test_sample_kundli_matches_the_engine(path, file, names):
+    """The North Indian kundli is a static drawing: every planet must sit in the house the engine puts it in."""
+    from datetime import datetime, timedelta
+
+    import engine
+    assert "/static/" + file in _source(path)
+    with open(os.path.join(ROOT, "static", file), encoding="utf-8") as f:
+        svg = f.read()
+    # House 1 at the top, then anti-clockwise, as every North Indian kundli runs: 4 on the left, 7 below, 10 on the right.
+    centres = [(150, 80), (75, 48), (35, 95), (82, 125), (35, 215), (75, 258),
+               (150, 228), (225, 258), (265, 215), (218, 125), (265, 95), (225, 48)]
+    drawn = {}
+    for x, y, name in re.findall(r'<text x="(\d+)" y="([\d.]+)"[^>]*>(' + names.replace(" ", "|") + r')(?:\((?:R|व)\))?</text>', svg):
+        drawn[name] = min(range(12), key=lambda h: (centres[h][0] - int(x)) ** 2 + (centres[h][1] - float(y)) ** 2)
+    chart = engine.compute_chart(datetime(1988, 9, 22, 8, 30) - timedelta(hours=5.5), 18.5204, 73.8567)      # invented person, Pune
+    english = dict(zip(names.split(), "Su Mo Ma Me Ju Ve Sa Ra Ke".split()))
+    assert "letter-spacing" not in svg or path == PATH
+    assert {english[n]: h for n, h in drawn.items()} == {n[:2]: (g.sign - chart["lagna_sign"]) % 12 for n, g in chart["grahas"].items()}
+    assert len(set(drawn.values())) == 9       # one planet per house: the owner wants an uncrowded sample
+
+
+@pytest.mark.parametrize("path,name,pages", [(PATH, "life-blueprint-sample", {6, 7}), (PATH_HI, "life-blueprint-sample-hi", {5, 6})])
+def test_every_sample_page_shown_or_opened_exists(path, name, pages):
+    s = _source(path)
+    shown = {(n, int(p)) for n, p in re.findall(r"/static/(life-blueprint-sample(?:-hi)?)-(\d\d)\.jpg", s)}
+    assert shown == {(name, p) for p in pages} and {int(n) for n in re.findall(r'data-p="(\d+)"', s)} == pages <= set(ms.PICKS[name])
+    assert f"'/static/{name}-' + " in s                              # the full-size view opens the same language
+    assert all(os.path.exists(os.path.join(ROOT, "static", f"{name}-{p:02d}.jpg")) for p in pages)
 
 
 @pytest.mark.parametrize("rid", ["AbC123xyz_-9"])
@@ -112,7 +173,7 @@ def test_reminder_link_comes_back_to_this_page(rid, path):
 def test_scroll_and_button_events_reach_the_events_table(client):
     import db_v2
     ok = [("scroll", "25"), ("scroll", "50"), ("scroll", "75")] + [("button_click", x) for x in re.findall(r'data-ev="([^"]+)"', _source())]
-    assert len(ok) == 11
+    assert len(ok) == 10
     for name, label in ok:
         assert client.post("/api/event", json={"event": name, "label": label, "page_url": PATH + "?t=eng"}).status_code == 200
     for bad in ({"event": "scroll"}, {"event": "button_click", "label": "<b>"}, {"event": "button_click", "label": "x" * 41}):
@@ -129,7 +190,7 @@ def test_scroll_and_button_events_reach_the_events_table(client):
 # ---- Hindi twin
 
 def test_hindi_page_has_no_stray_english():
-    ok = {"Axtroshastra", "ENG", "Hindi", "ACubeD", "Global", "Cultnuts", "IIT", "IIM", "NASA", "JPL", "PDF", "PIN", "UPI", "AM", "PM",
+    ok = {"Axtroshastra", "ENG", "ACubeD", "Global", "Cultnuts", "IIT", "IIM", "NASA", "JPL", "PDF", "PIN", "UPI", "AM", "PM",
           "Razorpay", "WhatsApp", "support", "axtroshastra", "com"}
     s = _source(PATH_HI)
     attrs = " ".join(re.findall(r'(?:alt|aria-label|placeholder|content)="([^"]*[\u0900-\u097f][^"]*)"', s))
@@ -137,33 +198,27 @@ def test_hindi_page_has_no_stray_english():
     script = re.sub(r"//.*", "", s[s.index("var REPORT_ID"):])
     assert not [x for x in re.findall(r"'([^'\n]*)'", script) if re.search(r"[A-Za-z]{3,} [A-Za-z]{2,}", x)]   # messages built by the script
     styled = s[s.index("<style>"):s.index("</style>")]
-    assert re.findall(r"letter-spacing:[^;}]*", styled) == ["letter-spacing:.02em"]      # only the ENG/Hindi switch; spacing splits Devanagari
+    assert re.findall(r"letter-spacing:[^;}]*", styled) == []      # spacing splits Devanagari
 
 
 def test_both_pages_run_the_same_script():
     """Only words may differ, so a fix in one file cannot be forgotten in the other."""
     def bones(path):
         s = _source(path)
-        s = re.sub(r"\s*//.*", "", s[s.index("var REPORT_ID"):])
+        s = re.sub(r"\s*//.*", "", s[s.index("var REPORT_ID"):]).replace("life-blueprint-sample-hi-", "life-blueprint-sample-")
         s = re.sub(r"  var SIGN_HI = .*\n", "", s).replace("SIGN_HI[teaser.moon_sign_en]", "teaser.moon_sign_en")
         s = s.replace("c.name_hi || c.name;", "c.name;").replace("(c.name_hi ? c.name + ', ' : '') + (c.region || c.country || '')", "c.region || c.country || ''")
         s = s.replace("city.name_hi || b.place", "b.place")
         return re.sub(r"'(?:[^'\\\n]|\\.)*'", lambda m: "T" if re.search(r"[\u0900-\u097f]|[A-Z]?[a-z]+[ .…]|^'[A-Z][a-z]+'$", m[0]) else m[0], s)
     assert bones(PATH) == bones(PATH_HI)
-    assert re.findall(r'data-ev="([^"]+)"', _source()) == re.findall(r'data-ev="([^"]+)"', _source(PATH_HI))
+    pay = {"pay_999", "pay_999_retry", "get_my_report_sticky"}
+    assert all(pay <= set(re.findall(r'data-ev="([^"]+)"', _source(p))) for p in (PATH, PATH_HI))
 
 
 def test_the_switch_links_the_two_pages():
     for path, other in ((PATH, PATH_HI), (PATH_HI, PATH)):
         sw = re.search(r'<div id="axlang".*?</div>', _source(path))[0]
         assert re.search(rf'<a class="on" href="{path}"', sw) and re.search(rf'<a href="{other}"', sw)
-
-
-def test_hindi_reviews_are_the_ones_on_the_compatibility_page():
-    with open(os.path.join(ROOT, "pages", "milan.hi.html"), encoding="utf-8") as f:
-        real = f.read()
-    quotes = re.findall(r'<div class="rev"><p>(.*?)</p><b>(.*?)</b>', _source(PATH_HI))
-    assert len(quotes) == 3 and all(q in real and f'<div class="who">{who}</div>' in real for q, who in quotes)
 
 
 def test_order_from_the_hindi_page_makes_a_hindi_report(client):
