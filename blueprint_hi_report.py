@@ -1045,7 +1045,12 @@ def area_block(area, p, num):
     watch_html = "".join(f"<li>{x}</li>" for x in AREA_WATCH_HI[area])
     timeline_heading_html = (f'<div class="eyebrow" style="margin-top:22px">भाग 1 &middot; {num} &middot; {label_part}</div>'
                               f'<h3 class="sub" style="margin-top:6px">आपके अध्यायों के हिसाब से</h3>')
-    phase_html = _bp_timeline_rows_hi(d.get("ad_phases") or [], BP_AREA_PHASE_NOTES_HI[area], timeline_heading_html)
+    # The chapter heading counts the birth chart as well as the current period, so the two can differ. Say why.
+    phases = d.get("ad_phases") or []
+    if phases and AD_KIND_LABEL_HI[phases[0]["kind"]] != VERDICT_WORD_HI[tag]:
+        timeline_heading_html += (f'<div class="note tagnote" style="margin-top:4px;padding-top:0;border-top:0">&ldquo;{VERDICT_BADGE_HI[tag]}&rdquo; में आपकी जन्म-कुंडली और मौजूदा दौर, दोनों शामिल हैं; '
+                                  f'नीचे का टैग सिर्फ़ इस दौर का है।</div>')
+    phase_html = _bp_timeline_rows_hi(phases, BP_AREA_PHASE_NOTES_HI[area], timeline_heading_html)
     reflect = AREA_REFLECT_HI[area]
     icon_name = AREA_ICON[area]
     verdict_icon = "i-check" if cls == "good" else ("i-alert" if cls == "warn" else "i-clock")

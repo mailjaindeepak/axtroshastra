@@ -2294,6 +2294,10 @@ def render_blueprint(p: dict) -> str:
         else:
             balance = f"This area is fairly balanced &mdash; {n_help} helpful influence{'s' if n_help != 1 else ''} and {n_watch} to watch, roughly evenly matched. What happens next will depend more on your own effort than on the chart alone."
         phase_html = _bp_timeline_rows(d.get("ad_phases") or [], BP_AREA_PHASE_NOTES[area], TAG_LABEL) if area in BP_AREA_PHASE_NOTES else ""
+        # The chapter heading counts the birth chart as well as the current period, so the two can differ. Say why.
+        now = (d.get("ad_phases") or [{}])[0].get("kind")
+        differ = (f'<div class="note tagnote" style="margin-top:4px;padding-top:0;border-top:0">&ldquo;{TAG_LABEL[tag]} right now&rdquo; combines your birth chart with your current period; '
+                  f'the tag below is for the period alone.</div>') if phase_html and TAG_LABEL[now] != TAG_LABEL[tag] else ""
         do_items, watch_items = BP_AREA_DO_WATCH.get(area, ([], []))
         do_html = "".join(f"<li>{x}</li>" for x in do_items)
         watch_html = "".join(f"<li>{x}</li>" for x in watch_items)
@@ -2320,7 +2324,7 @@ def render_blueprint(p: dict) -> str:
   </div>
   <div class="eyebrow" style="margin-top:20px;text-align:left">Part 1 &middot; {num} &middot; {BP_AREA_TITLE.get(area, LABEL[area])}</div>
   <h3 class="sub" style="text-align:left;margin-top:6px">Through your chapters</h3>
-  <div>{phase_html}{extra}</div>
+  {differ}<div>{phase_html}{extra}</div>
   </div>
   <div class="area-close2">
   <div class="bp-dosdonts">

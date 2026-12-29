@@ -67,6 +67,28 @@ def test_page_4_key_has_the_wheel_colours_and_worked_example_uses_the_words(char
         assert f"so the tag reads {words[c['wheel']['career']]}." in html
 
 
+def test_a_line_explains_a_heading_that_differs_from_the_current_period(charts):
+    """Only where they differ, once per chapter, quoting that chapter's own heading (owner, 29 Dec 2026)."""
+    same = {"favorable": "thriving", "steady": "building", "watch": "watch"}
+    words = {"thriving": "Favourable", "building": "Steady", "watch": "Watch"}
+    seen = set()
+    for c in charts:
+        areas = [a for a in c["wheel"] if a != "timing"]
+        want = [c["wheel"][a] for a in areas if same[c["area_detail"][a]["ad_phases"][0]["kind"]] != c["wheel"][a]]
+        seen |= {len(want) > 0, len(want) == len(areas)}
+        got = re.findall(r'<div class="note tagnote"[^>]*>&ldquo;(\w+) right now&rdquo; combines your birth chart with your current period; '
+                         r'the tag below is for the period alone\.</div>', render_blueprint(c))
+        assert sorted(got) == sorted(words[t] for t in want)
+        h = copy.deepcopy(c)
+        h["meta"]["lang"] = "hi"
+        got = re.findall(r'<div class="note tagnote"[^>]*>&ldquo;([^&]+)&rdquo; में आपकी जन्म-कुंडली', hi.render_blueprint_hi(h))
+        assert sorted(got) == sorted(hi.VERDICT_BADGE_HI[t] for t in want)
+        for a in areas:                                             # a report stored without dated periods still opens
+            h["area_detail"][a]["ad_phases"] = []
+        assert "tagnote" not in render_blueprint(h) and "tagnote" not in hi.render_blueprint_hi(h)
+    assert seen == {True, False}                                   # the charts cover a mismatch and a match
+
+
 def test_reason_never_calls_the_placement_steady(charts):
     """Steady is a tag now: "a steady, average placement, which is why it reads Watch" contradicts itself."""
     for c in charts:
