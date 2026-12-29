@@ -21,6 +21,10 @@ Fixed in two steps; reproduced locally by hiding the Hindi fonts.
 | 5 | Spec said the Hindi report has no "question to ask yourself"; it has one in chapters 1 to 9 | Corrected |
 | 6 | Tests missed changed page counts, chapter ranges and English key words | Tests added |
 
+## Round 4 (another fresh reviewer): no new defect, earlier fixes confirmed
+Rounds 3 and 4 both found nothing wrong that a buyer sees, and round 4 added nothing new, so the audit stops here.
+Tests that need MySQL, and the full suites, run on GitHub.
+
 ## For the owner
 - CLAUDE.md 5: three reviews (the rule asks for 5 to 8), full names only, and one says "highly recommend". They are real quotes, so left as given.
 - Not checked: live Razorpay, WhatsApp delivery, real phones, Safari.
