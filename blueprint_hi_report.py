@@ -402,8 +402,8 @@ AREA_WATCH_HI = {
     "growth": ["किसी फैसले पर सिर्फ़ इसलिए दोबारा शक न करें क्योंकि वह सबसे 'तार्किक' नहीं था।"],
 }
 DUSTHANA_HOUSES = (6, 8, 12)
-VERDICT_WORD_HI = {"thriving": "अच्छा", "building": "सामान्य", "watch": "ध्यान ज़रूरी"}
-VERDICT_BADGE_HI = {"thriving": "अभी स्थिति अच्छी है", "building": "अभी स्थिति सामान्य है",
+VERDICT_WORD_HI = {"thriving": "अच्छा", "building": "स्थिर", "watch": "ध्यान ज़रूरी"}
+VERDICT_BADGE_HI = {"thriving": "अभी स्थिति अच्छी है", "building": "अभी स्थिति स्थिर है",
                      "watch": "अभी थोड़ा ध्यान ज़रूरी है"}
 BODY_TEXT_HI = {
     "thriving": "यह क्षेत्र अभी मज़बूत स्थिति में है — कुंडली में यहाँ आपके पक्ष में असली समर्थन है।",
@@ -507,7 +507,7 @@ def _why_text(area, p, verdict_tag):
     elif weak:
         tail = "सीधी बात में, यह एक कमज़ोर स्थिति है — इसलिए यहाँ थोड़ा ध्यान ज़रूरी माना गया है।"
     else:
-        tail = "सीधी बात में, यह न बहुत मज़बूत स्थिति है, न कमज़ोर — इसलिए यहाँ स्थिति को सामान्य माना गया है।"
+        tail = "सीधी बात में, यह न बहुत मज़बूत स्थिति है, न कमज़ोर — इसलिए यहाँ स्थिति को स्थिर माना गया है।"
     return lead + " " + tail
 
 
@@ -1045,7 +1045,12 @@ def area_block(area, p, num):
     watch_html = "".join(f"<li>{x}</li>" for x in AREA_WATCH_HI[area])
     timeline_heading_html = (f'<div class="eyebrow" style="margin-top:22px">भाग 1 &middot; {num} &middot; {label_part}</div>'
                               f'<h3 class="sub" style="margin-top:6px">आपके अध्यायों के हिसाब से</h3>')
-    phase_html = _bp_timeline_rows_hi(d.get("ad_phases") or [], BP_AREA_PHASE_NOTES_HI[area], timeline_heading_html)
+    # The chapter heading counts the birth chart as well as the current period, so the two can differ. Say why.
+    phases = d.get("ad_phases") or []
+    if phases and AD_KIND_LABEL_HI[phases[0]["kind"]] != VERDICT_WORD_HI[tag]:
+        timeline_heading_html += (f'<div class="note tagnote" style="margin-top:4px;padding-top:0;border-top:0">&ldquo;{VERDICT_BADGE_HI[tag]}&rdquo; में आपकी जन्म-कुंडली और मौजूदा दौर, दोनों शामिल हैं; '
+                                  f'नीचे का टैग सिर्फ़ इस दौर का है।</div>')
+    phase_html = _bp_timeline_rows_hi(phases, BP_AREA_PHASE_NOTES_HI[area], timeline_heading_html)
     reflect = AREA_REFLECT_HI[area]
     icon_name = AREA_ICON[area]
     verdict_icon = "i-check" if cls == "good" else ("i-alert" if cls == "warn" else "i-clock")
@@ -1116,7 +1121,7 @@ def _timing_block(p):
 def _why_text_planet(lord_hi, lord_sign, dignity, tag):
     sign_hi = SIGN_HI.get(lord_sign, lord_sign) if lord_sign else ""
     dign_phrase = _dignity_phrase(dignity)
-    concl = {"अच्छा": "मज़बूत", "सामान्य": "सामान्य, औसत", "ध्यान ज़रूरी": "कमज़ोर"}[VERDICT_WORD_HI[tag]]
+    concl = {"अच्छा": "मज़बूत", "स्थिर": "सामान्य, औसत", "ध्यान ज़रूरी": "कमज़ोर"}[VERDICT_WORD_HI[tag]]
     return (f"{lord_hi} अभी {sign_hi} राशि में {dign_phrase} में बैठे हैं। सीधी बात में, यह एक {concl} स्थिति है "
             f"— इसलिए यहाँ स्थिति को {VERDICT_WORD_HI[tag]} माना गया है।")
 
@@ -1146,7 +1151,7 @@ def render_blueprint_hi(p: dict) -> str:
     wheel_svg = _wheel_svg_hi(wheel, name, dasha_label)
     legend = ('<div class="wheel-legend">'
               '<span class="wheel-legend-item"><span class="wheel-legend-dot" style="background:#3E7D5A"></span>अच्छा</span>'
-              '<span class="wheel-legend-item"><span class="wheel-legend-dot" style="background:#B9862E"></span>सामान्य</span>'
+              '<span class="wheel-legend-item"><span class="wheel-legend-dot" style="background:#B9862E"></span>स्थिर</span>'
               '<span class="wheel-legend-item"><span class="wheel-legend-dot" style="background:#B4572B"></span>ध्यान ज़रूरी</span>'
               '</div>')
 
@@ -1424,7 +1429,7 @@ def render_blueprint_hi(p: dict) -> str:
   <div class="lead" style="font-size:16px">हर टैग एक ही खुले नियम से तय होता है &mdash; कोई छिपी हुई गिनती नहीं, कोई बनावटी सटीकता नहीं।</div>
   <div class="sccols">
     <div class="sccard str"><div class="sch">अच्छा</div><div class="scitem" style="border-top:none;margin-top:6px">उस भाव का स्वामी ग्रह अपनी सबसे मज़बूत स्थिति में है &mdash; उच्च का, या अपनी ही राशि में।</div></div>
-    <div class="sccard str"><div class="sch">सामान्य</div><div class="scitem" style="border-top:none;margin-top:6px">स्वामी ग्रह एक औसत, स्थिर हालत में है।</div></div>
+    <div class="sccard str"><div class="sch">स्थिर</div><div class="scitem" style="border-top:none;margin-top:6px">स्वामी ग्रह एक औसत, स्थिर हालत में है।</div></div>
   </div>
   <div class="sccard chg" style="margin-top:14px"><div class="sch">ध्यान ज़रूरी</div><div class="scitem" style="border-top:none;margin-top:6px">स्वामी ग्रह अपनी कमज़ोर स्थितियों में से एक में है, जिसे पारंपरिक रूप से नीच कहा जाता है।</div></div>
   <div class="note">एक अपवाद: छठे, आठवें और बारहवें भाव के लिए यह नियम पलट जाता है &mdash; वहाँ एक कमज़ोर स्वामी राहत की बात है। यह एक मानक तकनीक है, हमारी अपनी बनाई हुई नहीं।</div>

@@ -106,7 +106,7 @@ def test_blueprint_report_has_wheel_and_tag_cards(client):
     # reusing the same .adrow component
     assert html.count('class="adrow') >= 9 * 4
     # the day-of-week-free per-area status vocabulary from the ported bank
-    assert any(w in html for w in ("Favorable", "Steady", "Watch"))
+    assert ">Favourable<" in html and ">Steady<" in html and "Favorable" not in html
 
 
 def test_blueprint_wheel_has_all_ten_tags(client):
