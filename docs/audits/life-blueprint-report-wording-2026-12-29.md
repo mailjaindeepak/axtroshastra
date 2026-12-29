@@ -17,6 +17,10 @@ While fixing 3 the author found one block that would have printed raw template c
 ## Round 3 (fresh reviewer, after the fixes): nothing wrong that a buyer sees
 24 PDFs made before and after: same page counts. Tests missed the key colours, the worked example and the Hindi badge words; added.
 
+## Round 4 (another fresh reviewer): no new defect, earlier fixes confirmed
+Rounds 3 and 4 both found nothing wrong that a buyer sees, and round 4 added nothing new, so the audit stops here.
+Tests that need MySQL, and the full suites, run on GitHub.
+
 ## Older issues, not caused by this change
 - The "why" text and "How every tag was set" leave out the current period, which can also change the tag.
 - US reports print "favour" in "Working in your favour". Hindi periods show English months.
