@@ -9,7 +9,7 @@ import pytest
 import blueprint_hi_report as hi
 import markets
 from products import compute_blueprint
-from report_view import render_blueprint
+from report_view import _BLUEPRINT_WHEEL_COLOR, render_blueprint
 
 # Between them these charts have all three tags, and all three on career, whose page explains the tag in words.
 BIRTHS = [("1991-08-19", "07:40"), ("1984-09-18", "23:45"), ("1995-09-20", "00:30"), ("1987-06-14", "07:30"), ("1975-02-03", "13:10")]
@@ -58,6 +58,15 @@ def test_every_dated_period_and_rule_card_uses_the_same_words(charts):
     assert seen == {"favorable", "steady", "watch"}
 
 
+def test_page_4_key_has_the_wheel_colours_and_worked_example_uses_the_words(charts):
+    words = {"thriving": "Favourable", "building": "Steady", "watch": "Watch"}
+    for c in charts:
+        html = render_blueprint(c)
+        key = html[html.index('<div class="sfoot">', html.index("<!-- 04 LIFE WHEEL -->")):]
+        assert re.findall(r"background:(#\w{6});[^>]*></span>(\w+)", key)[:3] == [(_BLUEPRINT_WHEEL_COLOR[k], w) for k, w in words.items()]
+        assert f"so the tag reads {words[c['wheel']['career']]}." in html
+
+
 def test_reason_never_calls_the_placement_steady(charts):
     """Steady is a tag now: "a steady, average placement, which is why it reads Watch" contradicts itself."""
     for c in charts:
@@ -74,6 +83,7 @@ def test_us_report_uses_american_spelling(charts):
 
 
 def test_hindi_report_uses_one_word_for_steady(charts):
+    assert hi.VERDICT_BADGE_HI == {"thriving": "अभी स्थिति अच्छी है", "building": "अभी स्थिति स्थिर है", "watch": "अभी थोड़ा ध्यान ज़रूरी है"}
     assert hi.VERDICT_WORD_HI == {"thriving": hi.AD_KIND_LABEL_HI["favorable"], "building": hi.AD_KIND_LABEL_HI["steady"],
                                   "watch": hi.AD_KIND_LABEL_HI["watch"]}
     for c in charts:
