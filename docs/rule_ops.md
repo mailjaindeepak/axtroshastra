@@ -121,7 +121,12 @@ in GitHub repo Settings > Secrets and variables > Actions.
 ## 3. Deploy Pipeline — What Each Step Does and What Breaks
 
 The deploy job runs only on manual `workflow_dispatch` on `aws-mysql`,
-after both test suites pass.
+after pytest, E2E and the DB layer tests have all passed for that exact code.
+
+Each version of the code is tested once. The suites run on the pull request; the merge to
+`aws-mysql` and the deploy reuse that result when the files are identical, and run the suites
+when they are not (for example, another PR was merged in between). Results count for 7 days.
+Results from forks are never reused. A branch without a pull request is not tested: open a draft PR.
 
 ```
 pytest (459+) ──┐

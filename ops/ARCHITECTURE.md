@@ -123,16 +123,19 @@ UNIT 2: Mechanic (toolbox — called by Unit 1 or Unit 3)
 
 UNIT 3: CI + Deploy Guard (ci.yml — one workflow, one button)
   Trigger: "Run workflow" from Actions tab on aws-mysql branch
-  Also runs: pytest + E2E on every push/PR (but NO deploy)
+  Also runs: all suites on every PR, and on a push to aws-mysql unless
+             those exact files already passed (but NO deploy)
 
   ┌──────────────────────────────────────────────────────────┐
   │ STAGE 1 — CI (pre-deploy verification)                   │
+  │   Skipped when these exact files already passed (7 days) │
   │                                                          │
   │   Job A: Run pytest (459 tests) ──┐                      │
   │          local SQLite, DEMO_MODE  │                      │
-  │                                   ├─ both must pass      │
+  │                                   ├─ all must pass       │
   │   Job B: Run E2E (21 tests) ─────┘                      │
   │          local uvicorn, DEMO_MODE                        │
+  │   Job C: Run the DB layer tests (db/), also required     │
   │                                                          │
   │   If ANY test fails → STOP. Deploy job never starts.     │
   │                                                          │

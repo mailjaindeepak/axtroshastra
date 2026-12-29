@@ -1,17 +1,49 @@
 name: CI
 
-# Tests run on every push and PR. Production deploy only runs when a human
-# manually triggers "Run workflow" from the Actions tab on the aws-mysql branch,
-# AND both test suites pass. The deploy step includes a post-deploy smoke test
-# and auto-rollback — the old ops-deploy-guard.yml merged in.
+# Each version of the code is tested ONCE (owner, 29 Dec 2026):
+#   * Pull request: all suites run on the PR merged into its base. A branch without a PR is not tested.
+#   * Push to aws-mysql (a merge): skipped when these exact files already passed; otherwise all suites run.
+#   * Deploy button: same check. It waits for a push run still testing this commit, then deploys.
+# The check is .github/scripts/already_tested.sh; results are kept 7 days, then the tests run again.
+#
+# Production deploy only runs when a human manually triggers "Run workflow" from the Actions tab on the
+# aws-mysql branch, AND all three suites have passed for this code. The deploy step includes a post-deploy
+# smoke test and auto-rollback — the old ops-deploy-guard.yml merged in.
 on:
   push:
+    branches: [aws-mysql]
   pull_request:
   workflow_dispatch:
 
 jobs:
+  gate:
+    name: Already tested?
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tree: ${{ steps.check.outputs.tree }}
+      tested: ${{ steps.check.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for a passing result for these exact files
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAIT_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}
+        run: |
+          TREE=$(git rev-parse 'HEAD^{tree}')
+          TESTED=$(bash .github/scripts/already_tested.sh "$GITHUB_REPOSITORY" "$TREE" "$WAIT_SHA")
+          echo "tree=$TREE" >> "$GITHUB_OUTPUT"
+          echo "tested=$TESTED" >> "$GITHUB_OUTPUT"
+          echo "Files \`$TREE\` already passed all suites: **$TESTED**" >> "$GITHUB_STEP_SUMMARY"
+
   test:
     name: Python tests (engine + API)
+    needs: gate
+    if: needs.gate.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # The app is v2/MySQL-native now — the routes talk to db_v2, so tests/ (which
@@ -60,6 +92,8 @@ jobs:
   # CI). See db/conftest.py + CLAUDE.md §20a.
   db-tests:
     name: v2 DB layer tests (MySQL)
+    needs: gate
+    if: needs.gate.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -95,6 +129,8 @@ jobs:
 
   e2e:
     name: Playwright E2E (mobile + desktop)
+    needs: gate
+    if: needs.gate.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # The app is v2/MySQL-native — the funnel the robot drives writes through db_v2,
@@ -227,6 +263,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Runs only when all three suites passed in this run. A failed upload only means the tests run again later.
+  passed:
+    name: Remember that this code passed
+    needs: [gate, test, db-tests, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "$GITHUB_SHA" > passed.txt
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: ci-pass-${{ needs.gate.outputs.tree }}
+          path: passed.txt
+          retention-days: 7
+          overwrite: true
+
   # ---------------------------------------------------------------------------
   # Guarded production deploy — the ONE button.
   #
@@ -237,7 +289,8 @@ jobs:
   #                                                         │              │
   #                                                     record OK    rollback + alert
   #
-  #   * needs: [test, e2e]  -> blocked unless BOTH suites pass
+  #   * blocked unless pytest, E2E and the DB layer tests ALL passed, in this run or an
+  #     earlier one on the same files (gate job)
   #   * workflow_dispatch + aws-mysql only -> human "ship it" gate
   #   * environment: production -> add Required Reviewers on Pro/Team
   #   * concurrency: eb-deploy -> never two deploys at once
@@ -246,8 +299,13 @@ jobs:
   # Replaces the old standalone ops-deploy-guard.yml.
   deploy:
     name: Guarded deploy (manual, tests must pass)
-    needs: [test, e2e]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/aws-mysql'
+    needs: [gate, test, db-tests, e2e]
+    # !cancelled() lets it run when the suites were skipped as already passed; every result is then checked here.
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/aws-mysql'
+      && needs.gate.result == 'success'
+      && (needs.gate.outputs.tested == 'true'
+      || (needs.test.result == 'success' && needs.db-tests.result == 'success' && needs.e2e.result == 'success'))
     runs-on: ubuntu-latest
     # eb deploy (~10m) + wait-for-Green (capped at 10m) + smoke test (~12m),
     # with headroom. Never let a wedged deploy sit for GitHub's 6h default.
