@@ -13,7 +13,7 @@ _spec.loader.exec_module(ms)
 
 NAMES = ms.NAMES
 # pages that show a few sample pages as pictures instead of the full sample report
-EXCERPT_PAGES = {"career-intelligence-v3.hi.html"}
+EXCERPT_PAGES = {"career-intelligence-v3.hi.html", "career-intelligence-v4.hi.html"}
 
 
 @pytest.mark.parametrize("name", NAMES)
