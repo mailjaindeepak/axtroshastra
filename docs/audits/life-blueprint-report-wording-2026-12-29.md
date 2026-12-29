@@ -10,7 +10,7 @@ not written the code. A finding counts only if reproduced.
 | 2 | English page 4 did not say which colour means what | Colour key added |
 | 3 | US spelling was a replace over the whole page, so it also changed a buyer's name | Chosen per label |
 | 4 | Tests missed old words on dated periods and rule cards | Tests added, each proven to fail on the bug |
-| 5 | Chapter badge and current-period tag can differ (697 of 2,700 chapters), now in the same words | Open, owner's decision |
+| 5 | Chapter badge and current-period tag can differ (697 of 2,700 chapters), now in the same words | One line now explains it where they differ (owner, 29 Dec 2026); see below |
 
 While fixing 3 the author found one block that would have printed raw template code. Fixed, with a test.
 
@@ -20,6 +20,11 @@ While fixing 3 the author found one block that would have printed raw template c
 ## Round 4 (another fresh reviewer): no new defect, earlier fixes confirmed
 Rounds 3 and 4 both found nothing wrong that a buyer sees, and round 4 added nothing new, so the audit stops here.
 Tests that need MySQL, and the full suites, run on GitHub.
+
+## Added after round 4: the line that explains finding 5
+**Not independently reviewed**: the owner stopped that review and chose to push. Author's checks only: shown exactly where
+the words differ, in both languages (test added); reports without dated periods still open; real PDFs of 8 charts stay at
+45 or 46 pages in English and 42 in Hindi.
 
 ## Older issues, not caused by this change
 - The "why" text and "How every tag was set" leave out the current period, which can also change the tag.
