@@ -7,6 +7,7 @@ import json
 import math
 from datetime import datetime, timedelta
 from html import escape
+import markets
 import report_addons  # escape user-supplied fields (name/place) before HTML interpolation
 from narrative import narr   # LLM prose slot (returns None -> use the bank text below)
 
@@ -2044,6 +2045,12 @@ BP_ROW_CAP = 4  # matches the old fixed layout's row count exactly -- 5 rows mea
                 # overflowed onto a second physical page in QA (55 -> 62 pages).
 
 
+# The words a buyer sees for the wheel tags and the dated periods: one set, the same as on the landing page
+# (/en/life-blueprint-v2). The keys are engine codes and are stored in sold reports, so they never change.
+BP_TAG_LABEL = {"thriving": "Favourable", "building": "Steady", "watch": "Watch",
+                "favorable": "Favourable", "steady": "Steady"}
+
+
 def _bp_tag_class(tag):
     return {"THRIVING": "good", "BUILDING": "", "WATCH": "warn",
             "FAVORABLE": "good", "STEADY": "mut"}.get(tag, "")
@@ -2086,16 +2093,16 @@ def _bp_timeline_rows(ad_phases, notes):
         c = _bp_tag_class(kind.upper())
         if r.get("beyond"):
             out.append(f'<div class="adrow beyond"><div class="yrs">Further ahead</div>'
-                        f'<div class="note"><b>{kind.title()}</b> from {r["start"]} &mdash; {note}</div></div>')
+                        f'<div class="note"><b>{BP_TAG_LABEL[kind]}</b> from {r["start"]} &mdash; {note}</div></div>')
         elif i == 0:
             out.append(f'<div class="adrow {c}"><div class="yrs">Current period '
                         f'<span class="tlrange">{r["start"]}&ndash;{r["end"]}</span></div>'
-                        f'<div><span class="tag {c}">{kind.title()}</span></div>'
+                        f'<div><span class="tag {c}">{BP_TAG_LABEL[kind]}</span></div>'
                         f'<div class="note">{note}</div></div>')
         else:
             out.append(f'<div class="adrow {c} compact"><div class="yrs">Next period '
                         f'<span class="tlrange">{r["start"]}&ndash;{r["end"]}</span></div>'
-                        f'<div><span class="tag {c}">{kind.title()}</span></div>'
+                        f'<div><span class="tag {c}">{BP_TAG_LABEL[kind]}</span></div>'
                         f'<div class="note">{note}</div></div>')
     if len(out) >= 2:
         return "".join(out[:-2]) + f'<div style="page-break-inside:avoid">{out[-2]}{out[-1]}</div>'
@@ -2114,7 +2121,7 @@ def _bp_why_line(d, area_key, tag):
     place_word = {"exalted": "strongly placed", "own": "very comfortably placed",
                  "debilitated": "weakly placed"}.get(d["dignity"], "placed in an average, neutral way")
     noun = BP_AREA_NOUN.get(area_key, "this area")
-    tag_label = {"thriving": "Thriving", "building": "Building", "watch": "Watch"}[tag]
+    tag_label = BP_TAG_LABEL[tag]
     base = (f'Your {_vy_ordinal(d["house"])} house of {noun} is ruled by {d["lord"]}, and {d["lord"]} is '
            f'{place_word} in {VY_SIGN_EN.get(d["lord_sign"], d["lord_sign"])}.')
     if dusthana and weak:
@@ -2122,7 +2129,7 @@ def _bp_why_line(d, area_key, tag):
                   f'side &mdash; that&rsquo;s why {noun} reads {tag_label}')
     elif dusthana and strong:
         simple = (f'a strong placement here keeps this house&rsquo;s harder side more active, which is why '
-                  f'{noun} reads {tag_label} rather than automatically Thriving')
+                  f'{noun} reads {tag_label} rather than automatically Favourable')
     elif strong:
         simple = f'this gives {noun} a supportive foundation, which is why it reads {tag_label}'
     elif weak:
@@ -2176,7 +2183,7 @@ def render_blueprint(p: dict) -> str:
              "health": "Energy & Routine", "growth": "Growth", "family": "Family",
              "timing": "Now"}
     TAG_CLASS = {"thriving": "good", "building": "", "watch": "warn"}
-    TAG_LABEL = {"thriving": "Thriving", "building": "Building", "watch": "Watch"}
+    TAG_LABEL = BP_TAG_LABEL
 
     by_sign = {}
     for pl, info in planets.items():
@@ -2531,8 +2538,8 @@ def render_blueprint(p: dict) -> str:
   <div class="rule"></div>
   <div class="lead" style="text-align:left">Every tag follows the same open rule &mdash; no hidden scoring, no made-up precision.</div>
   <div class="bp-sccols">
-    <div class="bp-sccard str"><div class="sch">Thriving</div><div class="bp-scitem">The house's ruling planet is in its strongest position &mdash; exalted, or in a sign it rules.</div></div>
-    <div class="bp-sccard str"><div class="sch">Building</div><div class="bp-scitem">The ruling planet is in an average, steady condition.</div></div>
+    <div class="bp-sccard str"><div class="sch">Favourable</div><div class="bp-scitem">The house's ruling planet is in its strongest position &mdash; exalted, or in a sign it rules.</div></div>
+    <div class="bp-sccard str"><div class="sch">Steady</div><div class="bp-scitem">The ruling planet is in an average, steady condition.</div></div>
   </div>
   <div class="bp-sccard chg" style="margin-top:10px"><div class="sch">Watch</div><div class="bp-scitem">The ruling planet is in one of its weaker positions, traditionally called debilitated.</div></div>
   <div class="note">One exception: for the 6th, 8th and 12th houses the rule flips &mdash; a weak ruler there is a relief. A standard technique, not something we invented.</div>
@@ -2610,7 +2617,7 @@ def render_blueprint(p: dict) -> str:
 
     wheel_svg = blueprint_wheel_svg(wheel, name, compact_dasha)
 
-    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+    out = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{name} &mdash; Life Blueprint | Axtroshastra</title>
 <style>
@@ -2666,7 +2673,7 @@ def render_blueprint(p: dict) -> str:
   <div class="rule"></div>
   <div class="lead">All ten areas this report covers &mdash; each tag comes straight from your chart, not a guess.</div>
   {wheel_svg}
-  <div class="sfoot">Thriving &middot; Building &middot; Watch &mdash; a three-way read on each area, from the same chart math behind every page in this report.</div>
+  <div class="sfoot">Favourable &middot; Steady &middot; Watch &mdash; a three-way read on each area, from the same chart math behind every page in this report.</div>
 </div><div class="pno">04</div></section>
 
 <!-- 05 ABOUT YOU -->
@@ -2777,6 +2784,8 @@ font:700 15px/1.15 var(--sans);-webkit-tap-highlight-color:transparent}}
 window.axShare=function(){{var url=location.href;var t='Check out my Life Blueprint report from Axtroshastra';if(navigator.share){{navigator.share({{title:'Axtroshastra',text:t,url:url}}).catch(function(){{}});}}else{{window.open('https://wa.me/?text='+encodeURIComponent(t+' '+url),'_blank');}}}};
 </script>
 </body></html>"""
+    # A /us/ buyer reads American spelling.
+    return out.replace("Favourable", "Favorable") if markets.market_of({"payload": p}) == markets.US else out
 
 
 def render_vidyarthi(p: dict) -> str:
