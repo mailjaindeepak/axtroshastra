@@ -1,6 +1,6 @@
 # /en/life-blueprint-v2: landing page spec (28 Dec 2026)
 
-Ad page for the Life Blueprint report, Rs 999 (MRP Rs 1,999). Form, then straight to Razorpay, no preview.
+Ad page for the Life Blueprint report, Rs 499 (MRP Rs 999), English and Hindi, since 30 Dec 2026 (was Rs 999, MRP Rs 1,999). Form, then straight to Razorpay, no preview.
 The owner asked for the layout of `/en/career-intelligence-v3`, which sells well. Its CSS and section order are reused here.
 
 **The Hindi page (`/hi/life-blueprint-v2`) has the same layout since 29 Dec 2026.** Same sections, wheel, kundli

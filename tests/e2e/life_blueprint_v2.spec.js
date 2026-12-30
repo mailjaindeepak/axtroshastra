@@ -16,7 +16,7 @@ async function setup(page, { paid = false, kundli = {}, report } = {}) {
     body: 'window.Razorpay=function(o){window.__rzp=o;window.__opens=(window.__opens||0)+1;};window.Razorpay.prototype.open=function(){};' }));
   await page.route('**/api/city-suggest*', (r) => r.fulfill({ json: { results: [CITY] } }));
   await page.route('**/api/kundli', (r) => { calls.kundli.push(r.request().postDataJSON()); r.fulfill({ json: { report_id: RID, teaser: { moon_sign_en: 'Scorpio' } }, ...kundli }); });
-  await page.route('**/api/order', (r) => { calls.order.push(r.request().postDataJSON()); r.fulfill({ json: { razorpay_order_id: 'order_1', amount: 99900, currency: 'INR', key_id: 'rzp_test_x' } }); });
+  await page.route('**/api/order', (r) => { calls.order.push(r.request().postDataJSON()); r.fulfill({ json: { razorpay_order_id: 'order_1', amount: 49900, currency: 'INR', key_id: 'rzp_test_x' } }); });
   await page.route('**/api/verify', (r) => { calls.verify.push(1); settled = true; r.fulfill({ json: { ok: true } }); });
   await page.route('**/api/report/**', (r) => r.fulfill(report || { json: settled ? { paid: true, report: {} } : { paid: false, teaser: { moon_sign_en: 'Scorpio' }, who: { name: 'Asha', dob: '1995-08-15' }, product: 'blueprint' } }));
   await page.route((u) => u.pathname === '/report/' + RID, (r) => r.fulfill({ body: 'the report', contentType: 'text/html' }));
@@ -65,7 +65,7 @@ test('form goes straight to Razorpay, then to the report', async ({ page }) => {
   await expect.poll(() => opens(page)).toBe(1);
   expect(calls.kundli[0]).toMatchObject({ name: 'Asha Rao', gender: 'female', dob: '1991-08-19', tob: '00:05', time_quality: 'T0', lat: 18.52, tz: 'Asia/Kolkata', phone: '+919876543210', product: 'blueprint', variant: PATH });
   expect(calls.order[0]).toMatchObject({ report_id: RID, phone: '+919876543210' });
-  expect(await page.evaluate(() => window.__rzp.amount)).toBe(99900);
+  expect(await page.evaluate(() => window.__rzp.amount)).toBe(49900);
   await page.evaluate(() => window.__rzp.handler({ razorpay_payment_id: 'p', razorpay_order_id: 'order_1', razorpay_signature: 's' }));
   await page.waitForURL('**/report/' + RID);
   expect(calls.verify.length).toBe(1);
@@ -153,7 +153,7 @@ test('scroll depth is sent once each at 25, 50 and 75', async ({ page }) => {
 
 test('each button is named, and its jump to the form is not counted as scrolling', async ({ page }) => {
   await setup(page); const sent = await engagement(page); await page.goto(PATH);
-  const [first, ...rest] = ['get_my_report_hero', 'pay_999'];
+  const [first, ...rest] = ['get_my_report_hero', 'pay_499'];
   await page.locator('[data-ev=' + first + ']').click();
   await page.waitForTimeout(1700);
   expect(await sent()).toEqual(['button_click:' + first]);

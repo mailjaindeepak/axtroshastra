@@ -510,7 +510,8 @@ VYAPAR_PRICE_PAISE = 49900                # ₹499 (MRP ₹999) — Business Gro
 _MILAN_VARIANTS = ("/milan", "/match", "/en/compatibility", "/hi/compatibility")
 MARRIAGE_V4_PRICE_PAISE = 19900           # ₹199 — marriage-v4 price variant
 MARRIAGE_V2_PRICE_PAISE = 49900           # ₹499 (MRP ₹999) — marriage-v2, EN + HI (owner, 15 Dec 2026)
-LIFE_BLUEPRINT_PRICE_PAISE = 99900        # ₹999 — Life Blueprint only
+LIFE_BLUEPRINT_PRICE_PAISE = 99900        # ₹999 — Life Blueprint, every page except v2
+LIFE_BLUEPRINT_V2_PRICE_PAISE = 49900     # ₹499 (MRP ₹999) — life-blueprint-v2, EN + HI (owner, 30 Dec 2026; was ₹999)
 IQ_TEST_PRICE_PAISE = 4900                # ₹49 — IQ Test report
 DIWALI_PRICE_PAISE = 29900                # ₹299 — Diwali Wealth & Prosperity Report (by product, never by variant)
 ANNUAL_PRICE_PAISE = 49900                # ₹499 — Annual Report (struck from ₹999 on the page only); by product, never by variant
@@ -554,6 +555,8 @@ def _order_amount_paise(rec: dict) -> int:
     variant = (payload.get("meta") or {}).get("variant") or ""
     if variant in _MILAN_VARIANTS:
         return MILAN_PRICE_PAISE
+    if variant in ("/en/life-blueprint-v2", "/hi/life-blueprint-v2"):   # before the shared Life Blueprint price below
+        return LIFE_BLUEPRINT_V2_PRICE_PAISE
     if variant in _LIFE_BLUEPRINT_VARIANTS:
         return LIFE_BLUEPRINT_PRICE_PAISE
     if variant in ("/en/marriage-v4", "/hi/marriage-v4"):
