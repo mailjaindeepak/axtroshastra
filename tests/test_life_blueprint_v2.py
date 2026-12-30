@@ -1,6 +1,6 @@
 """/en and /hi/life-blueprint-v2: the long sales page with the form last and no preview (owner, 25 Dec 2026).
 
-Same report and price as /en/life-blueprint. Trust claims must be ones we can show: no made-up review quotes,
+Same report as /en/life-blueprint, sold here at Rs 499 (owner, 30 Dec 2026). Trust claims must be ones we can show: no made-up review quotes,
 no rating or report-count tiles.
 
 Both pages share the layout of /en/career-intelligence-v3 (docs/life-blueprint-v2-page-spec.md): English 28 Dec 2026,
@@ -109,9 +109,11 @@ def test_hindi_page_uses_the_words_of_the_hindi_report():
 def test_charged_price_is_the_price_shown(path):
     # An unlisted variant would silently fall back to the default marriage price.
     rec = {"product": "blueprint", "payload": {"meta": {"variant": path}}}
-    assert api._order_amount_paise(rec) == api._order_amount_paise({"product": "blueprint", "payload": {"meta": {"variant": "/en/life-blueprint"}}}) == 99900
+    assert api._order_amount_paise(rec) == 49900
+    assert api._order_amount_paise({"product": "blueprint", "payload": {"meta": {"variant": "/en/life-blueprint"}}}) == 99900
     s = _source(path)
-    assert "var PRICE = 999;" in s and set(re.findall(r"₹(\d[\d,]*\d)", s)) == {"999", "1,999"}
+    assert "var PRICE = 499;" in s and set(re.findall(r"₹(\d[\d,]*\d)", s)) == {"499", "999"}
+    assert set(re.findall(r"<s>₹([\d,]+)</s>", s)) == {"999"}
 
 
 def test_kundli_from_this_page_is_stored_at_the_right_price(client):
@@ -120,7 +122,7 @@ def test_kundli_from_this_page_is_stored_at_the_right_price(client):
                                          "phone": "+919137205518", "product": "blueprint", "variant": PATH})
     assert r.status_code == 200, r.text
     assert r.json()["teaser"]["moon_sign_en"] == "Scorpio"      # shown in the order summary
-    assert api._order_amount_paise(api.get_report(r.json()["report_id"])) == 99900
+    assert api._order_amount_paise(api.get_report(r.json()["report_id"])) == 49900
 
 
 @BOTH
@@ -227,7 +229,7 @@ def test_both_pages_run_the_same_script():
         s = s.replace("city.name_hi || b.place", "b.place")
         return re.sub(r"'(?:[^'\\\n]|\\.)*'", lambda m: "T" if re.search(r"[\u0900-\u097f]|[A-Z]?[a-z]+[ .…]|^'[A-Z][a-z]+'$", m[0]) else m[0], s)
     assert bones(PATH) == bones(PATH_HI)
-    pay = {"pay_999", "pay_999_retry", "get_my_report_sticky"}
+    pay = {"pay_499", "pay_499_retry", "get_my_report_sticky"}
     assert all(pay <= set(re.findall(r'data-ev="([^"]+)"', _source(p))) for p in (PATH, PATH_HI))
 
 
@@ -243,5 +245,5 @@ def test_order_from_the_hindi_page_makes_a_hindi_report(client):
                                          "phone": "+919137205519", "product": "blueprint", "variant": PATH_HI})
     assert r.status_code == 200, r.text
     rec = api.get_report(r.json()["report_id"])
-    assert rec["payload"]["meta"]["lang"] == "hi" and api._order_amount_paise(rec) == 99900
+    assert rec["payload"]["meta"]["lang"] == "hi" and api._order_amount_paise(rec) == 49900
     assert "आपका जीवन ब्लूप्रिंट" in api._render_for("blueprint", rec["payload"])
