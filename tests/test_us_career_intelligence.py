@@ -126,4 +126,4 @@ def test_the_india_price_is_unchanged(client):
 def test_no_india_reminder_reaches_a_us_buyer(path):
     assert ("career_intelligence", path) not in winback.LINKS
     assert api.CONSENT_V_US not in winback.CONSENT_VERSIONS
-    assert f"'{path}': 'career_intelligence'" in _src("static/ax-restore.js")      # a link the owner sends by hand still restores
+    assert path not in _src("static/ax-restore.js")      # its page list mirrors winback.LINKS (db/test_winback.py)
