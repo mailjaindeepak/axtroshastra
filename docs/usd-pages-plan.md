@@ -248,3 +248,24 @@ homepage, dark (404) until `US_PAGES_ENABLED=1`.
 - **Tests:** `tests/test_us_numerology.py`. The 8 database-free tests pass. The end-to-end database tests
   (order, webhook, verify, recovery, email delivery, India unchanged) have NOT been run yet: the local MySQL
   (Docker) is down.
+
+### US Career Intelligence (/us/career-intelligence and /us/career-intelligence-v2), 2026-12-31
+
+| US page | India page | Flow |
+|---|---|---|
+| `/us/career-intelligence` | `/en/career-intelligence` | free preview, then pay |
+| `/us/career-intelligence-v2` | `/en/career-intelligence-v3` | form, then pay, no preview |
+
+- **Price:** $9.99 with $24.99 struck through, the same as the other US pages (`markets.USD_PRICES`). Both pages sell the
+  same product (`career_intelligence`), so they share one price.
+- **Generated:** `python tools/build_us_career_pages.py .` writes both pages and `static/tv-ci-us.json` from the India
+  files. Rerun it after a change to those files or to the USD price; it stops if a rupee price is left.
+- **Follows the /us/ rules above:** English only, email required, WhatsApp optional, US and Indian birth places, not in
+  the sitemap or on the homepage, dark (404) until `US_PAGES_ENABLED=1`. No customer quotes, no star rating, no links to
+  rupee-priced reports.
+- **Search:** `/us/career-intelligence` has its canonical at `/en/career-intelligence`. `-v2` is `noindex` with its own
+  canonical, like the India v3 it is made from.
+- **Different from the India text on purpose:** the India page says other sites assume 12 noon for an unknown birth time.
+  We do too, so the US page says so. The US page also asks for a missing rough birth time instead of using 1 PM.
+- **Payment, webhook, refund, email:** the existing `/us/` code, unchanged. No new Razorpay webhook is needed.
+- **Tests:** `tests/test_us_career_intelligence.py`.

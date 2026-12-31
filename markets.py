@@ -28,11 +28,13 @@ INDIA_ACCOUNT, INTL_ACCOUNT = "in", "intl"
 USD_PRICES = {
     "blueprint": 999,             # $9.99 (struck $24.99 on the page), owner 23 Dec 2026: demand test (was $29.99 / $49, before that $49.90 / $99)
     "numerology_mulank": 999,     # $9.99 (struck $24.99 on the page), owner 23 Dec 2026: demand test (was $29.99 / $49); /us/numerology (numerology_us.py)
+    "career_intelligence": 999,   # $9.99 (struck $24.99), same as the other US pages; /us/career-intelligence and -v2: rerun tools/build_us_career_pages.py after a change
 }
 # The struck-through regular price shown next to the USD price (owner's figures). Never charged.
 USD_LIST_PRICES = {
     "blueprint": 2499,
     "numerology_mulank": 2499,
+    "career_intelligence": 2499,
 }
 
 _ENV = {

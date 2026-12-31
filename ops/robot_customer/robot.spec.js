@@ -47,7 +47,7 @@ test.beforeAll(() => {
 // read /healthz {version} and run a feature's tests only when its commit is an
 // ancestor of the live SHA. That needs the deploy to stamp APP_COMMIT first.
 const PENDING_DEPLOY = new Set(
-  (process.env.OPS_PENDING_DEPLOY || '/en/marriage-v3,/hi/marriage-v3,/en/business-growth,/hi/business-growth,/en/annual-report,/en/relationship-harmony-vastu,/us/life-blueprint,/us/numerology,/hi/career-intelligence,/en/life-blueprint-v2,/hi/life-blueprint-v2,/en/career-intelligence-v3,/hi/career-intelligence-v3,/en/career-intelligence-v4,/hi/career-intelligence-v4')
+  (process.env.OPS_PENDING_DEPLOY || '/en/marriage-v3,/hi/marriage-v3,/en/business-growth,/hi/business-growth,/en/annual-report,/en/relationship-harmony-vastu,/us/life-blueprint,/us/numerology,/us/career-intelligence,/us/career-intelligence-v2,/hi/career-intelligence,/en/life-blueprint-v2,/hi/life-blueprint-v2,/en/career-intelligence-v3,/hi/career-intelligence-v3,/en/career-intelligence-v4,/hi/career-intelligence-v4')
     .split(',').map((s) => s.trim()).filter(Boolean),
 );
 
@@ -104,6 +104,8 @@ const ALL_PAGES = [
   // USD pages for international buyers: 404 until US_PAGES_ENABLED=1, so they are in PENDING_DEPLOY (skipped while dark).
   { path: '/us/life-blueprint', label: 'Life Blueprint (US)' },
   { path: '/us/numerology', label: 'Numerology (US)' },
+  { path: '/us/career-intelligence', label: 'Career Intelligence (US)' },
+  { path: '/us/career-intelligence-v2', label: 'Career Intelligence V2, direct order (US)' },
   { path: '/login',             label: 'Login' },
   { path: '/about',             label: 'About' },
   { path: '/privacy',           label: 'Privacy' },
@@ -353,6 +355,20 @@ async function fillBlueprintUS(page) {
   await page.locator('#kundliForm button[type="submit"]').click();
 }
 
+// US Career Intelligence (/us/career-intelligence and -v2): email required, WhatsApp left empty.
+async function fillCareerIntelUS(page) {
+  await page.fill('#f-name', 'Test Emily');
+  await page.selectOption('#f-mm', '09');
+  await page.fill('#f-dd', '23');
+  await page.fill('#f-yy', '1986');
+  await page.selectOption('#f-hh', TIME.hh);
+  await page.fill('#f-mm2', TIME.mm);
+  await page.selectOption('#f-ap', TIME.ap);
+  await pickCity(page, 'f', 'Austin');
+  await page.fill('#f-email', testEmail());
+  await page.locator('#kundliForm button[type="submit"]').click();
+}
+
 // Fill the IQ test info form, click Start, answer all 20 questions, then submit.
 // The quiz is client-side JS; submitting triggers POST /api/iq-test and sets REPORT_ID.
 async function fillIqTest(page) {
@@ -525,6 +541,21 @@ const FUNNELS = [
     form: '#kundliForm',
     fill: fillBlueprintUS,
     hasTeaser: true,
+  },
+  {
+    name: 'career-intelligence-us',
+    paths: { en: '/us/career-intelligence' },
+    form: '#kundliForm',
+    fill: fillCareerIntelUS,
+    hasTeaser: true,
+    teaser: '#sampleReport',
+  },
+  {
+    name: 'career-intelligence-us-v2',
+    paths: { en: '/us/career-intelligence-v2' },
+    form: '#kundliForm',
+    fill: fillCareerIntelUS,
+    hasTeaser: false,   // form goes straight to Razorpay
   },
   {
     name: 'annual-report',
